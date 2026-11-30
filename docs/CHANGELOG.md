@@ -7,6 +7,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Fixed
+- **CI was always green:** the test step ran `pytest || echo "No pytest / no tests yet — skipping."`. When a test failed, the `echo` ran and exited 0, so the build passed anyway. CI now runs `pytest` directly: any failing test, error or empty test run turns the build red. The Python steps no longer depend on `requirements.txt` being present, and the 60 Lab 4 assignment tests, which `pytest.ini` does not collect, now run in their own step.
 - **Run port:** the documented run command now passes `--port 8001` and every local URL points to `http://127.0.0.1:8001/`. Port 8000 is often already taken on Windows, which stopped the README steps with `[Errno 10048]`.
 - **Layout shift on slow first loads:** the display font (Archivo) now uses `font-display: optional`. The hero no longer reflows when it arrives late: CLS was 0.116 and is now 0.012, measured on mobile with Lighthouse DevTools throttling.
 
