@@ -38,21 +38,28 @@ jobs:
         if: ${{ hashFiles('package.json') != '' }}
         run: npm test --if-present
 
-      # --- Python projects (only runs if requirements.txt exists) -------------
+      # --- Python backend (always runs: the backend and its safety suite exist) --
+      # These steps used to be skipped when requirements.txt was missing, and the
+      # test step was `pytest || echo ...`: the echo turned every failing test
+      # into a green build. A failing or missing test run must now fail CI
+      # (NFR-16: the safety suite gates every release).
       - name: Set up Python
-        if: ${{ hashFiles('requirements.txt') != '' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - name: Install Python deps
-        if: ${{ hashFiles('requirements.txt') != '' }}
         run: pip install -r requirements.txt
 
-      - name: Run Python tests
-        # Won't fail the build if you have no tests yet.
-        if: ${{ hashFiles('requirements.txt') != '' }}
-        run: pip show pytest >/dev/null 2>&1 && pytest || echo "No pytest / no tests yet — skipping."
+      - name: Run backend tests (incl. safety suite TC-SAFE-*)
+        # pytest exits non-zero on any failure, error, or when no tests are
+        # collected (exit code 5) — all of which must turn the build red.
+        run: pytest -ra
+
+      - name: Run Lab 4 assignment tests
+        # Outside pytest.ini's testpaths, so the step above does not run them.
+        run: pytest -ra docs/assignments/lab4-ai-first-coding
 
       # --- Docs reminder (always runs, never fails the build) -----------------
       - name: Docs reminder

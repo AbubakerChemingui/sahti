@@ -291,4 +291,4 @@ Both models run in the backend on our own server; no text or health data goes to
 - **Danger sign does not stop the consultation** (design ADR-31, owner's decision `I7-Q4`): the notice persists, but medicines can be shown under it — risk RE R-17, to review with the clinical reviewer.
 - **No measurements yet**: latency and model size figures are estimates until the bake-off (AR-1, AR-2).
 - **SQLite → PostgreSQL** later: no database-specific SQL allowed until then.
-- **Flutter project** not generated yet; CI runs backend tests only.
+- **Flutter project** not generated yet; CI runs the backend tests and the Lab 4 assignment tests only.
