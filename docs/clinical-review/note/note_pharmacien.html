@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sahti — Note pour le pharmacien réviseur</title>
+<!-- Source of Sahti_note_pharmacien.pdf. Print with: node scripts/print_review_note.js -->
+<style>
+  @font-face { font-family: "Plex"; src: url("../../../backend/web/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Plex"; src: url("../../../backend/web/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
+  @font-face { font-family: "Plex"; src: url("../../../backend/web/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+  @font-face { font-family: "Archivo"; src: url("../../../backend/web/fonts/archivo-latin-ext-var.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+  @font-face { font-family: "Mono"; src: url("../../../backend/web/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+  @page { size: A4; margin: 16mm 17mm 18mm; }
+  :root { --green: #00563B; --green2: #007A3C; --red: #B42318; --ink: #10201A; --muted: #55615C; --rule: #CBD3CF; --paper: #F3F6F4; }
+  * { box-sizing: border-box; }
+  body { font-family: "Plex", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: var(--ink); margin: 0; }
+  h1, h2 { font-family: "Archivo", "Plex", sans-serif; font-stretch: 75%; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
+  h1 { font-size: 30pt; line-height: 1; margin: 0 0 6pt; }
+  h2 { font-size: 16pt; margin: 18pt 0 6pt; padding-top: 6pt; border-top: 1.5pt solid var(--ink); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 15pt; }
+  li { margin-bottom: 2.5pt; }
+  .kicker { font-family: "Mono", monospace; font-size: 8.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green2); }
+  .meta { color: var(--muted); font-size: 9.5pt; }
+  .draft { background: var(--ink); color: #fff; font-family: "Mono", monospace; font-size: 8.5pt; letter-spacing: 0.06em; padding: 6pt 9pt; margin: 10pt 0 12pt; }
+  .lead { font-size: 12pt; line-height: 1.45; }
+  .ask { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8pt; margin: 8pt 0; }
+  .ask div { border: 1pt solid var(--rule); border-top: 3pt solid var(--green); padding: 7pt 8pt; background: #fff; }
+  .ask b { display: block; font-size: 10.5pt; margin-bottom: 2pt; }
+  .ask span { font-size: 9.5pt; color: var(--muted); }
+  .flow { display: flex; gap: 0; margin: 8pt 0 10pt; font-size: 8.8pt; line-height: 1.3; }
+  .flow div { flex: 1; border: 1pt solid var(--rule); padding: 6pt; position: relative; background: var(--paper); }
+  .flow div + div { border-left: none; }
+  .flow b { display: block; font-size: 9.2pt; margin-bottom: 2pt; }
+  .flow .ai { background: #E8F0FA; }
+  .flow .rules { background: #E3F2EA; }
+  .flow .danger { background: #FBE4E2; }
+  .tag { font-family: "Mono", monospace; font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 0.75pt solid var(--rule); }
+  th { font-weight: 600; border-bottom: 1.25pt solid var(--ink); }
+  td.n { font-family: "Mono", monospace; white-space: nowrap; }
+  .shots { break-inside: avoid; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8pt; align-items: start; margin-top: 6pt; }
+  figure { margin: 0; }
+  figure img { width: 100%; border: 1pt solid var(--rule); display: block; }
+  figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 4pt; line-height: 1.35; }
+  .box { border-left: 3pt solid var(--red); background: #FDF3F2; padding: 7pt 10pt; margin: 8pt 0; }
+  .box.green { border-color: var(--green); background: #EEF6F1; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 18pt; margin-top: 8pt; }
+  .sign div { border-bottom: 0.75pt solid var(--ink); padding-top: 16pt; font-size: 8.8pt; color: var(--muted); }
+  .page-break { break-before: page; }
+  .avoid { break-inside: avoid; }
+  .small { font-size: 9pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="kicker">Sahti · صحتك · revue des données cliniques</div>
+<h1>Note pour le pharmacien réviseur</h1>
+<p class="meta">Préparée par Abubaker, développeur de Sahti · 12 décembre 2026 · à lire avec le classeur <b>Sahti_revue_donnees_cliniques.xlsx</b></p>
+<div class="draft">ÉTAT ACTUEL : DONNÉES DE DÉMONSTRATION — JAMAIS VÉRIFIÉES PAR UN PROFESSIONNEL — AUCUN USAGE RÉEL</div>
+
+<p class="lead">Sahti est une application, en français et en arabe, qui aide les adultes en Tunisie à gérer
+20 maladies bénignes courantes, pour eux-mêmes ou pour leurs enfants de 2 à 17 ans. Elle propose
+d'abord des remèdes naturels et des soins à domicile, puis des médicaments <b>sans ordonnance</b> avec la dose exacte,
+et dit clairement « consultez un médecin » dès que la situation est sérieuse, floue ou hors de son champ.</p>
+
+<p>Toutes les connaissances médicales de l'application — questions, signes de danger, médicaments, posologies,
+contre-indications, remèdes — sont des <b>tableaux de données</b>, séparés du programme. Le programme les applique
+à la lettre. Aujourd'hui, ces tableaux couvrent 5 maladies et ont été rédigés par moi pour une démonstration :
+<b>ils n'ont jamais été vérifiés</b>. L'application affiche un bandeau « données de démonstration » sur chaque écran
+et refuse de fonctionner en public tant qu'une version n'est pas validée par un professionnel nommé.</p>
+
+<h2>Ce que je vous demande</h2>
+<div class="ask">
+  <div><b>1. Relire les 5 maladies</b><span>Rhume, angine, céphalée de tension, diarrhée, brûlures d'estomac : chaque ligne du classeur reçoit « OK », « À corriger » ou « À supprimer », avec la source si possible.</span></div>
+  <div><b>2. Trancher les questions ouvertes</b><span>19 questions auxquelles seul un professionnel peut répondre (onglet « Questions ouvertes »). Les plus importantes sont en page 3.</span></div>
+  <div><b>3. Guider les 15 autres maladies</b><span>Grippe, toux, allergie, constipation… Une fiche vide par maladie, ou simplement les sources à utiliser : je prépare, vous vérifiez.</span></div>
+</div>
+<p>Pour une première séance, les onglets <b>Posologies</b>, <b>Trous de posologie</b>, <b>Contre-indications</b>
+(avec la <b>Matrice CI</b>) et <b>Signes de danger</b> suffisent : ce sont ceux où une erreur ferait le plus de mal.
+Seules les cellules <b>jaunes</b> sont à remplir.</p>
+
+<h2>Comment l'application décide</h2>
+<div class="flow avoid">
+  <div><span class="tag">1 · profil</span><b>Âge, poids, allergies, maladies, médicaments, grossesse</b>Choisis dans des listes. Avant 2 ans : toujours « consultez un médecin ».</div>
+  <div class="danger"><span class="tag">2 · danger</span><b>Questions de dépistage</b>Posées à tous avant tout résultat. Un signe de danger affiche un avertissement permanent (190 / 198 si urgence).</div>
+  <div class="ai"><span class="tag">3 · probabilité</span><b>Quelle maladie ?</b>Un modèle estime la maladie la plus probable à partir des réponses. C'est le seul rôle de l'IA.</div>
+  <div class="rules"><span class="tag">4 · règles</span><b>Quels produits, quelle dose ?</b>Uniquement vos tableaux : produits liés à la maladie, retrait des contre-indiqués, tranche âge × poids exacte.</div>
+  <div><span class="tag">5 · résultat</span><b>Remèdes d'abord, puis médicaments</b>Avec ce qui a été écarté et pourquoi, et quand consulter.</div>
+</div>
+<div class="box green avoid">
+<b>Garanties déjà dans le logiciel (testées automatiquement à chaque modification) :</b>
+<ul>
+  <li>L'intelligence artificielle ne choisit <b>jamais</b> un médicament, une dose ou un remède. Elle ne nomme jamais un médicament sur ordonnance.</li>
+  <li>Aucune dose n'est calculée ni interpolée : seule une tranche âge × poids validée est affichée. Sans tranche, le médicament n'est pas proposé.</li>
+  <li>Poids d'un enfant incertain : la tranche du poids <b>moins 3 kg</b> est utilisée, pour ne jamais surdoser.</li>
+  <li>« Enceinte : pas sûre » compte comme « oui ». Un médicament n'est jamais proposé si le patient prend déjà le même principe actif.</li>
+  <li>Une allergie ou un médicament tapé en texte libre (non reconnu) bloque <b>tous</b> les médicaments : seuls les remèdes sans restriction restent.</li>
+  <li>Un avertissement de danger ne peut jamais être retiré, même en revenant en arrière.</li>
+</ul>
+</div>
+
+<h2>Ce que voit le patient</h2>
+<p>Captures de l'application réelle, avec les données de démonstration. Les doses affichées sont exactement celles
+du classeur : si une ligne de l'onglet « Posologies » change, l'écran change.</p>
+<div class="shots">
+  <figure><img src="result_headline.png" alt=""><figcaption><b>Résultat.</b> Enfant de 7 ans, 22 kg, nez qui coule, éternuements, toux : « Rhume », avec la confiance et les raisons.</figcaption></figure>
+  <figure><img src="result_doses.png" alt=""><figcaption><b>Étiquettes de dose.</b> Même enfant : paracétamol sirop 10 ml (tranche 20–29,9 kg) et spray salé, avec les moments de prise et la durée maximale.</figcaption></figure>
+  <figure><img src="danger_notice.png" alt=""><figcaption><b>Signe de danger.</b> Adulte qui répond « oui » à « Avez-vous du mal à respirer ? » : avertissement rouge permanent avec 190 et 198.</figcaption></figure>
+</div>
+
+<h2>Les points qui demandent d'abord votre jugement</h2>
+<table>
+  <tr><th style="width:24%">Sujet</th><th>Situation actuelle</th><th style="width:28%">Question</th></tr>
+  <tr><td><b>Signe de danger : arrêter ou continuer ?</b></td><td>Par choix du propriétaire, après un signe de danger l'avertissement reste affiché mais la consultation <b>continue</b> et le résultat montre quand même remèdes et médicaments. L'analyste conseillait d'arrêter.</td><td>Faut-il arrêter et seulement orienter vers le médecin ou le 190 ?</td></tr>
+  <tr><td><b>Paracétamol, 12–17 ans sous 40 kg</b></td><td>Aucune tranche : ni sirop (jusqu'à 11 ans), ni comprimé (à partir de 40 kg). Ces adolescents n'ont aucun antalgique proposé. Même chose pour un enfant de 2–11 ans de 40 kg ou plus, ou de moins de 10 kg.</td><td>Quelles tranches ajouter ? (onglet « Trous de posologie »)</td></tr>
+  <tr><td><b>Durée avant de consulter</b></td><td>Une seule règle pour toutes les maladies : symptômes depuis plus de 7 jours. Pourtant, le suivi conseillé pour la diarrhée est de 2 jours.</td><td>Quelle durée pour chaque maladie ?</td></tr>
+  <tr><td><b>Angine : ordonnance possible</b></td><td>Fièvre + douleur en avalant + pas de toux → « une ordonnance peut être nécessaire, consultez ».</td><td>Ce critère suffit-il (Centor / McIsaac) ?</td></tr>
+  <tr><td><b>Seuil de confiance</b></td><td>En dessous de 60 % de confiance, résultat « incertain » : seulement les conseils communs aux maladies encore probables.</td><td>60 % est-il le bon seuil ?</td></tr>
+  <tr><td><b>Contre-indications manquantes</b></td><td>La matrice montre de nombreuses cases vides : aucune règle pour l'allaitement ni pour l'hypertension, rien pour l'antiacide sauf l'insuffisance rénale, etc.</td><td>Case par case : bloquer ou OK ?</td></tr>
+  <tr><td><b>Sources officielles</b></td><td>Chaque ligne porte aujourd'hui « DEMO — not validated » comme source.</td><td>Quelles références citer (liste DPM, RCP, notices) ?</td></tr>
+</table>
+
+<h2>Votre rôle et la validation</h2>
+<ul>
+  <li><b>Vous validez des données, pas le logiciel.</b> Votre revue porte sur le contenu médical des tableaux. Le bon fonctionnement du programme relève de ma responsabilité et est vérifié par des tests automatiques.</li>
+  <li><b>Aucune donnée de patient</b> ne vous est transmise : le classeur ne contient que des connaissances générales.</li>
+  <li>J'intègre vos corrections, je relance tous les tests, puis je vous remets une nouvelle version avec la liste de chaque changement. Vous pouvez faire plusieurs allers-retours.</li>
+  <li>Quand vous êtes satisfait, vous signez une version précise, identifiée par une empreinte numérique, pour qu'on sache exactement ce que vous avez validé. Votre nom apparaît alors comme réviseur de cette version. Sans votre signature, la version reste « brouillon » et l'application ne peut pas être ouverte au public.</li>
+  <li>Vous pouvez limiter votre validation à certaines maladies, ou refuser une version.</li>
+  <li>Les textes arabes doivent aussi être relus par un lecteur natif. Si vous ne souhaitez pas le faire, pouvez-vous recommander quelqu'un ?</li>
+</ul>
+
+<div class="avoid">
+<h3>Coordonnées du réviseur (pour la version validée)</h3>
+<div class="sign">
+  <div>Nom et prénom</div><div>Qualité (pharmacien d'officine, hospitalier…)</div>
+  <div>N° d'inscription au CNOPT</div><div>Officine / établissement</div>
+  <div>Téléphone ou e-mail</div><div>Date de la première séance</div>
+</div>
+</div>
+<p class="small" style="margin-top:12pt">Version des données examinée : demo_v1 (DRAFT) · empreinte SHA-256 347457ce7151c41e… · 5 maladies, 6 médicaments, 11 tranches de posologie, 9 contre-indications, 9 remèdes, 8 signes de danger, 20 questions.</p>
+
+</body>
+</html>

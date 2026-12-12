@@ -1078,7 +1078,7 @@ function settings() {
       <button class="btn danger" id="del">${esc(t("deleteAccount"))}</button></div>`);
   bindLang(() => { mainNav(); settings(); });
   document.getElementById("del").onclick = async () => {
-    try { await api("POST", "/me/delete", { password: document.getElementById("pw").value }); logout(); signup(); } catch (ex) { showError("#err", ex); }
+    try { await api("DELETE", "/me", { password: document.getElementById("pw").value }); logout(); signup(); } catch (ex) { showError("#err", ex); }
   };
 }
 

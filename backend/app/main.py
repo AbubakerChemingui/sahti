@@ -106,33 +106,43 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(GZipMiddleware, minimum_size=1024)   # text assets and JSON are sent compressed
 
     # ------------------------------------------------------------------ errors and logging
-    def error(code: str, status: int, lang: str = "fr", detail: str | None = None, details=None) -> JSONResponse:
+    def trace_id(request: Request) -> str:
+        """SRS §9.1 / NFR-OBS-01: one id per request, in the X-Trace-Id header, the error body and the log line."""
+        if not hasattr(request.state, "trace_id"):
+            request.state.trace_id = uuid.uuid4().hex[:16]
+        return request.state.trace_id
+
+    def error(request: Request, code: str, status: int, detail: str | None = None, details=None) -> JSONResponse:
         fr, ar = MESSAGES.get(code, MESSAGES["E-SYS-001"])
-        body = {"code": code, "message": ar if lang == "ar" else fr, "traceId": uuid.uuid4().hex[:16]}
+        lang = getattr(request.state, "lang", "fr")
+        tid = trace_id(request)
+        body = {"code": code, "message": ar if lang == "ar" else fr, "traceId": tid}
         if detail:
             body["detail"] = detail
         if details:
             body["details"] = details
-        return JSONResponse({"error": body}, status_code=status)
+        # Set here as well: the catch-all handler runs outside the logging middleware.
+        return JSONResponse({"error": body}, status_code=status, headers={"X-Trace-Id": tid})
 
     @app.exception_handler(ConsultationError)
     async def _cons_error(request: Request, exc: ConsultationError):
-        return error(exc.code, exc.status, getattr(request.state, "lang", "fr"), exc.message,
-                     getattr(exc, "details", None))
+        return error(request, exc.code, exc.status, exc.message, getattr(exc, "details", None))
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):
-        return error("E-VAL-001", 400, getattr(request.state, "lang", "fr"))
+        return error(request, "E-VAL-001", 400)
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception):
-        log.exception("unexpected error on %s", request.url.path)
-        return error("E-SYS-001", 500, getattr(request.state, "lang", "fr"))
+        log.exception("unexpected error on %s trace=%s", request.url.path, trace_id(request))
+        return error(request, "E-SYS-001", 500)
 
     @app.middleware("http")
     async def _log_requests(request: Request, call_next):
         start = time.perf_counter()
+        tid = trace_id(request)
         response = await call_next(request)
+        response.headers["X-Trace-Id"] = tid
         path = request.url.path
         if path.startswith(("/static/vendor/", "/static/fonts/")) or _HASHED.search(path):   # names carry the version
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
@@ -141,8 +151,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if request.url.path.startswith("/api/"):
             # Path with ids hashed, status and latency only — never a body (NFR-09).
             path = re.sub(r"[0-9a-f]{32}", lambda m: "#" + _short_hash(m.group(0)), request.url.path)
-            log.info("%s %s %s %.0fms", request.method, path, response.status_code,
-                     (time.perf_counter() - start) * 1000)
+            log.info("%s %s %s %.0fms trace=%s", request.method, path, response.status_code,
+                     (time.perf_counter() - start) * 1000, tid)
         return response
 
     # ------------------------------------------------------------------ helpers
@@ -283,9 +293,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         api.db.execute("UPDATE users SET consent_at = ? WHERE id = ?", (now, user["id"]))
         return {"consentId": uuid.uuid4().hex, "grantedAt": now}
 
-    @app.post("/api/v1/me/delete")
+    @app.delete("/api/v1/me")
     def delete_me(body: dict, request: Request):
-        """API-09 (POST so the browser can send a body): everything of the user is erased."""
+        """API-09 / FR-04: with the password, everything of the user is erased (AC-03)."""
         user = current_user(request, need_disclaimer=False)
         if not verify_password(str(body.get("password", "")), user["password_hash"]):
             fail("E-AUTH-003", 401)

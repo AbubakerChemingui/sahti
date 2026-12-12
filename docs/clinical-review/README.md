@@ -1,0 +1,62 @@
+# Clinical data review pack (for the pharmacist)
+
+This folder is what you bring to the clinical reviewer (OQ-01, NFR-23). Everything the pharmacist
+sees is generated from the active clinical data bundle, so after you apply his corrections you
+regenerate it and he reviews exactly what the app will use.
+
+| File | What it is | Who reads it |
+|---|---|---|
+| `Sahti_note_pharmacien.pdf` | 4-page briefing in French: what Sahti is, how the data is used, what is asked of him, the decisions that need his judgement, his role and the sign-off. Includes screenshots of the real app. | Give it to him **first**, before the meeting. |
+| `Sahti_revue_donnees_cliniques.xlsx` | The review workbook, in French: every row of `demo_v1` in plain words, with yellow cells for his decision, correction, source and comment. | Work through it with him. |
+| `note/note_pharmacien.html` | Source of the PDF (edit this, then reprint). | You |
+
+## The workbook
+
+| Tab | Contents |
+|---|---|
+| Lisez-moi | How to fill in the workbook (yellow cells only), with an example row |
+| Maladies | The 20 illnesses in scope, plus his estimates of frequency order (OQ-16), age limits and follow-up days |
+| Médicaments, Posologies | Every medicine and every age × weight dose band. Blue cells give mg per dose, per day and per kg, to help him check (the app never uses them) |
+| Trous de posologie | Ages and weights with no dose band, so the medicine is not offered there. Orange means the patient gets no form of that active ingredient at all |
+| Contre-indications, Matrice CI | Each blocking rule, then a medicine × situation grid: red = already blocked, yellow = he decides |
+| Remèdes, Signes de danger, Mots de danger, Questions, Probabilités, Ordonnance, Profil — listes, Réglages | The rest of the bundle |
+| Questions ouvertes | 19 questions only a professional can answer (OQ-02 – OQ-17, R-17, I7-Q1, I6-Q2, …) |
+| Maladies à compléter | One blank line for each of the 15 illnesses that have no data yet |
+
+### Gaps the generator already found in the demo data (worth raising first)
+
+- **Paracetamol for 12–17-year-olds under 40 kg:** no band. The syrup stops at 11 years and the tablet starts at 40 kg. The same holds for 2–11-year-olds weighing 40 kg or more, or under 10 kg.
+- **Adults of 30–39.9 kg:** no band for paracetamol, ibuprofen or the antacid (only ORS and the saline spray cover them).
+- **Duration rule:** only one URGENT rule, "more than 7 days", for every illness. SRS §8.7 rule 10 requires one per illness, with N set by the reviewer.
+- **Contraindications:** many empty cells in the matrix. There is no breastfeeding rule and no hypertension rule (a known gap, see `docs/backlog.md` US-07).
+
+## Suggested meeting plan
+
+1. Send the PDF a few days before.
+2. **First session:** go through Posologies, Trous de posologie, Contre-indications and Matrice CI, then Signes de danger, then the "Questions ouvertes" tab.
+3. Ask him which **sources** to cite (DPM list, SmPC/notices sold in Tunisia). Every row needs a real `source` before a bundle can be VALIDATED (§8.7 rule 7).
+4. Agree how he wants to work on the 15 missing illnesses. Either he fills in "Maladies à compléter", or he names the sources and you draft each illness for him to check. Never invent the content yourself (AI_CONTEXT §5).
+
+## After he returns the workbook
+
+1. Copy `backend/clinical_data/demo_v1` to a new bundle (for example `v1_0`) and apply each "À corriger" / "À supprimer" row in the CSVs, with his source in the `source` column.
+2. Add or adjust the TC-SAFE cases for every changed band, rule or danger sign *before* activating (NFR-16).
+3. Run `pytest`, then regenerate the pack for the new bundle:
+   ```bash
+   pip install -r requirements-dev.txt
+   python scripts/build_review_pack.py backend/clinical_data/v1_0 docs/clinical-review/Sahti_revue_v1_0.xlsx
+   ```
+   Send it back with a list of the changes. Repeat until he agrees.
+4. Sign-off: in the bundle's `manifest.csv`, set `reviewStatus=VALIDATED` and `reviewerName` to his name, title and CNOPT number. Only do this **after** he has signed the exact version: the SHA-256 printed by the generator identifies it.
+5. The Arabic texts also need a native MSA reader (DQ-03) before VALIDATED.
+
+## Regenerating
+
+```bash
+pip install -r requirements-dev.txt                 # openpyxl
+python scripts/build_review_pack.py                 # → Sahti_revue_donnees_cliniques.xlsx (demo_v1)
+node scripts/print_review_note.js                   # → Sahti_note_pharmacien.pdf (needs Playwright + Chromium)
+```
+
+The screenshots in `note/` were taken from the running app with `demo_v1`. Retake them when the
+result screen or the data changes.
