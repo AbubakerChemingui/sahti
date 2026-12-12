@@ -102,7 +102,7 @@ export PYTHONPATH=backend
 # 1. Create a normal account in the app, then make it an administrator (this needs access to the database).
 #    An account with health profiles is refused: an admin account cannot read patient data (SEC-03).
 python -m app.admin_cli promote admin@example.tn
-# 2. Log in. The command asks for the password and prints the line to run next.
+# 2. Log in. The command asks for the password and prints the line to run next. The token lasts 15 minutes.
 python -m app.admin_cli login admin@example.tn
 export SAHTI_ADMIN_TOKEN=...
 # 3. Upload a bundle folder. The tool prints VALID or every error with its file, row and column, plus what changed.
@@ -115,6 +115,17 @@ python -m app.admin_cli audit --action CLINICAL_DATA_ACTIVATE
 ```
 
 New consultations use the activated version. Consultations already in progress keep the version they started with.
+
+### Security settings
+
+These are on by default ([ADR 0006](docs/decisions/0006-api-hardening.md)):
+
+- **Sign-in:** a 15-minute access token and a 30-day refresh token, which is replaced at each use (SRS SEC-01). The web client renews the access token without asking. Logging out ends the sign-in at once.
+- **Wrong passwords:** after 5 failed logins for one email within 15 minutes, that email must wait 15 minutes (SEC-02).
+- **Rate limits:** 60 requests a minute per user; 10 a minute per IP address on sign-up, login and token renewal; 10 consultations an hour per user (§9.1). Change them with the `SAHTI_*` variables in `.env.example`.
+- **Request size:** at most 1 MB per request, or 10 MB for a clinical data upload (SEC-09).
+
+For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true` and your own `SAHTI_JWT_SECRET` and `SAHTI_FIELD_ENCRYPTION_KEY`. The server refuses to start with the demo values. Behind a reverse proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, so that the per-IP limit sees each user's address instead of the proxy's.
 
 ## Project structure
 

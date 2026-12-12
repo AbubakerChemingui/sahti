@@ -17,11 +17,11 @@ The course requires a runnable MVP covering the core user stories, which can be 
 3. **DRAFT demo data.** The bundle `backend/clinical_data/demo_v1` has 5 illnesses: cold, sore throat, tension headache, diarrhoea and heartburn. Its `reviewStatus` is `DRAFT`, and every screen shows "DEMO DATA — NOT FOR REAL USE". The values are illustrative and have not been reviewed by a pharmacist. With `SAHTI_PUBLIC_DEPLOYMENT=true`, the server refuses the bundle (FR-39), and every data endpoint returns E-DATA-002.
 4. **Security choices for the MVP:**
    - passwords: scrypt from the Python standard library (OWASP parameters N=2^17, r=8, p=1) instead of Argon2id. This avoids a native dependency;
-   - sessions: an opaque random token stored as a SHA-256 hash, with a 12 h lifetime. There is no refresh token yet (API-03 is deferred);
+   - sessions: an opaque random token stored as a SHA-256 hash, with a 12 h lifetime. There is no refresh token yet (API-03 is deferred). *Replaced since by JWT access tokens and rotating refresh tokens: see [ADR 0006](0006-api-hardening.md)*;
    - health data: profiles and consultation state are stored with AES-256-GCM (`cryptography` package). The key comes from `SAHTI_FIELD_ENCRYPTION_KEY`;
    - logs: method, path with ids hashed, status and latency only. They never contain request bodies.
 5. **Deferred in the MVP (still required for v1):**
-   - refresh tokens and rate limits;
+   - refresh tokens and rate limits. *Done since: see [ADR 0006](0006-api-hardening.md)*;
    - `Idempotency-Key` handling;
    - the admin import and activation API (API-22 – API-25) and the activation gate. The bundle is loaded at start-up and validated with the same §8.7 checks. *Done since: see [ADR 0005](0005-clinical-data-import-and-activation.md)*;
    - the first-name lexicon for redaction. Only the profile names, emails and phone numbers are removed;
