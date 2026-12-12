@@ -23,7 +23,7 @@ The course requires a runnable MVP covering the core user stories, which can be 
 5. **Deferred in the MVP (still required for v1):**
    - refresh tokens and rate limits;
    - `Idempotency-Key` handling;
-   - the admin import and activation API (API-22 – API-25) and the activation gate. The bundle is loaded at start-up and validated with the same §8.7 checks;
+   - the admin import and activation API (API-22 – API-25) and the activation gate. The bundle is loaded at start-up and validated with the same §8.7 checks. *Done since: see [ADR 0005](0005-clinical-data-import-and-activation.md)*;
    - the first-name lexicon for redaction. Only the profile names, emails and phone numbers are removed;
    - one-question-per-step profile editing;
    - the password-reset flow (OQ-13).

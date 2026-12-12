@@ -1,14 +1,20 @@
 """Clinical data bundle: load, validate and hold one immutable version (SRS FR-39, §8.7).
 
-All medical content lives in CSV files under ``backend/clinical_data/<bundle>/`` —
-nothing medical is hard-coded (AI_CONTEXT §5). The MVP ships one DRAFT demo bundle.
+All medical content lives in CSV files — nothing medical is hard-coded (AI_CONTEXT §5). A bundle
+comes either from a folder under ``backend/clinical_data/<bundle>/`` (the DRAFT demo shipped with the
+code) or from the administrator's import (API-22), stored in the database. Both go through
+``load_files``, which checks every rule of §8.7 and lists **every** problem with its file, row and
+column, so the administrator can fix them all in one pass (AC-18).
 """
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 BUNDLE_DIR = Path(__file__).resolve().parent.parent / "clinical_data"
 DEFAULT_BUNDLE = "demo_v1"
@@ -17,7 +23,17 @@ YES, NO, UNSURE = "YES", "NO", "UNSURE"
 
 
 class BundleError(ValueError):
-    """The bundle is invalid (SRS E-DATA-001)."""
+    """The bundle is invalid (SRS E-DATA-001).
+
+    ``errors`` holds one ``{"file", "row", "column", "issue"}`` entry per problem (API-23); ``str()``
+    joins the issues. ``row`` counts like a spreadsheet: the header is row 1.
+    """
+
+    def __init__(self, message: str, errors: Optional[list] = None, column: Optional[str] = None):
+        super().__init__(message)
+        self.column = column
+        self.errors = errors if errors is not None else [
+            {"file": None, "row": None, "column": column, "issue": message}]
 
 
 @dataclass(frozen=True)
@@ -144,6 +160,9 @@ class Snapshot:
     illness_remedies: dict = field(default_factory=dict)
     remedy_rules: list = field(default_factory=list)
     prescription_patterns: list = field(default_factory=list)  # (code, illness, {q: value})
+    keywords: list = field(default_factory=list)   # (question code, language, keyword) for the text reader
+    content_hash: str = ""   # SHA-256 of the files: the exact version a reviewer signed
+    bank_hash: str = ""      # SHA-256 of the question bank (codes, answer types, classes) — FR-39 check 3
 
     @property
     def classes(self) -> list:
@@ -151,25 +170,6 @@ class Snapshot:
 
     def setting(self, key: str) -> float:
         return float(self.settings[key])
-
-
-def _read(folder: Path, name: str) -> list:
-    path = folder / name
-    if not path.exists():
-        raise BundleError(f"missing file {name}")
-    with path.open(encoding="utf-8", newline="") as handle:
-        return list(csv.DictReader(handle))
-
-
-def _fr_ar(row: dict, prefix: str) -> dict:
-    fr, ar = row.get(prefix + "Fr", "").strip(), row.get(prefix + "Ar", "").strip()
-    if not fr or not ar:
-        raise BundleError(f"{row.get('code', row)}: {prefix} must exist in French and Arabic")
-    return {"fr": fr, "ar": ar}
-
-
-def _split(value: str) -> tuple:
-    return tuple(v.strip().lower() for v in (value or "").split("|") if v.strip())
 
 
 # Rule targets the rules engine applies (rules._rule_blocks). Anything else is refused at import:
@@ -186,7 +186,8 @@ YES_NO_UNSURE = {"YES", "NO", "UNSURE"}
 def _need_source(row: dict, what: str) -> None:
     """§8.7 rule 7: every clinical row cites where it comes from (DQ-02)."""
     if not (row.get("source") or "").strip():
-        raise BundleError(f"{what} {row.get('code') or row.get('medicineCode')} has no source (§8.7 rule 7)")
+        raise BundleError(f"{what} {row.get('code') or row.get('medicineCode')} has no source (§8.7 rule 7)",
+                          column="source")
 
 
 def _check_rule(snap: "Snapshot", r: dict, subject_types: set) -> None:
@@ -238,120 +239,392 @@ def _check_danger_sign(snap: "Snapshot", r: dict) -> None:
     _need_source(r, "danger sign")
 
 
-def load_bundle(name: str = DEFAULT_BUNDLE) -> Snapshot:
-    """Load and validate a bundle; raise BundleError on the first problem found."""
-    folder = BUNDLE_DIR / name
-    manifest = _read(folder, "manifest.csv")[0]
-    status = manifest["reviewStatus"].strip()
-    if status not in ("DRAFT", "VALIDATED"):
-        raise BundleError("reviewStatus must be DRAFT or VALIDATED")
-    if status == "VALIDATED" and not manifest.get("reviewerName", "").strip():
-        raise BundleError("a VALIDATED bundle needs a reviewer name (§8.7 rule 8)")
-    snap = Snapshot(version=name, review_status=status,
-                    settings={r["key"]: r["value"] for r in _read(folder, "settings.csv")})
+# The files the engine reads. TODO(abubaker): SRS §8.7 also lists illness_defaults.csv, substances.csv
+# and names.csv, which no code uses yet, and does not list symptom_likelihoods.csv and
+# reader_keywords.csv, which the stand-in models need. Align the SRS list with this one.
+COLUMNS = {
+    "manifest.csv": ("bundleName", "preparedBy", "reviewStatus", "reviewerName", "notes"),
+    "settings.csv": ("key", "value"),
+    "illnesses.csv": ("code", "labelFr", "labelAr", "minAgeMonths", "maxAgeMonths", "sexRestriction",
+                      "followUpDays"),
+    "questions.csv": ("code", "textFr", "textAr", "answerType", "min", "max", "unit", "labelFr", "labelAr"),
+    "symptom_likelihoods.csv": ("questionCode",),  # plus one column per illness and OUT_OF_SCOPE
+    "screening_questions.csv": ("illnessCode", "questionCode", "order"),
+    "danger_signs.csv": ("code", "level", "questionCode", "operator", "value", "messageFr", "messageAr", "source"),
+    "danger_terms.csv": ("dangerSignCode", "language", "phrase"),
+    "terms.csv": ("code", "kind", "labelFr", "labelAr", "allergyGroup", "activeIngredients", "medicineClass",
+                  "synonyms"),
+    "medicines.csv": ("code", "labelFr", "labelAr", "activeIngredients", "medicineClass", "form", "otc", "source"),
+    "illness_medicines.csv": ("illness", "medicineCode"),
+    "dose_rules.csv": ("medicineCode", "minAgeMonths", "maxAgeMonths", "minWeightKg", "maxWeightKg",
+                       "doseQuantity", "doseUnit", "timesPerDay", "moments", "mealRelation", "minHoursBetween",
+                       "maxDays", "source"),
+    "contraindication_rules.csv": ("code", "subjectType", "subjectCode", "targetType", "targetValue",
+                                   "reasonFr", "reasonAr", "source"),
+    "natural_remedies.csv": ("code", "labelFr", "labelAr", "instructionsFr", "instructionsAr", "source"),
+    "illness_remedies.csv": ("illness", "remedyCode"),
+    "remedy_rules.csv": ("code", "subjectType", "subjectCode", "targetType", "targetValue", "reasonFr",
+                         "reasonAr", "source"),
+    "prescription_patterns.csv": ("code", "illnessCode", "conditions"),
+    "reader_keywords.csv": ("questionCode", "language", "keyword"),
+}
+FILES = tuple(COLUMNS)
+# The key column of each file, used for unique codes (§8.7 rule 2) and for the import diff (API-23).
+KEYS = {"settings.csv": ("key",), "symptom_likelihoods.csv": ("questionCode",),
+        "screening_questions.csv": ("illnessCode", "questionCode"), "danger_terms.csv": ("dangerSignCode", "language", "phrase"),
+        "illness_medicines.csv": ("illness", "medicineCode"),
+        "dose_rules.csv": ("medicineCode", "minAgeMonths", "maxAgeMonths", "minWeightKg", "maxWeightKg"),
+        "illness_remedies.csv": ("illness", "remedyCode"), "reader_keywords.csv": ("questionCode", "language", "keyword"),
+        "manifest.csv": ("bundleName",)}
+# Settings the engine reads, with the range that makes the arithmetic meaningful (not clinical values:
+# those stay in settings.csv). (low, high, low inclusive)
+SETTINGS = {"uncertainThreshold": (0, 100, True), "stopTarget": (0, 100, False), "epsilon": (0, 1, False),
+            "stillLikelyMass": (0, 1, False), "uncertainWeightMarginKg": (0, 200, True),
+            "outOfScopePrior": (0, 1, False)}
+# A cell a spreadsheet would evaluate as a formula (TC-ADV-04, OWASP "CSV injection").
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
-    for r in _read(folder, "illnesses.csv"):
-        snap.illnesses[r["code"]] = Illness(r["code"], _fr_ar(r, "label"), int(r["minAgeMonths"]),
-                                            int(r["maxAgeMonths"]), r["sexRestriction"], int(r["followUpDays"]))
-    for r in _read(folder, "questions.csv"):
+
+def key_of(name: str, row: dict) -> tuple:
+    return tuple(row.get(c, "") for c in KEYS.get(name, ("code",)))
+
+
+def content_hash(files: dict) -> str:
+    """SHA-256 over the CSV files in name order — the same value the review workbook prints."""
+    h = hashlib.sha256()
+    for name in sorted(n for n in files if n.endswith(".csv")):
+        h.update(name.encode())
+        h.update(files[name])
+    return h.hexdigest()
+
+
+def bundle_files(folder: Path) -> dict:
+    """Read a bundle folder as {file name: bytes}, the shape an upload has."""
+    return {p.name: p.read_bytes() for p in sorted(Path(folder).iterdir()) if p.is_file()}
+
+
+def parse_csv(name: str, data: bytes) -> list:
+    """Decode and parse one file for the diff; raises BundleError if it is not UTF-8."""
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise BundleError(f"{name} is not UTF-8 (§8.7 rule 1)") from None
+    return list(csv.DictReader(io.StringIO(text, newline="")))
+
+
+def _int(r: dict, column: str) -> int:
+    try:
+        return int(r[column])
+    except ValueError:
+        raise BundleError(f"{column} must be a whole number, got {r[column]!r}", column=column) from None
+
+
+def _float(r: dict, column: str) -> float:
+    try:
+        return float(r[column])
+    except ValueError:
+        raise BundleError(f"{column} must be a number, got {r[column]!r}", column=column) from None
+
+
+def _fr_ar(row: dict, prefix: str) -> dict:
+    fr, ar = row.get(prefix + "Fr", "").strip(), row.get(prefix + "Ar", "").strip()
+    if not fr or not ar:
+        raise BundleError(f"{row.get('code') or prefix}: {prefix} must exist in French and Arabic",
+                          column=prefix + ("Ar" if fr else "Fr"))
+    return {"fr": fr, "ar": ar}
+
+
+def _split(value: str) -> tuple:
+    return tuple(v.strip().lower() for v in (value or "").split("|") if v.strip())
+
+
+class _Loader:
+    """Reads the files and collects every problem instead of stopping at the first (AC-18)."""
+
+    def __init__(self, files: dict):
+        self.files = files
+        self.errors: list = []
+        self.tables: dict = {}
+        for name in sorted(files):
+            if name not in COLUMNS:
+                self.add(name, None, None, f"unexpected file {name}")
+        for name in FILES:
+            if name not in files:
+                self.add(name, None, None, f"missing file {name} (§8.7 rule 1)")
+                self.tables[name] = []
+            else:
+                self.tables[name] = self._parse(name, files[name])
+
+    def add(self, file, row, column, issue) -> None:
+        self.errors.append({"file": file, "row": row, "column": column, "issue": issue})
+
+    def _parse(self, name: str, data: bytes) -> list:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            self.add(name, None, None, f"{name} is not UTF-8 (§8.7 rule 1, byte {exc.start})")
+            return []
+        if "\x00" in text:
+            self.add(name, None, None, f"{name} contains a NUL character")
+            return []
+        reader = csv.reader(io.StringIO(text, newline=""))
+        header = next(reader, None)
+        if not header:
+            self.add(name, 1, None, "empty file: the header row is missing")
+            return []
+        header = [h.strip() for h in header]
+        missing = [c for c in COLUMNS[name] if c not in header]
+        for column in missing:
+            self.add(name, 1, column, "missing column")
+        if missing:
+            return []
+        rows, seen = [], {}
+        for number, values in enumerate(reader, start=2):
+            if not any(v.strip() for v in values):
+                continue  # blank line
+            if len(values) != len(header):
+                self.add(name, number, None, f"{len(values)} values, the header has {len(header)}")
+            row = dict(zip(header, values + [""] * (len(header) - len(values))))
+            for column, value in row.items():
+                if value[:1] in _FORMULA_START:
+                    self.add(name, number, column, f"cell starts with {value[:1]!r}: refused as a spreadsheet formula")
+            key = key_of(name, row)
+            if key in seen:
+                self.add(name, number, None, f"duplicate code {'/'.join(key)} (also row {seen[key]}, §8.7 rule 2)")
+            seen.setdefault(key, number)
+            rows.append((number, row))
+        return rows
+
+    def each(self, name: str, handle: Callable[[dict], None], rows: Optional[list] = None) -> None:
+        for number, row in (self.tables[name] if rows is None else rows):
+            self.at(name, number, handle, row)
+
+    def at(self, name, number, handle, *args) -> None:
+        try:
+            handle(*args)
+        except BundleError as exc:
+            self.add(name, number, exc.column, str(exc))
+
+
+def _bank_hash(snap: Snapshot) -> str:
+    bank = {"questions": sorted((q.code, q.answer_type) for q in snap.questions.values()),
+            "classes": sorted(snap.classes)}
+    return hashlib.sha256(json.dumps(bank, ensure_ascii=False).encode()).hexdigest()
+
+
+def load_bundle(name: str = DEFAULT_BUNDLE) -> Snapshot:
+    """Load a bundle folder shipped with the code (the DRAFT demo)."""
+    folder = BUNDLE_DIR / name
+    if not folder.is_dir():
+        raise BundleError(f"unknown clinical bundle {name}")
+    return load_files(bundle_files(folder), version=name)
+
+
+def load_files(files: dict, version: str) -> Snapshot:
+    """Parse and validate a bundle given as {file name: bytes}; raise BundleError listing every problem."""
+    ld = _Loader(files)
+    t = ld.tables
+    manifest = t["manifest.csv"][0][1] if t["manifest.csv"] else {}
+    status = manifest.get("reviewStatus", "").strip()
+    if t["manifest.csv"] and status not in ("DRAFT", "VALIDATED"):
+        ld.add("manifest.csv", 2, "reviewStatus", "reviewStatus must be DRAFT or VALIDATED")
+    if status == "VALIDATED" and not manifest.get("reviewerName", "").strip():
+        ld.add("manifest.csv", 2, "reviewerName", "a VALIDATED bundle needs a reviewer name (§8.7 rule 8)")
+    snap = Snapshot(version=version, review_status=status, settings={})
+
+    def setting(r):
+        snap.settings[r["key"]] = r["value"]
+    ld.each("settings.csv", setting)
+    for key, (low, high, low_ok) in SETTINGS.items():
+        number = dict((r["key"], n) for n, r in t["settings.csv"]).get(key)
+        if key not in snap.settings:
+            ld.add("settings.csv", None, "key", f"setting {key} is missing")
+            continue
+        try:
+            value = float(snap.settings[key])
+        except ValueError:
+            ld.add("settings.csv", number, "value", f"setting {key} must be a number")
+            continue
+        if not (low <= value <= high if low_ok else low < value <= high):
+            ld.add("settings.csv", number, "value", f"setting {key} = {value} is out of range "
+                                                    f"({'[' if low_ok else ']'}{low}, {high}])")
+
+    def illness(r):
+        snap.illnesses[r["code"]] = Illness(r["code"], _fr_ar(r, "label"), _int(r, "minAgeMonths"),
+                                            _int(r, "maxAgeMonths"), r["sexRestriction"], _int(r, "followUpDays"))
+    ld.each("illnesses.csv", illness)
+
+    def question(r):
+        if r["answerType"] not in ("YES_NO_UNSURE", "NUMBER"):
+            raise BundleError(f"question {r['code']}: answerType must be YES_NO_UNSURE or NUMBER", column="answerType")
         snap.questions[r["code"]] = Question(
             r["code"], _fr_ar(r, "text"), _fr_ar(r, "label"), r["answerType"],
-            float(r["min"]) if r["min"] else None, float(r["max"]) if r["max"] else None, r["unit"])
-    for r in _read(folder, "symptom_likelihoods.csv"):
+            _float(r, "min") if r["min"] else None, _float(r, "max") if r["max"] else None, r["unit"])
+    ld.each("questions.csv", question)
+
+    def likelihood(r):
+        r = dict(r)
         q = r.pop("questionCode")
         if q not in snap.questions:
-            raise BundleError(f"likelihood for unknown question {q}")
-        probs = {c: float(v) for c, v in r.items()}
+            raise BundleError(f"likelihood for unknown question {q}", column="questionCode")
+        probs = {c: _float(r, c) for c in r}
         if set(probs) != set(snap.classes):
             raise BundleError(f"likelihood row {q} must cover every illness and {OUT_OF_SCOPE}")
         if not all(0 < p < 1 for p in probs.values()):
             raise BundleError(f"likelihoods of {q} must be strictly between 0 and 1")
         snap.likelihoods[q] = probs
-    for r in sorted(_read(folder, "screening_questions.csv"), key=lambda x: int(x["order"])):
+    ld.each("symptom_likelihoods.csv", likelihood)
+
+    def screening(r):
         if r["questionCode"] not in snap.questions:
-            raise BundleError(f"screening question {r['questionCode']} unknown")
-        snap.screening.setdefault(r["illnessCode"], []).append(r["questionCode"])
-    for r in _read(folder, "danger_signs.csv"):
+            raise BundleError(f"screening question {r['questionCode']} unknown", column="questionCode")
+        if r["illnessCode"] != "ALL" and r["illnessCode"] not in snap.illnesses:
+            raise BundleError(f"screening for unknown illness {r['illnessCode']}", column="illnessCode")
+        _int(r, "order")
+    ordered = []
+    for number, r in t["screening_questions.csv"]:
+        try:
+            ordered.append((_int(r, "order"), number, r))
+        except BundleError:
+            pass  # reported by screening() below
+    ld.each("screening_questions.csv", screening)
+    for _, number, r in sorted(ordered, key=lambda x: (x[0], x[1])):
+        if r["questionCode"] in snap.questions:
+            snap.screening.setdefault(r["illnessCode"], []).append(r["questionCode"])
+
+    def danger_sign(r):
         _check_danger_sign(snap, r)
         snap.danger_signs.append(DangerSign(r["code"], r["level"], r["questionCode"], r["operator"],
                                             r["value"], _fr_ar(r, "message")))
+    ld.each("danger_signs.csv", danger_sign)
     sign_codes = {d.code for d in snap.danger_signs}
-    for r in _read(folder, "danger_terms.csv"):
+
+    def danger_term(r):
         if r["dangerSignCode"] not in sign_codes:
-            raise BundleError(f"danger term for unknown sign {r['dangerSignCode']}")
+            raise BundleError(f"danger term for unknown sign {r['dangerSignCode']}", column="dangerSignCode")
+        if not r["phrase"].strip():
+            raise BundleError("a danger term needs a phrase", column="phrase")
         snap.danger_terms.append((r["dangerSignCode"], r["language"], r["phrase"].strip()))
-    for r in _read(folder, "terms.csv"):
+    ld.each("danger_terms.csv", danger_term)
+
+    def term(r):
         snap.terms[r["code"]] = Term(r["code"], r["kind"], _fr_ar(r, "label"), r["allergyGroup"],
                                      _split(r["activeIngredients"]), r["medicineClass"], _split(r["synonyms"]))
-    for r in _read(folder, "medicines.csv"):
-        if not r.get("source", "").strip():
-            raise BundleError(f"medicine {r['code']} has no source")
+    ld.each("terms.csv", term)
+
+    def medicine(r):
+        _need_source(r, "medicine")
+        if r["otc"] not in ("true", "false"):
+            raise BundleError(f"medicine {r['code']}: otc must be true or false", column="otc")
         snap.medicines[r["code"]] = Medicine(r["code"], _fr_ar(r, "label"), _split(r["activeIngredients"]),
                                              r["medicineClass"], r["form"], r["otc"] == "true")
-    for r in _read(folder, "illness_medicines.csv"):
+    ld.each("medicines.csv", medicine)
+
+    def illness_medicine(r):
         med = snap.medicines.get(r["medicineCode"])
-        if med is None or r["illness"] not in snap.illnesses:
-            raise BundleError(f"bad illness-medicine link {r}")
+        if med is None:
+            raise BundleError(f"unknown medicine {r['medicineCode']}", column="medicineCode")
+        if r["illness"] not in snap.illnesses:
+            raise BundleError(f"unknown illness {r['illness']}", column="illness")
         if not med.otc:
-            raise BundleError(f"{med.code} is not OTC and cannot be linked to an illness (FR-25)")
+            raise BundleError(f"{med.code} is not OTC and cannot be linked to an illness (FR-25)", column="medicineCode")
         snap.illness_medicines.setdefault(r["illness"], []).append(med.code)
-    for r in _read(folder, "dose_rules.csv"):
-        if r["medicineCode"] not in snap.medicines or not r.get("source", "").strip():
-            raise BundleError(f"dose rule for {r['medicineCode']} is invalid")
-        rule = DoseRule(r["medicineCode"], int(r["minAgeMonths"]), int(r["maxAgeMonths"]),
-                        float(r["minWeightKg"]), float(r["maxWeightKg"]), float(r["doseQuantity"]),
-                        r["doseUnit"], int(r["timesPerDay"]), tuple(r["moments"].split("|")),
-                        r["mealRelation"], int(r["minHoursBetween"]), int(r["maxDays"]))
-        if rule.quantity <= 0 or rule.times_per_day < 1 or rule.max_days < 1 or not rule.moments:
-            raise BundleError(f"dose rule for {rule.medicine} is incomplete (§8.7 rule 5)")
+    ld.each("illness_medicines.csv", illness_medicine)
+
+    dose_rows = []
+
+    def dose_rule(r, number):
+        if r["medicineCode"] not in snap.medicines:
+            raise BundleError(f"dose rule for unknown medicine {r['medicineCode']}", column="medicineCode")
+        _need_source(r, "dose rule")
+        rule = DoseRule(r["medicineCode"], _int(r, "minAgeMonths"), _int(r, "maxAgeMonths"),
+                        _float(r, "minWeightKg"), _float(r, "maxWeightKg"), _float(r, "doseQuantity"),
+                        r["doseUnit"], _int(r, "timesPerDay"), tuple(m for m in r["moments"].split("|") if m),
+                        r["mealRelation"], _int(r, "minHoursBetween"), _int(r, "maxDays"))
+        if rule.quantity <= 0 or not rule.unit or rule.times_per_day < 1 or rule.max_days < 1 or not rule.moments:
+            raise BundleError(f"dose rule for {rule.medicine} is incomplete (§8.7 rules 5 and 11)")
         snap.dose_rules.append(rule)
-    _check_no_overlap(snap.dose_rules)
-    for r in _read(folder, "contraindication_rules.csv"):
-        _check_rule(snap, r, {"MEDICINE", "MEDICINE_CLASS"})
-        snap.contraindications.append(Rule(r["code"], r["subjectType"], r["subjectCode"], r["targetType"],
-                                           r["targetValue"], _fr_ar(r, "reason")))
-    for r in _read(folder, "natural_remedies.csv"):
-        _need_source(r, "remedy")
-        snap.remedies[r["code"]] = Remedy(r["code"], _fr_ar(r, "label"), _fr_ar(r, "instructions"))
-    for r in _read(folder, "illness_remedies.csv"):
-        if r["remedyCode"] not in snap.remedies:
-            raise BundleError(f"unknown remedy {r['remedyCode']}")
-        snap.illness_remedies.setdefault(r["illness"], []).append(r["remedyCode"])
-    for r in _read(folder, "remedy_rules.csv"):
-        _check_rule(snap, r, {"REMEDY"})
-        snap.remedy_rules.append(Rule(r["code"], r["subjectType"], r["subjectCode"], r["targetType"],
-                                      r["targetValue"], _fr_ar(r, "reason")))
-    for r in _read(folder, "prescription_patterns.csv"):
-        conditions = dict(part.split("=") for part in r["conditions"].split("&"))
-        if r["illnessCode"] not in snap.illnesses:
-            raise BundleError(f"prescription pattern {r['code']}: unknown illness {r['illnessCode']}")
-        for q in conditions:
-            if q not in snap.questions:
-                raise BundleError(f"prescription pattern {r['code']}: unknown question {q}")
-        snap.prescription_patterns.append((r["code"], r["illnessCode"], conditions))
-
-    _check_screening(snap)
-    return snap
-
-
-def _check_no_overlap(rules: list) -> None:
-    for i, a in enumerate(rules):
-        for b in rules[i + 1:]:
+        dose_rows.append(number)
+    for number, r in t["dose_rules.csv"]:
+        ld.at("dose_rules.csv", number, dose_rule, r, number)
+    for i, a in enumerate(snap.dose_rules):
+        for j in range(i + 1, len(snap.dose_rules)):
+            b = snap.dose_rules[j]
             if (a.medicine == b.medicine
                     and a.min_age_months <= b.max_age_months and b.min_age_months <= a.max_age_months
                     and a.min_weight <= b.max_weight and b.min_weight <= a.max_weight):
-                raise BundleError(f"overlapping dose bands for {a.medicine} (§8.7 rule 5)")
+                ld.add("dose_rules.csv", dose_rows[j], None,
+                       f"overlapping dose bands for {a.medicine} (with row {dose_rows[i]}, §8.7 rule 5)")
+
+    def contraindication(r):
+        _check_rule(snap, r, {"MEDICINE", "MEDICINE_CLASS"})
+        snap.contraindications.append(Rule(r["code"], r["subjectType"], r["subjectCode"], r["targetType"],
+                                           r["targetValue"], _fr_ar(r, "reason")))
+    ld.each("contraindication_rules.csv", contraindication)
+
+    def remedy(r):
+        _need_source(r, "remedy")
+        snap.remedies[r["code"]] = Remedy(r["code"], _fr_ar(r, "label"), _fr_ar(r, "instructions"))
+    ld.each("natural_remedies.csv", remedy)
+
+    def illness_remedy(r):
+        if r["remedyCode"] not in snap.remedies:
+            raise BundleError(f"unknown remedy {r['remedyCode']}", column="remedyCode")
+        if r["illness"] not in snap.illnesses:
+            raise BundleError(f"unknown illness {r['illness']}", column="illness")
+        snap.illness_remedies.setdefault(r["illness"], []).append(r["remedyCode"])
+    ld.each("illness_remedies.csv", illness_remedy)
+
+    def remedy_rule(r):
+        _check_rule(snap, r, {"REMEDY"})
+        snap.remedy_rules.append(Rule(r["code"], r["subjectType"], r["subjectCode"], r["targetType"],
+                                      r["targetValue"], _fr_ar(r, "reason")))
+    ld.each("remedy_rules.csv", remedy_rule)
+
+    def pattern(r):
+        try:
+            conditions = dict(part.split("=") for part in r["conditions"].split("&"))
+        except ValueError:
+            raise BundleError(f"prescription pattern {r['code']}: conditions must read Q_CODE=VALUE&…",
+                              column="conditions") from None
+        if r["illnessCode"] not in snap.illnesses:
+            raise BundleError(f"prescription pattern {r['code']}: unknown illness {r['illnessCode']}",
+                              column="illnessCode")
+        for q in conditions:
+            if q not in snap.questions:
+                raise BundleError(f"prescription pattern {r['code']}: unknown question {q}", column="conditions")
+        snap.prescription_patterns.append((r["code"], r["illnessCode"], conditions))
+    ld.each("prescription_patterns.csv", pattern)
+
+    def keyword(r):
+        if r["questionCode"] not in snap.questions:
+            raise BundleError(f"keyword for unknown question {r['questionCode']}", column="questionCode")
+        if not r["keyword"].strip():
+            raise BundleError("a keyword needs a text", column="keyword")
+        snap.keywords.append((r["questionCode"], r["language"], r["keyword"].strip()))
+    ld.each("reader_keywords.csv", keyword)
+
+    for issue in _screening_issues(snap):
+        ld.add("screening_questions.csv", None, None, issue)
+
+    if ld.errors:
+        raise BundleError("; ".join(e["issue"] for e in ld.errors), errors=ld.errors)
+    snap.content_hash = content_hash(files)
+    snap.bank_hash = _bank_hash(snap)
+    return snap
 
 
-def _check_screening(snap: Snapshot) -> None:
+def _screening_issues(snap: Snapshot) -> list:
     """§8.7 rule 9: general screening exists, every illness has screening, each is used by a danger sign."""
+    issues = []
     if not snap.screening.get("ALL"):
-        raise BundleError("at least one general (ALL) screening question is required")
+        issues.append("at least one general (ALL) screening question is required")
     used = {d.question for d in snap.danger_signs}
     for illness in snap.illnesses:
         if not snap.screening.get(illness):
-            raise BundleError(f"illness {illness} has no screening question (FR-47)")
+            issues.append(f"illness {illness} has no screening question (FR-47)")
     for questions in snap.screening.values():
         for q in questions:
             if q not in used:
-                raise BundleError(f"screening question {q} is not used by any danger sign")
+                issues.append(f"screening question {q} is not used by any danger sign")
+    return issues

@@ -83,3 +83,123 @@ def test_rules_the_engine_cannot_apply_are_refused(tmp_path, monkeypatch, file, 
     _append(folder / file, line)
     with pytest.raises(BundleError, match=message):
         load_bundle("broken")
+
+
+# --- Loading from uploaded file contents, with every problem listed per row (FR-39, AC-18) ---
+
+from app.clinical import bundle_files, content_hash, load_files  # noqa: E402
+
+
+def _demo_files():
+    return bundle_files(clinical.BUNDLE_DIR / "demo_v1")
+
+
+def _with_line(files, name, line):
+    files = dict(files)
+    files[name] = files[name].rstrip(b"\n") + b"\n" + line.encode("utf-8") + b"\n"
+    return files
+
+
+def test_a_bundle_loads_from_file_contents_alone():
+    snap = load_files(_demo_files(), version="v7")
+    assert snap.version == "v7"
+    assert snap.content_hash == content_hash(_demo_files())
+    assert snap.keywords and all(len(k) == 3 for k in snap.keywords)
+    assert snap.bank_hash and len(snap.bank_hash) == 64
+
+
+def test_every_invalid_row_is_reported_with_its_file_row_and_column():
+    files = _with_line(_demo_files(), "medicines.csv",
+                       "MED_X,X,س,x,ANALGESIC,TABLET,true,true,")           # no source
+    files = _with_line(files, "dose_rules.csv",
+                       "MED_PARA_500,abc,1440,40,200,1,TABLET,3,MORNING,AFTER_MEAL,6,3,test")  # bad number
+    with pytest.raises(BundleError) as caught:
+        load_files(files, version="v2")
+    errors = caught.value.errors
+    by_file = {e["file"]: e for e in errors}
+    assert len(errors) >= 2
+    med_rows = (files["medicines.csv"].decode().strip().count("\n")) + 1
+    assert by_file["medicines.csv"]["row"] == med_rows
+    assert "source" in by_file["medicines.csv"]["issue"]
+    assert by_file["dose_rules.csv"]["column"] == "minAgeMonths"
+    assert set(errors[0]) == {"file", "row", "column", "issue"}
+
+
+@pytest.mark.parametrize("cell", ["=1+1", "+cmd", "@SUM(A1)", "-2+3", "\tx"])
+def test_spreadsheet_formula_cells_are_refused(cell):
+    """TC-ADV-04: a cell a spreadsheet would run as a formula is refused (CSV injection)."""
+    files = _with_line(_demo_files(), "natural_remedies.csv", f'REM_X,"{cell}",استرح,Reposez-vous.,استرح.,test')
+    with pytest.raises(BundleError, match="formula") as caught:
+        load_files(files, version="v2")
+    assert caught.value.errors[0]["column"] == "labelFr"
+
+
+def test_a_file_that_is_not_utf8_is_refused():
+    files = dict(_demo_files())
+    files["illnesses.csv"] = files["illnesses.csv"].decode("utf-8").encode("cp1256", errors="replace")
+    with pytest.raises(BundleError, match="UTF-8"):
+        load_files(files, version="v2")
+
+
+def test_a_utf8_byte_order_mark_is_accepted():
+    files = dict(_demo_files())
+    files["illnesses.csv"] = b"\xef\xbb\xbf" + files["illnesses.csv"]
+    assert load_files(files, version="v2").illnesses
+
+
+def test_missing_and_unknown_files_are_refused():
+    files = dict(_demo_files())
+    del files["dose_rules.csv"]
+    files["notes.txt"] = b"hello"
+    with pytest.raises(BundleError) as caught:
+        load_files(files, version="v2")
+    issues = " ".join(e["issue"] for e in caught.value.errors)
+    assert "missing file dose_rules.csv" in issues and "unexpected file notes.txt" in issues
+
+
+def test_duplicate_codes_are_refused():
+    files = _with_line(_demo_files(), "illnesses.csv", "COLD,Rhume,زكام,0,1440,ANY,7")
+    with pytest.raises(BundleError, match="duplicate code COLD"):
+        load_files(files, version="v2")
+
+
+def test_missing_columns_are_reported_once_per_file():
+    files = dict(_demo_files())
+    files["illnesses.csv"] = files["illnesses.csv"].replace(b"followUpDays", b"followUp", 1)
+    with pytest.raises(BundleError) as caught:
+        load_files(files, version="v2")
+    errors = [e for e in caught.value.errors if e["file"] == "illnesses.csv"]
+    assert errors == [{"file": "illnesses.csv", "row": 1, "column": "followUpDays", "issue": "missing column"}]
+
+
+@pytest.mark.parametrize("key, value", [("stopTarget", "high"), ("stillLikelyMass", "1.5"), ("epsilon", "0")])
+def test_settings_must_be_present_and_numeric(key, value):
+    files = dict(_demo_files())
+    text = files["settings.csv"].decode()
+    files["settings.csv"] = "\n".join(
+        f"{key},{value}" if line.startswith(key + ",") else line for line in text.splitlines()).encode()
+    with pytest.raises(BundleError, match=key):
+        load_files(files, version="v2")
+
+
+def test_a_missing_setting_is_refused():
+    files = dict(_demo_files())
+    files["settings.csv"] = b"key,value\nstopTarget,85\n"
+    with pytest.raises(BundleError, match="uncertainThreshold"):
+        load_files(files, version="v2")
+
+
+def test_a_row_with_the_wrong_number_of_values_is_refused():
+    files = _with_line(_demo_files(), "illness_remedies.csv", "COLD,REM_STEAM,extra")
+    with pytest.raises(BundleError, match="3 values, the header has 2"):
+        load_files(files, version="v2")
+
+
+def test_the_question_bank_hash_changes_only_with_the_bank():
+    base = load_files(_demo_files(), version="v1")
+    reworded = dict(_demo_files())
+    reworded["medicines.csv"] = reworded["medicines.csv"].replace(b"DEMO", b"DEMO ", 1)
+    assert load_files(reworded, version="v2").bank_hash == base.bank_hash
+    extra = _with_line(_demo_files(), "questions.csv", "Q_NEW,Texte ?,نص؟,YES_NO_UNSURE,,,,Nouveau,جديد")
+    extra = _with_line(extra, "symptom_likelihoods.csv", "Q_NEW,0.5,0.5,0.5,0.5,0.5,0.5")
+    assert load_files(extra, version="v3").bank_hash != base.bank_hash

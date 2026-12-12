@@ -5,22 +5,27 @@ Run locally:  uvicorn app.main:app --reload --app-dir backend --port 8001   → 
 from __future__ import annotations
 
 import hashlib
+import hmac
+import json
 import os
 import logging
 import re
 import time
 import uuid
+from collections import deque
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import UploadFile
 
 from app import __version__, profiles
-from app.clinical import BundleError, Snapshot, load_bundle
+from app.clinical import BundleError, Snapshot
+from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport
 from app.config import Settings
 from app.db import Database
 from app.engine import consultation as cons
@@ -29,6 +34,10 @@ from app.security import FieldCipher, hash_password, new_token, token_hash, veri
 
 CONSENT_VERSION, DISCLAIMER_VERSION = "c-1", "d-1"
 SESSION_HOURS, EXPIRY_HOURS = 12, 24
+# Clinical data upload (API-22): a bundle is ~20 small CSV files. Larger bodies are refused (TC-SEC-09).
+MAX_IMPORT_FILES, MAX_FILE_BYTES, MAX_UPLOAD_BYTES = 40, 2 * 1024 * 1024, 16 * 1024 * 1024
+IMPORTS_PER_HOUR = 5  # API-22 rate limit
+AUDIT_PAGE_SIZE = 50
 WEB_SRC = Path(__file__).resolve().parent.parent / "web"
 
 
@@ -51,6 +60,7 @@ MESSAGES = {  # SRS §14.2 (drafts; Arabic needs native review, DQ-03)
     "E-VAL-002": ("Cette valeur n'est pas acceptée.", "هذه القيمة غير مقبولة."),
     "E-VAL-003": ("Langue non prise en charge.", "اللغة غير مدعومة."),
     "E-AUTH-001": ("Veuillez vous reconnecter.", "يرجى تسجيل الدخول مجددًا."),
+    "E-AUTH-002": ("Accès refusé.", "الوصول مرفوض."),
     "E-AUTH-003": ("Email ou mot de passe incorrect.", "البريد الإلكتروني أو كلمة المرور غير صحيحة."),
     "E-AUTH-004": ("Ce compte existe déjà.", "هذا الحساب موجود بالفعل."),
     "E-AUTH-005": ("Cette application est réservée aux adultes.", "هذا التطبيق مخصص للبالغين فقط."),
@@ -60,7 +70,10 @@ MESSAGES = {  # SRS §14.2 (drafts; Arabic needs native review, DQ-03)
     "E-CONS-004": ("Profil introuvable.", "الملف غير موجود."),
     "E-CONS-005": ("Cette consultation est terminée.", "هذه الاستشارة منتهية."),
     "E-CONS-006": ("Veuillez d'abord terminer la confirmation.", "يرجى إكمال التأكيد أولًا."),
+    "E-DATA-001": ("Import des données cliniques invalide.", "استيراد البيانات السريرية غير صالح."),  # admin only
     "E-DATA-002": ("Service temporairement indisponible.", "الخدمة غير متاحة مؤقتًا."),
+    "E-DATA-003": ("Activation refusée.", "تم رفض التفعيل."),  # admin only: the detail names the failed check
+    "E-SYS-002": ("Trop de demandes. Réessayez plus tard.", "طلبات كثيرة. حاول لاحقًا."),
     "E-SYS-001": ("Erreur technique. Réessayez.", "خطأ تقني. حاول مرة أخرى."),
 }
 log = logging.getLogger("sahti")
@@ -81,20 +94,23 @@ def _short_hash(value: str) -> str:
 
 
 class Api:
-    """Holds the settings, the database, the cipher and the active clinical snapshot."""
+    """Holds the settings, the database, the cipher and the active clinical snapshot.
+
+    The active data is the version last activated through API-24, or else the bundle folder named by
+    SAHTI_CLINICAL_BUNDLE (the DRAFT demo). ``snap`` is replaced in one assignment on activation.
+    """
 
     def __init__(self, settings: Settings):
         self.settings = settings
         self.db = Database(settings.database_url)
         self.cipher = FieldCipher(settings.encryption_secret)
+        self.clinical = ClinicalDataService(self.db, settings.public_deployment, settings.clinical_bundle)
         self.snap: Snapshot | None = None
         self.data_error = None
+        self.recent_imports: dict = {}
         try:
-            snap = load_bundle(settings.clinical_bundle)
-            if snap.review_status == "DRAFT" and settings.public_deployment:
-                raise BundleError("DRAFT clinical data is refused in a public deployment (FR-39, E-DATA-003)")
-            self.snap = snap
-        except BundleError as exc:
+            self.snap = self.clinical.load_active()
+        except (BundleError, OSError) as exc:
             self.data_error = str(exc)
             log.error("clinical data not active: %s", exc)
 
@@ -164,7 +180,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fail("E-DATA-002", 503, "no active clinical data")
         return api.snap
 
-    def current_user(request: Request, need_disclaimer: bool = True):
+    def current_user(request: Request, need_disclaimer: bool = True, role: str | None = "USER"):
+        """The caller's account. `role` (SEC-03): patient endpoints need USER, so an ADMIN account cannot read
+        patient data; admin endpoints need ADMIN; None = any role (own account, logout, reference lists)."""
         header = request.headers.get("authorization", "")
         token = header[7:] if header.lower().startswith("bearer ") else ""
         row = api.db.one("SELECT u.* , s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id "
@@ -172,9 +190,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if row is None or row["expires_at"] < _iso(_now()):
             fail("E-AUTH-001", 401)
         request.state.lang = row["language"]
+        if role is not None and row["role"] != role:
+            fail("E-AUTH-002", 403)
         if need_disclaimer and not row["disclaimer_at"]:
             fail("E-CONS-002", 403)
         return row
+
+    def actor_hash(user) -> str:
+        """AuditEvent.actorHash (§8.1): HMAC of the account id with the account's own audit key."""
+        return hmac.new(user["audit_key"].encode(), user["id"].encode(), hashlib.sha256).hexdigest()
 
     def issue_token(user_id: str) -> dict:
         token = new_token()
@@ -183,8 +207,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"accessToken": token, "expiresIn": SESSION_HOURS * 3600}
 
     def audit(action: str, summary: str = "") -> None:
-        api.db.execute("INSERT INTO audit_events (actor_hash, action, summary, created_at) VALUES (?, ?, ?, ?)",
-                       (None, action, summary, _iso(_now())))
+        """Account events: no actor hash, so they cannot be linked to a person once the account is erased."""
+        api.db.execute("INSERT INTO audit_events (actor_type, actor_hash, action, summary, created_at) "
+                       "VALUES (?, ?, ?, ?, ?)", ("USER", None, action, summary, _iso(_now())))
 
     def load_profile(user, profile_id: str) -> dict:
         row = api.db.one("SELECT * FROM profiles WHERE id = ? AND user_id = ?", (profile_id, user["id"]))
@@ -209,7 +234,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """In-progress consultations keep their data version (FR-39)."""
         snap = need_data()
         if snap.version != state["dataVersion"]:
-            return load_bundle(state["dataVersion"])
+            try:
+                return api.clinical.load_version(state["dataVersion"])
+            except (BundleError, OSError):
+                log.error("data version %s of an in-progress consultation cannot be loaded", state["dataVersion"])
+                fail("E-DATA-002", 503)
         return snap
 
     def known_names(user) -> list:
@@ -249,7 +278,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if api.db.one("SELECT id FROM users WHERE email = ?", (email,)):
             fail("E-AUTH-004", 409)
         user_id, now = uuid.uuid4().hex, _iso(_now())
-        api.db.execute("INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        api.db.execute("INSERT INTO users (id, email, password_hash, language, consent_at, disclaimer_at, audit_key, "
+                       "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                        (user_id, email, hash_password(password), lang,
                         now if consent.get("granted") is True else None, now, uuid.uuid4().hex, now))
         audit("REGISTER")
@@ -270,7 +300,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/me")
     def me(request: Request):
-        user = current_user(request, need_disclaimer=False)
+        user = current_user(request, need_disclaimer=False, role=None)
         return {"userId": user["id"], "email": user["email"], "language": user["language"],
                 "consentActive": bool(user["consent_at"]),
                 "disclaimerVersionAcknowledged": DISCLAIMER_VERSION if user["disclaimer_at"] else None,
@@ -278,7 +308,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.patch("/api/v1/me")
     def update_me(body: dict, request: Request):
-        user = current_user(request, need_disclaimer=False)
+        user = current_user(request, need_disclaimer=False, role=None)
         if body.get("language") not in ("fr", "ar"):
             fail("E-VAL-003", 400)
         api.db.execute("UPDATE users SET language = ? WHERE id = ?", (body["language"], user["id"]))
@@ -286,7 +316,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/v1/me/consent", status_code=201)
     def give_consent(body: dict, request: Request):
-        user = current_user(request, need_disclaimer=False)
+        user = current_user(request, need_disclaimer=False, role=None)
         if body.get("granted") is not True:
             fail("E-VAL-001", 400)
         now = _iso(_now())
@@ -296,7 +326,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.delete("/api/v1/me")
     def delete_me(body: dict, request: Request):
         """API-09 / FR-04: with the password, everything of the user is erased (AC-03)."""
-        user = current_user(request, need_disclaimer=False)
+        user = current_user(request, need_disclaimer=False, role=None)
         if not verify_password(str(body.get("password", "")), user["password_hash"]):
             fail("E-AUTH-003", 401)
         for table, column in (("consultations", "user_id"), ("profiles", "user_id"), ("sessions", "user_id"),
@@ -308,7 +338,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ------------------------------------------------------------------ reference data and profiles
     @app.get("/api/v1/reference/terms")
     def terms(request: Request, kind: str, q: str = ""):
-        user = current_user(request)
+        user = current_user(request, role=None)
         snap = need_data()
         lang = user["language"]
         q = q.strip().lower()
@@ -495,6 +525,135 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                           "dangerLevel": state.get("dangerLevel", "NONE")})
         size = 20
         return {"items": items[(page - 1) * size: page * size], "page": page, "pageSize": size, "total": len(items)}
+
+
+    # ------------------------------------------------------------------ administration (API-22 – API-25)
+    # No admin screen (I5-Q7): the command-line tool `python -m app.admin_cli` calls these endpoints.
+    def admin_user(request: Request):
+        return current_user(request, need_disclaimer=False, role="ADMIN")
+
+    def rate_limit(user) -> None:
+        """API-22: 5 imports per hour per administrator (in memory, per server process)."""
+        now = time.monotonic()
+        recent = api.recent_imports.setdefault(user["id"], deque())
+        while recent and now - recent[0] > 3600:
+            recent.popleft()
+        if len(recent) >= IMPORTS_PER_HOUR:
+            fail("E-SYS-002", 429, f"at most {IMPORTS_PER_HOUR} imports per hour")
+        recent.append(now)
+
+    @app.post("/api/v1/admin/clinical-data/imports", status_code=202)
+    async def import_clinical_data(request: Request):
+        """API-22: one file per CSV plus manifest.csv. The bundle is checked at once; its report is API-23."""
+        admin = admin_user(request)
+        if not request.headers.get("content-type", "").startswith("multipart/form-data"):
+            fail("E-DATA-001", 400, "send the bundle as multipart/form-data, one file per CSV")
+        try:
+            declared = int(request.headers.get("content-length") or 0)
+        except ValueError:
+            fail("E-DATA-001", 400, "bad content-length")
+        if declared > MAX_UPLOAD_BYTES:
+            fail("E-DATA-001", 400, f"the upload is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB")
+        rate_limit(admin)
+        try:
+            form = await request.form(max_files=MAX_IMPORT_FILES, max_fields=0, max_part_size=MAX_FILE_BYTES)
+        except Exception:
+            fail("E-DATA-001", 400, f"not a valid multipart upload (at most {MAX_IMPORT_FILES} files, files only)")
+        files, total = {}, 0
+        try:
+            for _field, part in form.multi_items():
+                if not isinstance(part, UploadFile) or not part.filename:
+                    fail("E-DATA-001", 400, "only files are accepted")
+                name = PurePosixPath(part.filename.replace("\\", "/")).name
+                if name in files:
+                    fail("E-DATA-001", 400, f"{name} is sent twice")
+                data = await part.read(MAX_FILE_BYTES + 1)
+                if len(data) > MAX_FILE_BYTES:
+                    fail("E-DATA-001", 400, f"{name} is larger than {MAX_FILE_BYTES // (1024 * 1024)} MB")
+                total += len(data)
+                if total > MAX_UPLOAD_BYTES:
+                    fail("E-DATA-001", 400, "the upload is too large")
+                files[name] = data
+        finally:
+            await form.close()
+        if not files:
+            fail("E-DATA-001", 400, "no file was sent")
+        import_id = api.clinical.import_bundle(files, actor_hash(admin))
+        log.info("clinical data import #%s stored", _short_hash(import_id))
+        return JSONResponse({"importId": import_id}, status_code=202)
+
+    @app.get("/api/v1/admin/clinical-data/imports/{import_id}")
+    def clinical_import_report(import_id: str, request: Request):
+        """API-23: VALID or INVALID, every error with file, row and column, and the diff with the active version."""
+        admin_user(request)
+        try:
+            return api.clinical.report(import_id)
+        except UnknownImport:
+            fail("E-VAL-001", 400, "unknown importId")
+
+    @app.post("/api/v1/admin/clinical-data/imports/{import_id}/activate")
+    def activate_clinical_data(import_id: str, request: Request):
+        """API-24: the FR-39 gate, then the switch. New consultations use the new version; in-progress ones keep
+        theirs (snap_for)."""
+        admin = admin_user(request)
+        try:
+            snap, activated_at = api.clinical.activate(import_id, actor_hash(admin))
+        except UnknownImport:
+            fail("E-VAL-001", 400, "unknown importId")
+        except ActivationRefused as refused:
+            api.clinical.record_refusal(import_id, actor_hash(admin), refused)
+            exc = ConsultationError("E-DATA-003", 409, f"{refused.check}: {refused.detail}")
+            exc.details = {"failedCheck": refused.check, "problems": refused.details}
+            raise exc from None
+        api.snap, api.data_error = snap, None
+        log.info("clinical data %s activated (%s)", snap.version, snap.review_status)
+        return {"dataVersion": snap.version, "activatedAt": activated_at}
+
+    def _bound(value: str | None, name: str, end_of_day: bool) -> str | None:
+        if value is None:
+            return None
+        try:
+            moment = datetime.fromisoformat(value)
+        except ValueError:
+            fail("E-VAL-001", 400, f"{name} must be an ISO 8601 date or date-time")
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        if end_of_day and len(value) == 10:  # a date alone: the whole day is included
+            moment += timedelta(days=1) - timedelta(seconds=1)
+        return _iso(moment.astimezone(timezone.utc))
+
+    @app.get("/api/v1/admin/audit-log")
+    def audit_log(request: Request, page: int = 1, action: str | None = None,
+                  date_from: str | None = Query(None, alias="from"), date_to: str | None = Query(None, alias="to")):
+        """API-25: audit events, newest first, 50 per page. Events hold no personal data (P1, §8.8)."""
+        admin_user(request)
+        if page < 1:
+            fail("E-VAL-001", 400, "page")
+        where, params = [], []
+        if action:
+            where.append("action = ?")
+            params.append(action)
+        start, end = _bound(date_from, "from", False), _bound(date_to, "to", True)
+        if start:
+            where.append("created_at >= ?")
+            params.append(start)
+        if end:
+            where.append("created_at <= ?")
+            params.append(end)
+        clause = (" WHERE " + " AND ".join(where)) if where else ""
+        total = api.db.one(f"SELECT COUNT(*) AS n FROM audit_events{clause}", tuple(params))["n"]
+        rows = api.db.all(f"SELECT * FROM audit_events{clause} ORDER BY id DESC LIMIT ? OFFSET ?",
+                          (*params, AUDIT_PAGE_SIZE, (page - 1) * AUDIT_PAGE_SIZE))
+
+        def summary(text):
+            try:
+                return json.loads(text) if text else None
+            except ValueError:
+                return text
+        items = [{"id": r["id"], "createdAt": r["created_at"], "actorType": r["actor_type"], "actorHash": r["actor_hash"],
+                  "action": r["action"], "entityType": r["entity_type"], "entityRef": r["entity_ref"],
+                  "summary": summary(r["summary"])} for r in rows]
+        return {"items": items, "page": page, "pageSize": AUDIT_PAGE_SIZE, "total": total}
 
     # ------------------------------------------------------------------ web client
     web_dir = _web_dir()

@@ -47,8 +47,13 @@ regenerate it and he reviews exactly what the app will use.
    python scripts/build_review_pack.py backend/clinical_data/v1_0 docs/clinical-review/Sahti_revue_v1_0.xlsx
    ```
    Send it back with a list of the changes. Repeat until he agrees.
-4. Sign-off: in the bundle's `manifest.csv`, set `reviewStatus=VALIDATED` and `reviewerName` to his name, title and CNOPT number. Only do this **after** he has signed the exact version: the SHA-256 printed by the generator identifies it.
+4. Sign-off: when he agrees with the content, set `reviewStatus=VALIDATED` and `reviewerName` (his name, title and CNOPT number) in the bundle's `manifest.csv`, regenerate the pack, and have him sign **that** SHA-256. The manifest is part of the hash, so it must be final before he signs. The same hash appears as `contentHash` in the import report and in the activation audit event, which proves that the activated data is the signed data.
 5. The Arabic texts also need a native MSA reader (DQ-03) before VALIDATED.
+6. Import and activate the signed bundle with the admin tool. No code change is needed (AC-18). The steps are in [the README](../../README.md#administration-clinical-data):
+   ```bash
+   python -m app.admin_cli import backend/clinical_data/v1_0     # per-row errors, or VALID + what changed
+   python -m app.admin_cli activate <importId>                    # refused unless the safety suite passes 100 %
+   ```
 
 ## Regenerating
 

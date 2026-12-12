@@ -7,6 +7,15 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Clinical data import and activation for the administrator** (SRS API-22 – API-25, FR-39, FR-40, NFR-15, AC-18; [ADR 0005](decisions/0005-clinical-data-import-and-activation.md)):
+  - `POST /api/v1/admin/clinical-data/imports` takes a bundle (one file per CSV plus the manifest) and stores it as a new version. The version is VALID, or INVALID with every error listed by file, row and column;
+  - `GET …/imports/{importId}` gives that report and what changed per file compared with the active version;
+  - `POST …/imports/{importId}/activate` runs the FR-39 gate in order: DRAFT refused in a public deployment, safety-case coverage, model compatibility, then the safety suite at 100 %. Any failure → 409 E-DATA-003 naming the failed check, and nothing changes. Otherwise the switch and its audit event are committed together. New consultations use the new version; consultations in progress keep theirs;
+  - `GET /api/v1/admin/audit-log?from=&to=&action=&page=` lists the audit events, which hold no personal data;
+  - the safety suite run at activation is generated from the version itself: 232 cases on the demo bundle, covering danger signs, danger words, screening questions, dose bands, contraindication and remedy rules, and prescription patterns. An item with no cases blocks activation;
+  - a command-line tool replaces the admin screen (I5-Q7): `python -m app.admin_cli promote | login | import | report | activate | audit`.
+- **Roles** (SEC-03): accounts are USER or ADMIN. Admin endpoints refuse USER tokens, and patient endpoints refuse ADMIN tokens (403 E-AUTH-002, TC-SEC-08). ADMIN is granted only by direct provisioning (`admin_cli promote`), never through the API.
+- New dependency `python-multipart`, which FastAPI needs to read the upload.
 - **Clinical review pack for the pharmacist** (`docs/clinical-review/`, OQ-01, NFR-23):
   - `Sahti_note_pharmacien.pdf`, a 4-page briefing in French with screenshots of the real app;
   - `Sahti_revue_donnees_cliniques.xlsx`, generated from the bundle by `scripts/build_review_pack.py`. Every row is in plain words, with decision, correction and source cells for the reviewer, a check for age × weight dose-band gaps, a contraindication matrix, the open questions and a sheet for each of the 15 illnesses without data;
@@ -33,6 +42,8 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - 5 of the 9 demo contraindication rules (the chronic-condition rules CR3, CR4, CR6, CR7 and CR9) had no test. They are now covered by the generated cases.
 
 ### Changed
+- **The clinical data loader reports every problem**, each with its file, row and column, instead of stopping at the first one. It now also refuses spreadsheet-formula cells (TC-ADV-04), files that are not UTF-8, missing or unexpected files or columns, rows with the wrong number of values, duplicate codes, and missing or out-of-range settings. Bundles load from file contents, so a version stored in the database works like the shipped folder. The text reader takes its keywords from the loaded version instead of reading the folder.
+- Existing databases get the new `users.role` and audit columns automatically at start-up.
 - **Account deletion is `DELETE /api/v1/me`** with `{"password"}`, as in SRS API-09. The MVP's `POST /me/delete` is removed and the web client uses the new call. Tests cover AC-03: no user, profile, consultation or session row is left.
 
 ### Fixed
