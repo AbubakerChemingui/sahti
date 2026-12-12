@@ -1,0 +1,4233 @@
+{
+  "components": {
+    "schemas": {
+      "AcknowledgementOut": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "COMPLETED",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AcknowledgementOut",
+        "type": "object"
+      },
+      "ActivationOut": {
+        "additionalProperties": false,
+        "properties": {
+          "activatedAt": {
+            "format": "date-time",
+            "title": "Activatedat",
+            "type": "string"
+          },
+          "dataVersion": {
+            "title": "Dataversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataVersion",
+          "activatedAt"
+        ],
+        "title": "ActivationOut",
+        "type": "object"
+      },
+      "ActivationRefusal": {
+        "additionalProperties": false,
+        "description": "API-24, E-DATA-003: the FR-39 check that failed, and its problems.",
+        "properties": {
+          "failedCheck": {
+            "enum": [
+              "VALIDATION",
+              "ALREADY_ACTIVE",
+              "DRAFT_IN_PUBLIC_DEPLOYMENT",
+              "SUITE_COVERAGE",
+              "MODEL_COMPATIBILITY",
+              "SAFETY_SUITE"
+            ],
+            "title": "Failedcheck",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "failedCheck",
+          "problems"
+        ],
+        "title": "ActivationRefusal",
+        "type": "object"
+      },
+      "AnswerIn": {
+        "additionalProperties": false,
+        "description": "API-18.",
+        "properties": {
+          "questionCode": {
+            "maxLength": 40,
+            "title": "Questioncode",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "questionCode",
+          "value"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
+      "AnswerRef": {
+        "additionalProperties": false,
+        "properties": {
+          "questionCode": {
+            "title": "Questioncode",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "questionCode"
+        ],
+        "title": "AnswerRef",
+        "type": "object"
+      },
+      "AuditEventOut": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actorHash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actorhash"
+          },
+          "actorType": {
+            "anyOf": [
+              {
+                "enum": [
+                  "USER",
+                  "ADMIN",
+                  "SYSTEM"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actortype"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "entityRef": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entityref"
+          },
+          "entityType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entitytype"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "actorType",
+          "actorHash",
+          "action",
+          "entityType",
+          "entityRef",
+          "summary"
+        ],
+        "title": "AuditEventOut",
+        "type": "object"
+      },
+      "AuditLogOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "pageSize": {
+            "title": "Pagesize",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "title": "AuditLogOut",
+        "type": "object"
+      },
+      "ConfirmItem": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "questionCode": {
+            "maxLength": 40,
+            "title": "Questioncode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionCode",
+          "confirmed"
+        ],
+        "title": "ConfirmItem",
+        "type": "object"
+      },
+      "ConfirmationsIn": {
+        "additionalProperties": false,
+        "description": "API-28: omitted items count as rejected; an empty list rejects them all.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmItem"
+            },
+            "maxItems": 50,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ConfirmationsIn",
+        "type": "object"
+      },
+      "ConsentGrantIn": {
+        "additionalProperties": false,
+        "description": "API-07.",
+        "properties": {
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "textVersion": {
+            "maxLength": 20,
+            "title": "Textversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "textVersion",
+          "granted"
+        ],
+        "title": "ConsentGrantIn",
+        "type": "object"
+      },
+      "ConsentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "textVersion": {
+            "maxLength": 20,
+            "title": "Textversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "granted",
+          "textVersion"
+        ],
+        "title": "ConsentIn",
+        "type": "object"
+      },
+      "ConsentOut": {
+        "additionalProperties": false,
+        "properties": {
+          "consentId": {
+            "title": "Consentid",
+            "type": "string"
+          },
+          "grantedAt": {
+            "format": "date-time",
+            "title": "Grantedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consentId",
+          "grantedAt"
+        ],
+        "title": "ConsentOut",
+        "type": "object"
+      },
+      "ConsultationOut": {
+        "additionalProperties": false,
+        "properties": {
+          "consultationId": {
+            "title": "Consultationid",
+            "type": "string"
+          },
+          "dataStatus": {
+            "enum": [
+              "DRAFT",
+              "VALIDATED"
+            ],
+            "title": "Datastatus",
+            "type": "string"
+          },
+          "pendingStep": {
+            "enum": [
+              "NONE",
+              "DANGER_CONFIRMATION",
+              "CONVERTED_CONFIRMATION"
+            ],
+            "title": "Pendingstep",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "IN_PROGRESS",
+              "AWAITING_ACK",
+              "COMPLETED",
+              "ABANDONED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/components/schemas/Step"
+          }
+        },
+        "required": [
+          "consultationId",
+          "status",
+          "pendingStep",
+          "dataStatus",
+          "step"
+        ],
+        "title": "ConsultationOut",
+        "type": "object"
+      },
+      "ConsultationStateOut": {
+        "additionalProperties": false,
+        "description": "API-17. An expired consultation has only its id and the status ABANDONED.",
+        "properties": {
+          "answers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AnswerRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answers"
+          },
+          "consultationId": {
+            "title": "Consultationid",
+            "type": "string"
+          },
+          "dataStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DRAFT",
+                  "VALIDATED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datastatus"
+          },
+          "pendingStep": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "DANGER_CONFIRMATION",
+                  "CONVERTED_CONFIRMATION"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pendingstep"
+          },
+          "status": {
+            "enum": [
+              "IN_PROGRESS",
+              "AWAITING_ACK",
+              "COMPLETED",
+              "ABANDONED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Step"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "consultationId",
+          "status"
+        ],
+        "title": "ConsultationStateOut",
+        "type": "object"
+      },
+      "ConvertedItem": {
+        "additionalProperties": false,
+        "description": "An answer read from the user's own words, to confirm (FR-42).",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "questionCode": {
+            "title": "Questioncode",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "questionCode",
+          "value",
+          "label"
+        ],
+        "title": "ConvertedItem",
+        "type": "object"
+      },
+      "DangerConfirmation": {
+        "additionalProperties": false,
+        "properties": {
+          "dangerSignCode": {
+            "title": "Dangersigncode",
+            "type": "string"
+          },
+          "question": {
+            "$ref": "#/components/schemas/QuestionView"
+          }
+        },
+        "required": [
+          "dangerSignCode",
+          "question"
+        ],
+        "title": "DangerConfirmation",
+        "type": "object"
+      },
+      "DangerNotice": {
+        "additionalProperties": false,
+        "description": "FR-17 / FR-18: kept on every later step and on the result.",
+        "properties": {
+          "emergencyNumbers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencynumbers"
+          },
+          "level": {
+            "enum": [
+              "URGENT",
+              "EMERGENCY"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "newSigns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Newsigns",
+            "type": "array"
+          },
+          "signCodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Signcodes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "message",
+          "signCodes",
+          "newSigns"
+        ],
+        "title": "DangerNotice",
+        "type": "object"
+      },
+      "DescriptionIn": {
+        "additionalProperties": false,
+        "description": "API-27: 1–1,000 characters once trimmed (checked by the consultation, E-VAL-001).",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "DescriptionIn",
+        "type": "object"
+      },
+      "DescriptionOut": {
+        "additionalProperties": false,
+        "description": "API-27: danger words found → their questions first; else the converted answers, or a fallback to questions.",
+        "properties": {
+          "consultationId": {
+            "title": "Consultationid",
+            "type": "string"
+          },
+          "converted": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ConvertedItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted"
+          },
+          "dangerConfirmations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DangerConfirmation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dangerconfirmations"
+          },
+          "dataStatus": {
+            "enum": [
+              "DRAFT",
+              "VALIDATED"
+            ],
+            "title": "Datastatus",
+            "type": "string"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback"
+          },
+          "pendingStep": {
+            "enum": [
+              "NONE",
+              "DANGER_CONFIRMATION",
+              "CONVERTED_CONFIRMATION"
+            ],
+            "title": "Pendingstep",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "IN_PROGRESS",
+              "AWAITING_ACK",
+              "COMPLETED",
+              "ABANDONED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/components/schemas/Step"
+          }
+        },
+        "required": [
+          "consultationId",
+          "status",
+          "pendingStep",
+          "dataStatus",
+          "step"
+        ],
+        "title": "DescriptionOut",
+        "type": "object"
+      },
+      "DisclaimerAckIn": {
+        "additionalProperties": false,
+        "description": "API-08: must be the current version, else 400 E-VAL-002 (checked by the endpoint).",
+        "properties": {
+          "version": {
+            "maxLength": 20,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "DisclaimerAckIn",
+        "type": "object"
+      },
+      "DisclaimerAckOut": {
+        "additionalProperties": false,
+        "properties": {
+          "ackId": {
+            "title": "Ackid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ackId"
+        ],
+        "title": "DisclaimerAckOut",
+        "type": "object"
+      },
+      "EmptyIn": {
+        "additionalProperties": false,
+        "description": "API-20: the request is `{}`.",
+        "properties": {},
+        "title": "EmptyIn",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "type": "array"
+              },
+              {
+                "$ref": "#/components/schemas/ActivationRefusal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "traceId": {
+            "title": "Traceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "traceId"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "issue": {
+            "title": "Issue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "issue"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorOut": {
+        "additionalProperties": false,
+        "description": "Every error has this body (SRS §9.1).",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "Exclusion": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "reason"
+        ],
+        "title": "Exclusion",
+        "type": "object"
+      },
+      "ExpiredConsultation": {
+        "additionalProperties": false,
+        "properties": {
+          "consultationId": {
+            "title": "Consultationid",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "title": "Startedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consultationId",
+          "startedAt"
+        ],
+        "title": "ExpiredConsultation",
+        "type": "object"
+      },
+      "FileDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "changed": {
+            "title": "Changed",
+            "type": "integer"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "changed",
+          "removed"
+        ],
+        "title": "FileDiff",
+        "type": "object"
+      },
+      "HealthOut": {
+        "additionalProperties": false,
+        "properties": {
+          "activeDataVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activedataversion"
+          },
+          "dataStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DRAFT",
+                  "VALIDATED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datastatus"
+          },
+          "modelVersion": {
+            "title": "Modelversion",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "activeDataVersion",
+          "dataStatus",
+          "modelVersion"
+        ],
+        "title": "HealthOut",
+        "type": "object"
+      },
+      "HistoryItem": {
+        "additionalProperties": false,
+        "properties": {
+          "consultationId": {
+            "title": "Consultationid",
+            "type": "string"
+          },
+          "dangerLevel": {
+            "enum": [
+              "NONE",
+              "URGENT",
+              "EMERGENCY"
+            ],
+            "title": "Dangerlevel",
+            "type": "string"
+          },
+          "illness": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Illness"
+          },
+          "resultType": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ILLNESS",
+                  "UNCERTAIN",
+                  "REFERRAL_AGE",
+                  "REFERRAL_OUT_OF_SCOPE",
+                  "REFERRAL_FAILURE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resulttype"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "title": "Startedat",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "IN_PROGRESS",
+              "AWAITING_ACK",
+              "COMPLETED",
+              "ABANDONED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consultationId",
+          "startedAt",
+          "status",
+          "resultType",
+          "illness",
+          "dangerLevel"
+        ],
+        "title": "HistoryItem",
+        "type": "object"
+      },
+      "HistoryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "pageSize": {
+            "title": "Pagesize",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "title": "HistoryOut",
+        "type": "object"
+      },
+      "ImportCreatedOut": {
+        "additionalProperties": false,
+        "properties": {
+          "importId": {
+            "title": "Importid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "importId"
+        ],
+        "title": "ImportCreatedOut",
+        "type": "object"
+      },
+      "ImportProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "issue": {
+            "title": "Issue",
+            "type": "string"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          }
+        },
+        "required": [
+          "file",
+          "row",
+          "column",
+          "issue"
+        ],
+        "title": "ImportProblem",
+        "type": "object"
+      },
+      "ImportReportOut": {
+        "additionalProperties": false,
+        "properties": {
+          "activatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activatedat"
+          },
+          "contentHash": {
+            "title": "Contenthash",
+            "type": "string"
+          },
+          "dataVersion": {
+            "title": "Dataversion",
+            "type": "string"
+          },
+          "diffSummary": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FileDiff"
+            },
+            "title": "Diffsummary",
+            "type": "object"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ImportProblem"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "importId": {
+            "title": "Importid",
+            "type": "string"
+          },
+          "importedAt": {
+            "format": "date-time",
+            "title": "Importedat",
+            "type": "string"
+          },
+          "reviewStatus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewstatus"
+          },
+          "reviewerName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewername"
+          },
+          "status": {
+            "enum": [
+              "VALID",
+              "INVALID"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "versionStatus": {
+            "enum": [
+              "IMPORTED",
+              "ACTIVE",
+              "RETIRED",
+              "REJECTED"
+            ],
+            "title": "Versionstatus",
+            "type": "string"
+          }
+        },
+        "required": [
+          "importId",
+          "dataVersion",
+          "status",
+          "versionStatus",
+          "reviewStatus",
+          "reviewerName",
+          "contentHash",
+          "errors",
+          "diffSummary",
+          "importedAt",
+          "activatedAt"
+        ],
+        "title": "ImportReportOut",
+        "type": "object"
+      },
+      "Labelled": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "Labelled",
+        "type": "object"
+      },
+      "LanguageIn": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "enum": [
+              "fr",
+              "ar"
+            ],
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "title": "LanguageIn",
+        "type": "object"
+      },
+      "LanguageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "enum": [
+              "fr",
+              "ar"
+            ],
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "title": "LanguageOut",
+        "type": "object"
+      },
+      "LoginIn": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginIn",
+        "type": "object"
+      },
+      "LogoutIn": {
+        "additionalProperties": false,
+        "properties": {
+          "refreshToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refreshtoken"
+          }
+        },
+        "title": "LogoutIn",
+        "type": "object"
+      },
+      "MeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "consentActive": {
+            "title": "Consentactive",
+            "type": "boolean"
+          },
+          "currentDisclaimerVersion": {
+            "title": "Currentdisclaimerversion",
+            "type": "string"
+          },
+          "disclaimerVersionAcknowledged": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disclaimerversionacknowledged"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "fr",
+              "ar"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "userId": {
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "email",
+          "language",
+          "consentActive",
+          "disclaimerVersionAcknowledged",
+          "currentDisclaimerVersion"
+        ],
+        "title": "MeOut",
+        "type": "object"
+      },
+      "Medicine": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "dose": {
+            "title": "Dose",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "limits": {
+            "title": "Limits",
+            "type": "string"
+          },
+          "maxDays": {
+            "title": "Maxdays",
+            "type": "integer"
+          },
+          "meal": {
+            "title": "Meal",
+            "type": "string"
+          },
+          "minHoursBetween": {
+            "title": "Minhoursbetween",
+            "type": "integer"
+          },
+          "moments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Moments",
+            "type": "array"
+          },
+          "schedule": {
+            "title": "Schedule",
+            "type": "string"
+          },
+          "timesPerDay": {
+            "title": "Timesperday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "dose",
+          "schedule",
+          "limits",
+          "timesPerDay",
+          "moments",
+          "meal",
+          "minHoursBetween",
+          "maxDays"
+        ],
+        "title": "Medicine",
+        "type": "object"
+      },
+      "PasswordIn": {
+        "additionalProperties": false,
+        "description": "API-09.",
+        "properties": {
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "PasswordIn",
+        "type": "object"
+      },
+      "ProfileCreatedOut": {
+        "additionalProperties": false,
+        "properties": {
+          "ageMonths": {
+            "title": "Agemonths",
+            "type": "integer"
+          },
+          "ageYears": {
+            "title": "Ageyears",
+            "type": "integer"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "fullName": {
+            "title": "Fullname",
+            "type": "string"
+          },
+          "isChild": {
+            "title": "Ischild",
+            "type": "boolean"
+          },
+          "needsPregnancyCheck": {
+            "title": "Needspregnancycheck",
+            "type": "boolean"
+          },
+          "profileId": {
+            "title": "Profileid",
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "SELF",
+              "CHILD"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "F",
+              "M"
+            ],
+            "title": "Sex",
+            "type": "string"
+          },
+          "uncodedItems": {
+            "title": "Uncodeditems",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "profileId",
+          "relation",
+          "fullName",
+          "ageYears",
+          "ageMonths",
+          "sex",
+          "eligible",
+          "uncodedItems",
+          "needsPregnancyCheck",
+          "isChild",
+          "version"
+        ],
+        "title": "ProfileCreatedOut",
+        "type": "object"
+      },
+      "ProfileIn": {
+        "additionalProperties": false,
+        "description": "API-11. Ranges and the pregnancy rule (FR-12) depend on the relation and age, so the profile code checks them.",
+        "properties": {
+          "alcoholUse": {
+            "enum": [
+              "NONE",
+              "OCCASIONAL",
+              "REGULAR"
+            ],
+            "title": "Alcoholuse",
+            "type": "string"
+          },
+          "allergies": {
+            "items": {
+              "$ref": "#/components/schemas/TermItem"
+            },
+            "maxItems": 30,
+            "title": "Allergies",
+            "type": "array"
+          },
+          "allergiesNone": {
+            "default": false,
+            "title": "Allergiesnone",
+            "type": "boolean"
+          },
+          "breastfeedingStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "YES",
+                  "NO",
+                  "NOT_SURE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breastfeedingstatus"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/TermItem"
+            },
+            "maxItems": 30,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "conditionsNone": {
+            "default": false,
+            "title": "Conditionsnone",
+            "type": "boolean"
+          },
+          "dateOfBirth": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "title": "Dateofbirth",
+            "type": "string"
+          },
+          "fullName": {
+            "title": "Fullname",
+            "type": "string"
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heightcm"
+          },
+          "medications": {
+            "items": {
+              "$ref": "#/components/schemas/TermItem"
+            },
+            "maxItems": 30,
+            "title": "Medications",
+            "type": "array"
+          },
+          "medicationsNone": {
+            "default": false,
+            "title": "Medicationsnone",
+            "type": "boolean"
+          },
+          "pregnancyStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "YES",
+                  "NO",
+                  "NOT_SURE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pregnancystatus"
+          },
+          "relation": {
+            "enum": [
+              "SELF",
+              "CHILD"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "F",
+              "M"
+            ],
+            "title": "Sex",
+            "type": "string"
+          },
+          "smokingStatus": {
+            "enum": [
+              "NEVER",
+              "FORMER",
+              "CURRENT"
+            ],
+            "title": "Smokingstatus",
+            "type": "string"
+          },
+          "substanceUse": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substanceuse"
+          },
+          "weightKg": {
+            "title": "Weightkg",
+            "type": "number"
+          },
+          "weightUncertain": {
+            "default": false,
+            "title": "Weightuncertain",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "relation",
+          "fullName",
+          "dateOfBirth",
+          "sex",
+          "weightKg",
+          "smokingStatus",
+          "alcoholUse"
+        ],
+        "title": "ProfileIn",
+        "type": "object"
+      },
+      "ProfileListItem": {
+        "additionalProperties": false,
+        "properties": {
+          "ageMonths": {
+            "title": "Agemonths",
+            "type": "integer"
+          },
+          "ageYears": {
+            "title": "Ageyears",
+            "type": "integer"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "expiredConsultations": {
+            "items": {
+              "$ref": "#/components/schemas/ExpiredConsultation"
+            },
+            "title": "Expiredconsultations",
+            "type": "array"
+          },
+          "fullName": {
+            "title": "Fullname",
+            "type": "string"
+          },
+          "isChild": {
+            "title": "Ischild",
+            "type": "boolean"
+          },
+          "needsPregnancyCheck": {
+            "title": "Needspregnancycheck",
+            "type": "boolean"
+          },
+          "profileId": {
+            "title": "Profileid",
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "SELF",
+              "CHILD"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "F",
+              "M"
+            ],
+            "title": "Sex",
+            "type": "string"
+          },
+          "uncodedItems": {
+            "title": "Uncodeditems",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "profileId",
+          "relation",
+          "fullName",
+          "ageYears",
+          "ageMonths",
+          "sex",
+          "eligible",
+          "uncodedItems",
+          "needsPregnancyCheck",
+          "isChild",
+          "expiredConsultations"
+        ],
+        "title": "ProfileListItem",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "additionalProperties": false,
+        "properties": {
+          "alcoholUse": {
+            "enum": [
+              "NONE",
+              "OCCASIONAL",
+              "REGULAR"
+            ],
+            "title": "Alcoholuse",
+            "type": "string"
+          },
+          "allergies": {
+            "items": {
+              "$ref": "#/components/schemas/TermItemOut"
+            },
+            "title": "Allergies",
+            "type": "array"
+          },
+          "allergiesNone": {
+            "title": "Allergiesnone",
+            "type": "boolean"
+          },
+          "breastfeedingStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "YES",
+                  "NO",
+                  "NOT_SURE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breastfeedingstatus"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/TermItemOut"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "conditionsNone": {
+            "title": "Conditionsnone",
+            "type": "boolean"
+          },
+          "dateOfBirth": {
+            "format": "date",
+            "title": "Dateofbirth",
+            "type": "string"
+          },
+          "fullName": {
+            "title": "Fullname",
+            "type": "string"
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heightcm"
+          },
+          "medications": {
+            "items": {
+              "$ref": "#/components/schemas/TermItemOut"
+            },
+            "title": "Medications",
+            "type": "array"
+          },
+          "medicationsNone": {
+            "title": "Medicationsnone",
+            "type": "boolean"
+          },
+          "pregnancyStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "YES",
+                  "NO",
+                  "NOT_SURE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pregnancystatus"
+          },
+          "profileId": {
+            "title": "Profileid",
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "SELF",
+              "CHILD"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "F",
+              "M"
+            ],
+            "title": "Sex",
+            "type": "string"
+          },
+          "smokingStatus": {
+            "enum": [
+              "NEVER",
+              "FORMER",
+              "CURRENT"
+            ],
+            "title": "Smokingstatus",
+            "type": "string"
+          },
+          "substanceUse": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substanceuse"
+          },
+          "weightKg": {
+            "title": "Weightkg",
+            "type": "number"
+          },
+          "weightUncertain": {
+            "title": "Weightuncertain",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "profileId",
+          "relation",
+          "fullName",
+          "dateOfBirth",
+          "sex",
+          "weightKg",
+          "weightUncertain",
+          "heightCm",
+          "smokingStatus",
+          "alcoholUse",
+          "allergies",
+          "allergiesNone",
+          "conditions",
+          "conditionsNone",
+          "medications",
+          "medicationsNone"
+        ],
+        "title": "ProfileOut",
+        "type": "object"
+      },
+      "ProfileUpdateIn": {
+        "additionalProperties": false,
+        "description": "API-14: the same body; the relation may be sent but cannot change.",
+        "properties": {
+          "alcoholUse": {
+            "enum": [
+              "NONE",
+              "OCCASIONAL",
+              "REGULAR"
+            ],
+            "title": "Alcoholuse",
+            "type": "string"
+          },
+          "allergies": {
+            "items": {
+              "$ref": "#/components/schemas/TermItem"
+            },
+            "maxItems": 30,
+            "title": "Allergies",
+            "type": "array"
+          },
+          "allergiesNone": {
+            "default": false,
+            "title": "Allergiesnone",
+            "type": "boolean"
+          },
+          "breastfeedingStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "YES",
+                  "NO",
+                  "NOT_SURE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breastfeedingstatus"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/TermItem"
+            },
+            "maxItems": 30,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "conditionsNone": {
+            "default": false,
+            "title": "Conditionsnone",
+            "type": "boolean"
+          },
+          "dateOfBirth": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "title": "Dateofbirth",
+            "type": "string"
+          },
+          "fullName": {
+            "title": "Fullname",
+            "type": "string"
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heightcm"
+          },
+          "medications": {
+            "items": {
+              "$ref": "#/components/schemas/TermItem"
+            },
+            "maxItems": 30,
+            "title": "Medications",
+            "type": "array"
+          },
+          "medicationsNone": {
+            "default": false,
+            "title": "Medicationsnone",
+            "type": "boolean"
+          },
+          "pregnancyStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "YES",
+                  "NO",
+                  "NOT_SURE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pregnancystatus"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "SELF",
+                  "CHILD"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation"
+          },
+          "sex": {
+            "enum": [
+              "F",
+              "M"
+            ],
+            "title": "Sex",
+            "type": "string"
+          },
+          "smokingStatus": {
+            "enum": [
+              "NEVER",
+              "FORMER",
+              "CURRENT"
+            ],
+            "title": "Smokingstatus",
+            "type": "string"
+          },
+          "substanceUse": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substanceuse"
+          },
+          "weightKg": {
+            "title": "Weightkg",
+            "type": "number"
+          },
+          "weightUncertain": {
+            "default": false,
+            "title": "Weightuncertain",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fullName",
+          "dateOfBirth",
+          "sex",
+          "weightKg",
+          "smokingStatus",
+          "alcoholUse"
+        ],
+        "title": "ProfileUpdateIn",
+        "type": "object"
+      },
+      "ProfilesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ProfilesOut",
+        "type": "object"
+      },
+      "QuestionView": {
+        "additionalProperties": false,
+        "properties": {
+          "answerType": {
+            "enum": [
+              "YES_NO_UNSURE",
+              "NUMBER"
+            ],
+            "title": "Answertype",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "important": {
+            "title": "Important",
+            "type": "boolean"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text",
+          "answerType",
+          "min",
+          "max",
+          "unit",
+          "important"
+        ],
+        "title": "QuestionView",
+        "type": "object"
+      },
+      "RefreshIn": {
+        "additionalProperties": false,
+        "properties": {
+          "refreshToken": {
+            "title": "Refreshtoken",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ],
+        "title": "RefreshIn",
+        "type": "object"
+      },
+      "RegisterIn": {
+        "additionalProperties": false,
+        "description": "API-01. Every field is required (none is marked optional in §9.3); the email and password rules are §8.5.",
+        "properties": {
+          "consent": {
+            "$ref": "#/components/schemas/ConsentIn"
+          },
+          "disclaimerVersion": {
+            "maxLength": 20,
+            "title": "Disclaimerversion",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "isAdultConfirmed": {
+            "title": "Isadultconfirmed",
+            "type": "boolean"
+          },
+          "language": {
+            "enum": [
+              "fr",
+              "ar"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "language",
+          "isAdultConfirmed",
+          "consent",
+          "disclaimerVersion"
+        ],
+        "title": "RegisterIn",
+        "type": "object"
+      },
+      "RegisterOut": {
+        "additionalProperties": false,
+        "properties": {
+          "accessToken": {
+            "title": "Accesstoken",
+            "type": "string"
+          },
+          "consentActive": {
+            "title": "Consentactive",
+            "type": "boolean"
+          },
+          "expiresIn": {
+            "title": "Expiresin",
+            "type": "integer"
+          },
+          "refreshToken": {
+            "title": "Refreshtoken",
+            "type": "string"
+          },
+          "userId": {
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "userId",
+          "consentActive"
+        ],
+        "title": "RegisterOut",
+        "type": "object"
+      },
+      "Remedy": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "instructions"
+        ],
+        "title": "Remedy",
+        "type": "object"
+      },
+      "ResultOut": {
+        "additionalProperties": false,
+        "description": "API-19, in the user's language. Remedies come before medicines (FR-45).",
+        "properties": {
+          "completedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "consultationId": {
+            "title": "Consultationid",
+            "type": "string"
+          },
+          "dangerNotice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DangerNotice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dataStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DRAFT",
+                  "VALIDATED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datastatus"
+          },
+          "dataVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataversion"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "exclusions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Exclusion"
+            },
+            "title": "Exclusions",
+            "type": "array"
+          },
+          "followUp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Followup"
+          },
+          "illness": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Labelled"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "medicines": {
+            "items": {
+              "$ref": "#/components/schemas/Medicine"
+            },
+            "title": "Medicines",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "noSafeMedicine": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nosafemedicine"
+          },
+          "outsideLimits": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outsidelimits"
+          },
+          "prescriptionMayBeNeeded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prescriptionmaybeneeded"
+          },
+          "prescriptionMessage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prescriptionmessage"
+          },
+          "profileName": {
+            "title": "Profilename",
+            "type": "string"
+          },
+          "reasons": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasons"
+          },
+          "remedies": {
+            "items": {
+              "$ref": "#/components/schemas/Remedy"
+            },
+            "title": "Remedies",
+            "type": "array"
+          },
+          "resultType": {
+            "enum": [
+              "ILLNESS",
+              "UNCERTAIN",
+              "REFERRAL_AGE",
+              "REFERRAL_OUT_OF_SCOPE",
+              "REFERRAL_FAILURE"
+            ],
+            "title": "Resulttype",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "title": "Startedat",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "AWAITING_ACK",
+              "COMPLETED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stillLikely": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Labelled"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stilllikely"
+          },
+          "uncheckedProfileItems": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncheckedprofileitems"
+          },
+          "weightUncertainUsed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weightuncertainused"
+          }
+        },
+        "required": [
+          "consultationId",
+          "status",
+          "startedAt",
+          "completedAt",
+          "profileName",
+          "resultType",
+          "dangerNotice",
+          "disclaimer",
+          "dataStatus",
+          "remedies",
+          "medicines"
+        ],
+        "title": "ResultOut",
+        "type": "object"
+      },
+      "StartIn": {
+        "additionalProperties": false,
+        "description": "API-16, plus the weight re-confirmed on SCR-15 (same range as the profile).",
+        "properties": {
+          "pregnancyReconfirmed": {
+            "anyOf": [
+              {
+                "enum": [
+                  "YES",
+                  "NO",
+                  "NOT_SURE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pregnancyreconfirmed"
+          },
+          "profileId": {
+            "maxLength": 64,
+            "title": "Profileid",
+            "type": "string"
+          },
+          "weightKg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weightkg"
+          },
+          "weightUncertain": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weightuncertain"
+          }
+        },
+        "required": [
+          "profileId"
+        ],
+        "title": "StartIn",
+        "type": "object"
+      },
+      "Step": {
+        "additionalProperties": false,
+        "description": "What the app shows next: a QUESTION, the converted answers to confirm (CONFIRM_CONVERTED) or the RESULT.",
+        "properties": {
+          "canDescribe": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candescribe"
+          },
+          "canUndo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canundo"
+          },
+          "converted": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ConvertedItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted"
+          },
+          "dangerNotice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DangerNotice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "pendingStep": {
+            "enum": [
+              "NONE",
+              "DANGER_CONFIRMATION",
+              "CONVERTED_CONFIRMATION"
+            ],
+            "title": "Pendingstep",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "IN_PROGRESS",
+              "AWAITING_ACK",
+              "COMPLETED",
+              "ABANDONED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "QUESTION",
+              "CONFIRM_CONVERTED",
+              "RESULT"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "status",
+          "pendingStep",
+          "dangerNotice"
+        ],
+        "title": "Step",
+        "type": "object"
+      },
+      "Term": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "Term",
+        "type": "object"
+      },
+      "TermItem": {
+        "additionalProperties": false,
+        "description": "Exactly one of the two (checked with the profile, E-VAL-001).",
+        "properties": {
+          "freeText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freetext"
+          },
+          "termCode": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termcode"
+          }
+        },
+        "title": "TermItem",
+        "type": "object"
+      },
+      "TermItemOut": {
+        "additionalProperties": false,
+        "description": "Exactly one of the two.",
+        "properties": {
+          "freeText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freetext"
+          },
+          "termCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termcode"
+          }
+        },
+        "title": "TermItemOut",
+        "type": "object"
+      },
+      "TermsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "dataVersion": {
+            "title": "Dataversion",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataVersion",
+          "items"
+        ],
+        "title": "TermsOut",
+        "type": "object"
+      },
+      "TokensOut": {
+        "additionalProperties": false,
+        "properties": {
+          "accessToken": {
+            "title": "Accesstoken",
+            "type": "string"
+          },
+          "expiresIn": {
+            "title": "Expiresin",
+            "type": "integer"
+          },
+          "refreshToken": {
+            "title": "Refreshtoken",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn"
+        ],
+        "title": "TokensOut",
+        "type": "object"
+      },
+      "VersionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "VersionOut",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Sahti API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/admin/audit-log": {
+      "get": {
+        "description": "API-25: audit events, newest first, 50 per page. Events hold no personal data (P1, §8.8).",
+        "operationId": "audit_log_api_v1_admin_audit_log_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Audit Log"
+      }
+    },
+    "/api/v1/admin/clinical-data/imports": {
+      "post": {
+        "description": "API-22: one file per CSV plus manifest.csv. The bundle is checked at once; its report is API-23.",
+        "operationId": "import_clinical_data_api_v1_admin_clinical_data_imports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "files": {
+                    "description": "One part per CSV file of the bundle, manifest.csv included, each under its own file name; at most 2 MB a file and 10 MB in all.",
+                    "items": {
+                      "contentMediaType": "text/csv",
+                      "type": "string"
+                    },
+                    "maxItems": 40,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "files"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Clinical Data"
+      }
+    },
+    "/api/v1/admin/clinical-data/imports/{import_id}": {
+      "get": {
+        "description": "API-23: VALID or INVALID, every error with file, row and column, and the diff with the active version.",
+        "operationId": "clinical_import_report_api_v1_admin_clinical_data_imports__import_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Clinical Import Report"
+      }
+    },
+    "/api/v1/admin/clinical-data/imports/{import_id}/activate": {
+      "post": {
+        "description": "API-24: the FR-39 gate, then the switch. New consultations use the new version; in-progress ones keep\ntheirs (snap_for).",
+        "operationId": "activate_clinical_data_api_v1_admin_clinical_data_imports__import_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Activate Clinical Data"
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "description": "API-02. SEC-02: 5 failed logins for an email within 15 min lock it for 15 min (429 E-SYS-002).",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "summary": "Login"
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "description": "Ends the sign-in: its access token stops at once and its refresh token is revoked. The refresh token\nalone is enough, for when the access token has already expired.",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LogoutIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "summary": "Logout"
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "description": "API-03: a new pair for a valid refresh token, which is used up (rotation). A used token that comes back\nwas copied, so the whole sign-in is revoked (OWASP refresh-token reuse detection).",
+        "operationId": "refresh_api_v1_auth_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "summary": "Refresh"
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "description": "API-01. The schema has checked the fields and the language (E-VAL-003).",
+        "operationId": "register_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "summary": "Register"
+      }
+    },
+    "/api/v1/consultations": {
+      "post": {
+        "description": "API-16 (consent checked by PATIENT_WRITE before the body).",
+        "operationId": "start_consultation_api_v1_consultations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Consultation"
+      }
+    },
+    "/api/v1/consultations/{consultation_id}": {
+      "get": {
+        "operationId": "get_consultation_api_v1_consultations__consultation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consultation_id",
+            "required": true,
+            "schema": {
+              "title": "Consultation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultationStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Consultation"
+      }
+    },
+    "/api/v1/consultations/{consultation_id}/acknowledgement": {
+      "post": {
+        "description": "API-20: the request is `{}` (or no body).",
+        "operationId": "acknowledgement_api_v1_consultations__consultation_id__acknowledgement_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consultation_id",
+            "required": true,
+            "schema": {
+              "title": "Consultation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EmptyIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcknowledgementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Acknowledgement"
+      }
+    },
+    "/api/v1/consultations/{consultation_id}/answers": {
+      "post": {
+        "description": "API-18 (Idempotency-Key required).",
+        "operationId": "answer_api_v1_consultations__consultation_id__answers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consultation_id",
+            "required": true,
+            "schema": {
+              "title": "Consultation Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID, the same one when the request is sent again: the repeat gets the first reply instead of being applied twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Answer"
+      }
+    },
+    "/api/v1/consultations/{consultation_id}/answers/undo": {
+      "post": {
+        "description": "API-29 (Idempotency-Key accepted): an undo sent twice with one key undoes once.",
+        "operationId": "undo_api_v1_consultations__consultation_id__answers_undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consultation_id",
+            "required": true,
+            "schema": {
+              "title": "Consultation Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID, the same one when the request is sent again: the repeat gets the first reply instead of being applied twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Undo"
+      }
+    },
+    "/api/v1/consultations/{consultation_id}/description": {
+      "post": {
+        "description": "API-27.",
+        "operationId": "describe_api_v1_consultations__consultation_id__description_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consultation_id",
+            "required": true,
+            "schema": {
+              "title": "Consultation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DescriptionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Describe"
+      }
+    },
+    "/api/v1/consultations/{consultation_id}/description/confirmations": {
+      "post": {
+        "description": "API-28 (Idempotency-Key accepted). Every item sent must come from the conversion result, once.",
+        "operationId": "confirm_api_v1_consultations__consultation_id__description_confirmations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consultation_id",
+            "required": true,
+            "schema": {
+              "title": "Consultation Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID, the same one when the request is sent again: the repeat gets the first reply instead of being applied twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmationsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm"
+      }
+    },
+    "/api/v1/consultations/{consultation_id}/result": {
+      "get": {
+        "operationId": "result_api_v1_consultations__consultation_id__result_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consultation_id",
+            "required": true,
+            "schema": {
+              "title": "Consultation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Result"
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "Liveness check (API-26). Never returns personal data.",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/v1/me": {
+      "delete": {
+        "description": "API-09 / FR-04: with the password, everything of the user is erased in one transaction (AC-03), with the\nconsent withdrawal and the deletion audited (SEC-14). The account row goes with its audit key, so its audit\nevents, these two included, can no longer be linked to anyone.",
+        "operationId": "delete_me_api_v1_me_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Me"
+      },
+      "get": {
+        "operationId": "me_api_v1_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me"
+      },
+      "patch": {
+        "description": "API-06. A language other than fr or ar is refused by the schema with E-VAL-003.",
+        "operationId": "update_me_api_v1_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Me"
+      }
+    },
+    "/api/v1/me/consent": {
+      "post": {
+        "description": "API-07 / FR-03: the consent and its audit event are written together.",
+        "operationId": "give_consent_api_v1_me_consent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentGrantIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Give Consent"
+      }
+    },
+    "/api/v1/me/disclaimer-ack": {
+      "post": {
+        "description": "API-08 / FR-05: only the current version can be acknowledged (else 400 E-VAL-002). Open before the\nacknowledgement, like GET /me, so that the app can show a new version and send it. The acknowledgement\nand its audit event are written together.",
+        "operationId": "acknowledge_disclaimer_api_v1_me_disclaimer_ack_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisclaimerAckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisclaimerAckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Acknowledge Disclaimer"
+      }
+    },
+    "/api/v1/profiles": {
+      "get": {
+        "operationId": "list_profiles_api_v1_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Profiles"
+      },
+      "post": {
+        "description": "API-11 (consent checked by PATIENT_WRITE before the body).",
+        "operationId": "create_profile_api_v1_profiles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Profile"
+      }
+    },
+    "/api/v1/profiles/{profile_id}": {
+      "delete": {
+        "description": "API-15: the profile and its consultations, in one transaction.",
+        "operationId": "delete_profile_api_v1_profiles__profile_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Profile"
+      },
+      "get": {
+        "operationId": "get_profile_api_v1_profiles__profile_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Profile"
+      },
+      "put": {
+        "description": "API-14: the same body as API-11; the relation cannot change.",
+        "operationId": "update_profile_api_v1_profiles__profile_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Profile"
+      }
+    },
+    "/api/v1/profiles/{profile_id}/consultations": {
+      "get": {
+        "description": "API-21: 20 per page.",
+        "operationId": "history_api_v1_profiles__profile_id__consultations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "History"
+      }
+    },
+    "/api/v1/reference/terms": {
+      "get": {
+        "description": "API-10: at most 50 items, labels in the user's language.",
+        "operationId": "terms_api_v1_reference_terms_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ALLERGY",
+                "CONDITION",
+                "MEDICATION"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Terms"
+      }
+    }
+  }
+}

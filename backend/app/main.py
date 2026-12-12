@@ -34,6 +34,10 @@ from app.config import Settings
 from app.db import Database
 from app.engine import consultation as cons
 from app.engine.consultation import ConsultationError
+from app.responses import (AcknowledgementOut, ActivationOut, AuditLogOut, ConsentOut, ConsultationOut,
+                           ConsultationStateOut, DescriptionOut, DisclaimerAckOut, ErrorOut, HealthOut, HistoryOut,
+                           ImportCreatedOut, ImportReportOut, LanguageOut, MeOut, ProfileCreatedOut, ProfileOut,
+                           ProfilesOut, RegisterOut, ResultOut, TermsOut, TokensOut, VersionOut)
 from app.schemas import (AnswerIn, ConfirmationsIn, ConsentGrantIn, DescriptionIn, DisclaimerAckIn, EmptyIn,
                          LanguageIn, LoginIn, LogoutIn, PasswordIn, ProfileIn, ProfileUpdateIn, RefreshIn, RegisterIn,
                          StartIn)
@@ -51,6 +55,26 @@ IMPORTS_PATH = "/api/v1/admin/clinical-data/imports"
 IMPORTS_PER_HOUR = 5  # API-22 rate limit
 AUDIT_PAGE_SIZE = 50
 WEB_SRC = Path(__file__).resolve().parent.parent / "web"
+# The OpenAPI contract (NFR-19a, ADR 0008): docs/api/openapi.json, written by scripts/export_openapi.py. Each
+# endpoint names its reply model in `responses=` (app/responses.py): documentation only, the reply itself is
+# sent as built and never filtered.
+ERROR_REPLY = {"model": ErrorOut, "description": "An error, always with this body (SRS §9.1, codes in §14): 400, "
+                                                 "401, 403, 404, 409, 429 (with Retry-After), 500 or 503."}
+IMPORT_BODY = {"requestBody": {"required": True, "content": {"multipart/form-data": {"schema": {
+    "type": "object", "required": ["files"], "properties": {"files": {
+        "type": "array", "minItems": 1, "maxItems": MAX_IMPORT_FILES,
+        "items": {"type": "string", "contentMediaType": "text/csv"},
+        "description": f"One part per CSV file of the bundle, manifest.csv included, each under its own file name; "
+                       f"at most {MAX_FILE_BYTES // MB} MB a file and {MAX_UPLOAD_BYTES // MB} MB in all."}}}}}}}
+
+
+def idempotency_header(required: bool) -> dict:
+    """§14.3: `idempotency_key()` reads this header itself, so the contract lists it here."""
+    return {"parameters": [{
+        "name": "Idempotency-Key", "in": "header", "required": required,
+        "schema": {"type": "string", "format": "uuid"},
+        "description": "A UUID, the same one when the request is sent again: the repeat gets the first reply "
+                       "instead of being applied twice."}]}
 
 
 def _web_dir() -> Path:
@@ -139,7 +163,7 @@ class Api:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     api = Api(settings or Settings.from_env())
-    app = FastAPI(title="Sahti API", version=__version__)
+    app = FastAPI(title="Sahti API", version=__version__, responses={"default": ERROR_REPLY})
     app.state.api = api
     app.add_middleware(GZipMiddleware, minimum_size=1024)   # text assets and JSON are sent compressed
 
@@ -435,14 +459,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                        "AND status = 'IN_PROGRESS' AND started_at < ?", (user["id"], limit))
 
     # ------------------------------------------------------------------ health and auth
-    @app.get("/api/v1/health")
-    def health() -> dict:
+    @app.get("/api/v1/health", responses={200: {"model": HealthOut}})
+    def health():
         """Liveness check (API-26). Never returns personal data."""
         snap = api.snap
         return {"status": "ok", "activeDataVersion": snap.version if snap else None,
                 "dataStatus": snap.review_status if snap else None, "modelVersion": cons.MODEL_VERSION}
 
-    @app.post("/api/v1/auth/register", status_code=201, dependencies=[Depends(throttle_ip)])
+    @app.post("/api/v1/auth/register", status_code=201, responses={201: {"model": RegisterOut}},
+              dependencies=[Depends(throttle_ip)])
     def register(body: RegisterIn, request: Request):
         """API-01. The schema has checked the fields and the language (E-VAL-003)."""
         lang = request.state.lang = body.language
@@ -474,7 +499,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         security_log.info("register account=%s", account_hash(email))
         return {"userId": user_id, **tokens, "consentActive": consented}
 
-    @app.post("/api/v1/auth/login", dependencies=[Depends(throttle_ip)])
+    @app.post("/api/v1/auth/login", responses={200: {"model": TokensOut}}, dependencies=[Depends(throttle_ip)])
     def login(body: LoginIn):
         """API-02. SEC-02: 5 failed logins for an email within 15 min lock it for 15 min (429 E-SYS-002)."""
         email = body.email.strip().lower()
@@ -495,7 +520,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         security_log.info("login.success account=%s", account)
         return issue_tokens(row["id"])
 
-    @app.post("/api/v1/auth/refresh", dependencies=[Depends(throttle_ip)])
+    @app.post("/api/v1/auth/refresh", responses={200: {"model": TokensOut}}, dependencies=[Depends(throttle_ip)])
     def refresh(body: RefreshIn):
         """API-03: a new pair for a valid refresh token, which is used up (rotation). A used token that comes back
         was copied, so the whole sign-in is revoked (OWASP refresh-token reuse detection)."""
@@ -534,20 +559,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             security_log.info("logout session=%s", _short_hash(session_id))
         return Response(status_code=204)
 
-    @app.get("/api/v1/me")
+    @app.get("/api/v1/me", responses={200: {"model": MeOut}})
     def me(user=ACCOUNT):
         return {"userId": user["id"], "email": user["email"], "language": user["language"],
                 "consentActive": bool(user["consent_at"]),
                 "disclaimerVersionAcknowledged": user["disclaimer_version"],
                 "currentDisclaimerVersion": DISCLAIMER_VERSION}
 
-    @app.patch("/api/v1/me")
+    @app.patch("/api/v1/me", responses={200: {"model": LanguageOut}})
     def update_me(body: LanguageIn, user=ACCOUNT):
         """API-06. A language other than fr or ar is refused by the schema with E-VAL-003."""
         api.db.execute("UPDATE users SET language = ? WHERE id = ?", (body.language, user["id"]))
         return {"language": body.language}
 
-    @app.post("/api/v1/me/consent", status_code=201)
+    @app.post("/api/v1/me/consent", status_code=201, responses={201: {"model": ConsentOut}})
     def give_consent(body: ConsentGrantIn, user=ACCOUNT):
         """API-07 / FR-03: the consent and its audit event are written together."""
         if body.granted is not True:
@@ -559,7 +584,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         security_log.info("consent.granted")
         return {"consentId": consent_id, "grantedAt": now}
 
-    @app.post("/api/v1/me/disclaimer-ack", status_code=201)
+    @app.post("/api/v1/me/disclaimer-ack", status_code=201, responses={201: {"model": DisclaimerAckOut}})
     def acknowledge_disclaimer(body: DisclaimerAckIn, user=ACCOUNT):
         """API-08 / FR-05: only the current version can be acknowledged (else 400 E-VAL-002). Open before the
         acknowledgement, like GET /me, so that the app can show a new version and send it. The acknowledgement
@@ -572,7 +597,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ack_id = disclaimer_event(tx, user)
         return {"ackId": ack_id}
 
-    @app.delete("/api/v1/me")
+    @app.delete("/api/v1/me", status_code=204)
     def delete_me(body: PasswordIn, user=ACCOUNT):
         """API-09 / FR-04: with the password, everything of the user is erased in one transaction (AC-03), with the
         consent withdrawal and the deletion audited (SEC-14). The account row goes with its audit key, so its audit
@@ -593,7 +618,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Response(status_code=204)
 
     # ------------------------------------------------------------------ reference data and profiles
-    @app.get("/api/v1/reference/terms")
+    @app.get("/api/v1/reference/terms", responses={200: {"model": TermsOut}})
     def terms(kind: Literal["ALLERGY", "CONDITION", "MEDICATION"], q: str = Query("", max_length=100),
               user=ANY_ROLE):
         """API-10: at most 50 items, labels in the user's language."""
@@ -604,7 +629,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                  and (not q or q in t.label["fr"].lower() or q in t.label["ar"] or any(q in s for s in t.synonyms))]
         return {"dataVersion": snap.version, "items": items[:50]}
 
-    @app.get("/api/v1/profiles")
+    @app.get("/api/v1/profiles", responses={200: {"model": ProfilesOut}})
     def list_profiles(user=PATIENT):
         snap = need_data()
         expire_old(user)
@@ -621,7 +646,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                                    for e in expired]})
         return {"items": items}
 
-    @app.post("/api/v1/profiles", status_code=201)
+    @app.post("/api/v1/profiles", status_code=201, responses={201: {"model": ProfileCreatedOut}})
     def create_profile(body: ProfileIn, user=PATIENT_WRITE):
         """API-11 (consent checked by PATIENT_WRITE before the body)."""
         clean = profiles.validate(body.model_dump(), need_data())
@@ -633,11 +658,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                        (profile_id, user["id"], clean["relation"], api.cipher.encrypt(clean), now, now))
         return {"profileId": profile_id, "version": 1, **profiles.summary(profile_id, clean, api.snap)}
 
-    @app.get("/api/v1/profiles/{profile_id}")
+    @app.get("/api/v1/profiles/{profile_id}", responses={200: {"model": ProfileOut}})
     def get_profile(profile_id: str, user=PATIENT):
         return {"profileId": profile_id, **load_profile(user, profile_id)}
 
-    @app.put("/api/v1/profiles/{profile_id}")
+    @app.put("/api/v1/profiles/{profile_id}", responses={200: {"model": VersionOut}})
     def update_profile(profile_id: str, body: ProfileUpdateIn, user=PATIENT_WRITE):
         """API-14: the same body as API-11; the relation cannot change."""
         old = load_profile(user, profile_id)
@@ -676,7 +701,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             too_many(int((oldest + timedelta(hours=1) - now).total_seconds()) + 1,
                      f"at most {limit} consultations per hour")
 
-    @app.post("/api/v1/consultations", status_code=201)
+    @app.post("/api/v1/consultations", status_code=201, responses={201: {"model": ConsultationOut}})
     def start_consultation(body: StartIn, user=PATIENT_WRITE):
         """API-16 (consent checked by PATIENT_WRITE before the body)."""
         snap = need_data()
@@ -696,7 +721,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log.info("consultation started #%s", _short_hash(consultation_id))
         return consultation_reply(consultation_id, state, snap)
 
-    @app.get("/api/v1/consultations/{consultation_id}")
+    @app.get("/api/v1/consultations/{consultation_id}", responses={200: {"model": ConsultationStateOut}})
     def get_consultation(consultation_id: str, user=PATIENT):
         row, state = load_consultation(user, consultation_id)
         if row["status"] == "ABANDONED":
@@ -734,7 +759,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log.error("consultation #%s kept changing during a step", _short_hash(consultation_id))
         fail("E-SYS-001", 500)
 
-    @app.post("/api/v1/consultations/{consultation_id}/description")
+    @app.post("/api/v1/consultations/{consultation_id}/description", responses={200: {"model": DescriptionOut}})
     def describe(consultation_id: str, body: DescriptionIn, user=PATIENT):
         """API-27."""
         def action(snap, state):
@@ -743,7 +768,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return out
         return mutate(consultation_id, user, action)
 
-    @app.post("/api/v1/consultations/{consultation_id}/description/confirmations")
+    @app.post("/api/v1/consultations/{consultation_id}/description/confirmations",
+              responses={200: {"model": ConsultationOut}}, openapi_extra=idempotency_header(required=False))
     def confirm(consultation_id: str, body: ConfirmationsIn, request: Request, user=PATIENT):
         """API-28 (Idempotency-Key accepted). Every item sent must come from the conversion result, once."""
         confirmed = [i.questionCode for i in body.items if i.confirmed]
@@ -752,7 +778,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                       lambda snap, state: cons.confirm_converted(snap, state, confirmed, rejected) and None,
                       idempotency_key(request, required=False), ["confirmations", body.model_dump()])
 
-    @app.post("/api/v1/consultations/{consultation_id}/answers")
+    @app.post("/api/v1/consultations/{consultation_id}/answers", responses={200: {"model": ConsultationOut}},
+              openapi_extra=idempotency_header(required=True))
     def answer(consultation_id: str, body: AnswerIn, request: Request, user=PATIENT):
         """API-18 (Idempotency-Key required)."""
         key = idempotency_key(request, required=True)
@@ -760,13 +787,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                       lambda snap, state: cons.answer(snap, state, body.questionCode, body.value) and None,
                       key, ["answers", body.model_dump()])
 
-    @app.post("/api/v1/consultations/{consultation_id}/answers/undo")
+    @app.post("/api/v1/consultations/{consultation_id}/answers/undo", responses={200: {"model": ConsultationOut}},
+              openapi_extra=idempotency_header(required=False))
     def undo(consultation_id: str, request: Request, user=PATIENT):
         """API-29 (Idempotency-Key accepted): an undo sent twice with one key undoes once."""
         return mutate(consultation_id, user, lambda snap, state: cons.undo(snap, state) and None,
                       idempotency_key(request, required=False), ["undo"])
 
-    @app.get("/api/v1/consultations/{consultation_id}/result")
+    @app.get("/api/v1/consultations/{consultation_id}/result", responses={200: {"model": ResultOut}})
     def result(consultation_id: str, user=PATIENT):
         row, state = load_consultation(user, consultation_id)
         if row["status"] in ("IN_PROGRESS", "ABANDONED"):
@@ -784,7 +812,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {**view, "consultationId": consultation_id, "status": row["status"], "startedAt": row["started_at"],
                 "completedAt": row["completed_at"], "profileName": name}
 
-    @app.post("/api/v1/consultations/{consultation_id}/acknowledgement")
+    @app.post("/api/v1/consultations/{consultation_id}/acknowledgement",
+              responses={200: {"model": AcknowledgementOut}})
     def acknowledgement(consultation_id: str, body: EmptyIn | None = None, user=PATIENT):
         """API-20: the request is `{}` (or no body)."""
         for _attempt in range(3):
@@ -794,7 +823,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return {"status": "COMPLETED"}
         fail("E-SYS-001", 500)
 
-    @app.get("/api/v1/profiles/{profile_id}/consultations")
+    @app.get("/api/v1/profiles/{profile_id}/consultations", responses={200: {"model": HistoryOut}})
     def history(profile_id: str, page: int = Query(1, ge=1), user=PATIENT):
         """API-21: 20 per page."""
         load_profile(user, profile_id)
@@ -830,7 +859,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             exc.headers = {"Retry-After": str(min(max(wait, 1), 3600))}
             raise exc
 
-    @app.post(IMPORTS_PATH, status_code=202)
+    @app.post(IMPORTS_PATH, status_code=202, responses={202: {"model": ImportCreatedOut}}, openapi_extra=IMPORT_BODY)
     async def import_clinical_data(request: Request, admin=ADMIN):
         """API-22: one file per CSV plus manifest.csv. The bundle is checked at once; its report is API-23."""
         if not request.headers.get("content-type", "").startswith("multipart/form-data"):
@@ -871,7 +900,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         security_log.info("clinical.import #%s stored", _short_hash(import_id))
         return JSONResponse({"importId": import_id}, status_code=202)
 
-    @app.get("/api/v1/admin/clinical-data/imports/{import_id}")
+    @app.get("/api/v1/admin/clinical-data/imports/{import_id}", responses={200: {"model": ImportReportOut}})
     def clinical_import_report(import_id: str, admin=ADMIN):
         """API-23: VALID or INVALID, every error with file, row and column, and the diff with the active version."""
         try:
@@ -879,7 +908,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except UnknownImport:
             fail("E-VAL-001", 400, "unknown importId")
 
-    @app.post("/api/v1/admin/clinical-data/imports/{import_id}/activate")
+    @app.post("/api/v1/admin/clinical-data/imports/{import_id}/activate", responses={200: {"model": ActivationOut}})
     def activate_clinical_data(import_id: str, admin=ADMIN):
         """API-24: the FR-39 gate, then the switch. New consultations use the new version; in-progress ones keep
         theirs (snap_for)."""
@@ -908,7 +937,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             moment += timedelta(days=1) - timedelta(seconds=1)
         return _iso(moment.astimezone(timezone.utc))
 
-    @app.get("/api/v1/admin/audit-log")
+    @app.get("/api/v1/admin/audit-log", responses={200: {"model": AuditLogOut}})
     def audit_log(page: int = Query(1, ge=1), action: str | None = Query(None, max_length=40),
                   date_from: str | None = Query(None, alias="from"), date_to: str | None = Query(None, alias="to"),
                   admin=ADMIN):

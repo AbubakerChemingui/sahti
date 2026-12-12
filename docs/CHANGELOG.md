@@ -7,6 +7,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **API contract** (SRS NFR-19a, §9; [ADR 0008](decisions/0008-openapi-contract.md)): `docs/api/openapi.json` (OpenAPI 3.1) describes every endpoint, request and reply. `python scripts/export_openapi.py` generates it from the code.
+  - Each endpoint names its reply model (`app/responses.py`). The models are documentation only, so no reply is filtered or changed.
+  - Every error is the `default` reply, with the §9.1 body.
+  - The Idempotency-Key header (required on API-18, optional on API-28 and API-29) and the bundle upload of API-22 are described.
+  - `test_openapi_contract.py` fails when the committed file differs from the code, and names the command that refreshes it.
+  - The same test runs one scenario through every endpoint. It checks each reply against its model in strict mode: no extra field, no wrong type, ISO 8601 dates, and times with their UTC offset. Every documented field must be seen with a value.
 - **Audit events** (SRS SEC-14, §8.1, FR-04; [ADR 0007](decisions/0007-audit-events-and-disclaimer-versions.md)):
   - recorded with actorType USER and an actorHash: consent granted (at sign-up and on API-07), disclaimer acknowledgement (at sign-up and on API-08), consent withdrawal and account deletion (API-09). The actorHash is an HMAC of the account id with the account's own audit key, which is deleted with the account;
   - every danger notice is recorded by the system with its sign codes, its level and the data version only. It holds no answers, and nothing that points to a person or a consultation. It is written once, by the step that raises the sign, and never for a reply replayed through an Idempotency-Key;
@@ -58,6 +64,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- **The OpenAPI document did not describe the API** (NFR-19a). It described no reply body (only `/health` had a schema, an object with any fields), and 25 of the 29 operations listed a 422 reply that the API never sends: an invalid request gets 400 with the §9.1 body. `DELETE /api/v1/me` was listed as 200 instead of 204, and the Idempotency-Key header and the upload body were missing.
 - **uvicorn's access log broke the log rule** (NFR-09, §14.4): each request line held the client's IP address and the raw ids in the path, such as a consultation id. That log is now off whatever way uvicorn is started (checked with plain, `--reload`, `--workers` and `--factory` runs). The app's own request log replaces it: method, path with ids hashed, status, time and trace id.
 - A lone surrogate (`\ud800`) in a profile's free text crashed the save with 500, because it cannot be encrypted. It is now refused by the schema.
 - NaN, Infinity or an integer too large for a float passed the answer type check; they are now refused (400 E-VAL-001).

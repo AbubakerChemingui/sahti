@@ -80,6 +80,7 @@ python3 -m venv .venv
 - **Live reload while coding:** add `--reload` to the uvicorn command.
 - **Git hooks for contributors:** run `./scripts/setup.sh` from Git Bash.
 - **API health check:** http://127.0.0.1:8001/api/v1/health
+- **API contract:** [`docs/api/openapi.json`](docs/api/openapi.json) (OpenAPI 3.1) describes every endpoint, request and reply. It is generated from the code: after changing an endpoint, a request body (`backend/app/schemas.py`) or a reply (`backend/app/responses.py`), run `python scripts/export_openapi.py` and commit the file. The tests fail while it is out of date. The running server shows the same contract at http://127.0.0.1:8001/docs.
 - **Optional production build** (needs Node.js): `python scripts/build_web.py`, then start the server with `SAHTI_WEB_DIST=1`. Without that variable, the un-built client is served as usual.
 - **Frame meter for performance checks:** open http://127.0.0.1:8001/?fps=1
 
@@ -189,6 +190,7 @@ scripts/update-structure.sh
 - [Architecture](docs/architecture.md) — how the system is put together
 - [Setup details](docs/setup.md) — full environment setup
 - [Decisions (ADRs)](docs/decisions/) — why we chose what we chose
+- [API contract (OpenAPI 3.1)](docs/api/openapi.json) — every endpoint, request and reply, generated from the code ([ADR 0008](docs/decisions/0008-openapi-contract.md))
 - [Requirements and design (full)](docs/reference/) — RE, SRS, SDD, decisions and quality scenarios
 - [Changelog](docs/CHANGELOG.md) — what changed, when
 - [Contributing / workflow](CONTRIBUTING.md) — branches, commits, PRs
