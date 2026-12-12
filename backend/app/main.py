@@ -11,6 +11,7 @@ import os
 import logging
 import re
 import time
+import traceback
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
@@ -130,6 +131,28 @@ def _short_hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()[:12]
 
 
+def _hashed_path(path: str) -> str:
+    """A path for a log line, with each id replaced by its hash (NFR-09, §14.4)."""
+    return re.sub(r"[0-9a-f]{32}", lambda m: "#" + _short_hash(m.group(0)), path)
+
+
+_APP_DIR = Path(__file__).resolve().parent
+
+
+def _where(exc: BaseException) -> str:
+    """Where an unexpected error was raised, for its log line: the frames in the app's own code, then the frame that
+    raised it. File, line and function only, never a value (NFR-09)."""
+    frames = traceback.extract_tb(exc.__traceback__)
+    shown = [f for f in frames if Path(f.filename).resolve().is_relative_to(_APP_DIR)]
+    if frames and (not shown or shown[-1] is not frames[-1]):
+        shown.append(frames[-1])
+
+    def name(frame) -> str:
+        path = Path(frame.filename).resolve()
+        return path.relative_to(_APP_DIR.parent).as_posix() if path.is_relative_to(_APP_DIR) else path.name
+    return " > ".join(f"{name(f)}:{f.lineno} {f.name}" for f in shown) or "unknown"
+
+
 class Api:
     """Holds the settings, the database, the cipher and the active clinical snapshot.
 
@@ -224,10 +247,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(request, "E-VAL-001", 400, f"body: {issue}", [{"field": "body", "issue": issue}])
         return await http_exception_handler(request, exc)
 
+    def unexpected(request: Request, exc: Exception) -> JSONResponse:
+        """NFR-09 / §14.4: an unexpected error is logged once, with its code, the path with ids hashed, its type and
+        where it was raised. Never its message, which can hold a value from the request."""
+        log.error("unexpected error E-SYS-001 %s %s %s at %s trace=%s", request.method, _hashed_path(request.url.path),
+                  type(exc).__name__, _where(exc), trace_id(request))
+        return error(request, "E-SYS-001", 500)
+
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception):
-        log.exception("unexpected error on %s trace=%s", request.url.path, trace_id(request))
-        return error(request, "E-SYS-001", 500)
+        """The last resort, for an error in the request middleware itself. The middleware catches every other one,
+        so that it never reaches the server, which would log it again with its message."""
+        return unexpected(request, exc)
 
     def body_too_large(request: Request) -> JSONResponse | None:
         """SEC-09 / TC-SEC-09: bodies over 1 MB (imports: 10 MB) are refused before they are read. The size must be
@@ -248,7 +279,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def _log_requests(request: Request, call_next):
         start = time.perf_counter()
         tid = trace_id(request)
-        response = body_too_large(request) or await call_next(request)
+        try:
+            response = body_too_large(request) or await call_next(request)
+        except Exception as exc:   # logged here once, then the request line below with status 500 and latency
+            response = unexpected(request, exc)
         response.headers["X-Trace-Id"] = tid
         path = request.url.path
         if path.startswith(("/static/vendor/", "/static/fonts/")) or _HASHED.search(path):   # names carry the version
@@ -257,7 +291,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-cache"   # revalidate app code on every load
         if request.url.path.startswith("/api/"):
             # Path with ids hashed, status and latency only — never a body (NFR-09).
-            path = re.sub(r"[0-9a-f]{32}", lambda m: "#" + _short_hash(m.group(0)), request.url.path)
+            path = _hashed_path(request.url.path)
             log.info("%s %s %s %.0fms trace=%s", request.method, path, response.status_code,
                      (time.perf_counter() - start) * 1000, tid)
             if response.status_code in (401, 403, 429):   # SEC-13: refused requests are counted from these lines

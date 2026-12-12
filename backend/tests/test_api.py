@@ -5,6 +5,7 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
+from app import main
 from app.config import Settings
 from app.main import create_app
 
@@ -200,6 +201,37 @@ def test_logs_do_not_contain_personal_data(client, caplog):
     new_profile(client, headers)
     text = caplog.text
     assert body["email"] not in text and "Amel" not in text and body["password"] not in text
+
+
+def test_an_unexpected_error_is_logged_once_with_ids_hashed_and_without_its_message(client, caplog, monkeypatch):
+    """NFR-09 / §14.4: an unexpected error answers 500 E-SYS-001 and is logged once, with the trace id, the code,
+    the path with its ids hashed and where it was raised. Never the raw id, nor the exception's message, which can
+    hold a value from the request. It is handled inside the app (this client would re-raise it otherwise), so
+    uvicorn does not log it again with its message. The request line with status 500 and latency follows."""
+    headers, _ = register(client)
+    profile_id = new_profile(client, headers)
+    cid = client.post("/api/v1/consultations", json={"profileId": profile_id, "pregnancyReconfirmed": "NO"},
+                      headers=headers).json()["consultationId"]
+
+    def broken(*args, **kwargs):
+        raise ValueError("could not read the answer '38,5 SECRETMARK'")
+    monkeypatch.setattr(main.cons, "step_view", broken)
+    caplog.set_level("INFO")
+    response = client.get(f"/api/v1/consultations/{cid}", headers=headers)
+
+    trace = response.headers["X-Trace-Id"]
+    assert response.status_code == 500 and response.json()["error"] == {
+        "code": "E-SYS-001", "message": "Erreur technique. Réessayez.", "traceId": trace}
+    records = [r for r in caplog.records if r.name != "httpx"]   # httpx: the test client's own log of its requests
+    text = "\n".join(caplog.handler.format(r) for r in records)   # with any traceback a record carries
+    assert cid not in text and "SECRETMARK" not in text and "38,5" not in text
+    hashed = "#" + main._short_hash(cid)
+    errors = [r.getMessage() for r in records if r.levelname == "ERROR"]
+    assert len(errors) == 1, errors
+    assert all(part in errors[0] for part in ("E-SYS-001", f"GET /api/v1/consultations/{hashed}", "ValueError",
+                                              "app/main.py:", "consultation_reply", f"trace={trace}")), errors[0]
+    assert any(r.getMessage().startswith(f"GET /api/v1/consultations/{hashed} 500 ") and f"trace={trace}" in
+               r.getMessage() for r in records if r.levelname == "INFO")
 
 
 def test_uvicorn_access_log_is_off_because_it_prints_the_ip_and_raw_ids(tmp_path):
