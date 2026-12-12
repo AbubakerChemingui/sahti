@@ -343,3 +343,64 @@ def test_an_existing_database_gets_the_new_columns(tmp_path):
     db = Database(f"sqlite:///{path}")
     assert db.one("SELECT role FROM users WHERE id = 'u1'")["role"] == "USER"
     assert {"actor_type", "entity_type", "entity_ref"} <= {r["name"] for r in db.all("PRAGMA table_info(audit_events)")}
+
+
+# ------------------------------------------------------------------ review findings
+def test_a_header_only_manifest_cannot_be_activated_in_a_public_deployment(tmp_path):
+    client = make_client(tmp_path, public=True)
+    admin = make_admin(client)
+    import_id = import_ok(client, admin, demo_files(**{"manifest.csv": lambda t: t.split("\n")[0] + "\n"}))
+    assert client.get(f"{IMPORTS}/{import_id}", headers=admin).json()["status"] == "INVALID"
+    assert refused_check(client, admin, import_id)["failedCheck"] == "VALIDATION"
+    assert client.get("/api/v1/health").json()["activeDataVersion"] is None
+
+
+def test_the_activation_event_records_the_changes_against_the_version_it_replaces(client):
+    admin = make_admin(client)
+    a = import_ok(client, admin, demo_files(**{
+        "natural_remedies.csv": lambda t: t.replace("Inhalation de vapeur", "Inhalation de vapeur chaude", 1)}))
+    b = import_ok(client, admin, demo_files(**{"illnesses.csv": lambda t: t.replace("Rhume", "Rhume banal", 1)}))
+    assert client.post(f"{IMPORTS}/{a}/activate", headers=admin).status_code == 200
+    assert client.post(f"{IMPORTS}/{b}/activate", headers=admin).status_code == 200
+    event = audit_events(client, admin, action="CLINICAL_DATA_ACTIVATE")[0]
+    changed = {f for f, c in event["summary"]["diff"].items() if any(c.values())}
+    assert changed == {"natural_remedies.csv", "illnesses.csv"}  # B compared with A, not with demo_v1
+
+
+def test_every_server_process_follows_the_active_version_in_the_database(tmp_path):
+    """Review finding: the switch only reached the process that handled the request (and raced with a second one)."""
+    first, second = make_client(tmp_path), make_client(tmp_path)
+    admin = make_admin(first)
+    import_id = import_ok(first, admin, demo_files())
+    version = first.post(f"{IMPORTS}/{import_id}/activate", headers=admin).json()["dataVersion"]
+    assert second.get("/api/v1/health").json()["activeDataVersion"] == version
+    user, _ = register(second)
+    profile_id = new_profile(second, user)
+    started = second.post("/api/v1/consultations", json={"profileId": profile_id}, headers=user).json()
+    api = second.app.state.api
+    row = api.db.one("SELECT state_enc FROM consultations WHERE id = ?", (started["consultationId"],))
+    assert api.cipher.decrypt(row["state_enc"])["dataVersion"] == version
+
+
+def test_the_import_limit_is_shared_by_every_process_and_says_when_to_retry(tmp_path):
+    first, second = make_client(tmp_path), make_client(tmp_path)
+    admin = make_admin(first)
+    small = {"manifest.csv": demo_files()["manifest.csv"]}
+    for client in (first, second, first, second, first):
+        assert upload(client, admin, small).status_code == 202
+    limited = upload(second, admin, small)
+    assert limited.status_code == 429 and limited.json()["error"]["code"] == "E-SYS-002"
+    assert 1 <= int(limited.headers["Retry-After"]) <= 3600
+
+
+def test_an_upload_without_a_declared_size_is_refused_before_it_is_read(client):
+    from app.admin_cli import multipart
+    admin = make_admin(client)
+    body, content_type = multipart(demo_files())
+
+    def chunks():
+        yield body
+    response = client.post(IMPORTS, headers={**admin, "content-type": content_type}, content=chunks())
+    assert response.status_code == 400 and response.json()["error"]["code"] == "E-DATA-001"
+    assert "Content-Length" in response.json()["error"]["detail"]
+    assert client.app.state.api.db.one("SELECT COUNT(*) AS n FROM clinical_versions")["n"] == 0

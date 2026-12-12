@@ -58,12 +58,12 @@ def test_a_danger_sign_that_always_fires_is_a_coverage_gap():
 
 
 def test_a_failing_case_is_reported_not_raised():
-    """A band that the engine would never show (a contraindication blocks it everywhere) fails its cases."""
-    band = SNAP.dose_rules[0]
-    blocking = Rule("CI_ALL", "MEDICINE", band.medicine, "AGE_BELOW_MONTHS", "2000", {"fr": "x", "ar": "x"})
-    report = safety_suite.run(replace(SNAP, contraindications=SNAP.contraindications + [blocking]))
+    """A rule that withholds a medicine without a reason for the user (FR-34) fails its cases."""
+    rule = replace(SNAP.contraindications[0], reason={"fr": "", "ar": ""})
+    report = safety_suite.run(replace(SNAP, contraindications=[rule] + SNAP.contraindications[1:]))
     assert report["failed"]
     assert {"group", "item", "case", "detail"} <= set(report["failed"][0])
+    assert "without a reason" in report["failed"][0]["detail"]
 
 
 def test_an_engine_fault_fails_the_suite_instead_of_crashing(monkeypatch):
@@ -173,3 +173,27 @@ def test_a_case_builder_that_breaks_blocks_activation(monkeypatch):
 def test_an_item_below_its_minimum_is_a_coverage_gap(monkeypatch):
     monkeypatch.setitem(safety_suite.MINIMUM, "RX", 3)
     assert any(g["group"] == "RX" and "2 case(s), 3 needed" in g["issue"] for g in safety_suite.coverage(SNAP))
+
+
+def test_a_contraindication_case_is_not_failed_by_another_rule_on_the_same_medicine():
+    """Review finding: the control case ran with every rule, so a valid age rule on the same medicine failed it."""
+    rule = next(r for r in SNAP.contraindications if r.subject_type == "MEDICINE_CLASS" and r.target_type == "CONDITION")
+    med = next(m for m in SNAP.medicines.values() if m.medicine_class == rule.subject
+               and any(m.code in meds for meds in SNAP.illness_medicines.values()))
+    first = next(b for b in SNAP.dose_rules if b.medicine == med.code)
+    age_rule = Rule("CI_AGE_X", "MEDICINE", med.code, "AGE_BELOW_MONTHS", str(first.min_age_months + 1),
+                    {"fr": "Âge.", "ar": "العمر."})
+    snap = replace(SNAP, contraindications=SNAP.contraindications + [age_rule])
+    assert safety_suite.coverage(snap) == []
+    assert safety_suite.run(snap)["failed"] == []
+
+
+def test_each_prescription_failure_names_its_own_pattern(monkeypatch):
+    from app.engine import rules
+    code, illness, conditions = SNAP.prescription_patterns[0]
+    snap = replace(SNAP, prescription_patterns=[(code, illness, conditions), ("RX_OTHER", illness, conditions)])
+    original = rules.recommend
+    monkeypatch.setattr(rules, "recommend", lambda *a, **k: {**original(*a, **k), "prescriptionMayBeNeeded": False})
+    failed = [f for f in safety_suite.run(snap)["failed"] if f["group"] == "RX"]
+    assert {f["item"] for f in failed} == {code, "RX_OTHER"}
+    assert all(f["detail"].startswith(f["item"] + ":") for f in failed)

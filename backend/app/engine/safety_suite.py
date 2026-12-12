@@ -313,8 +313,11 @@ def _excluded_with_reason(snap, illness, profile, months, code) -> bool:
 
 
 def _contra_cases(snap: Snapshot, gaps: list) -> list:
+    """Each rule is tested on its own (`alone`), as the dose bands are: another valid rule on the same medicine
+    (an age limit, say) must not make this rule's control case fail."""
     cases = []
     for rule in snap.contraindications:
+        alone = replace(snap, contraindications=[rule])
         meds = [m for m in snap.medicines.values() if m.otc and (
             (rule.subject_type == "MEDICINE" and m.code == rule.subject)
             or (rule.subject_type == "MEDICINE_CLASS" and m.medicine_class == rule.subject))]
@@ -331,7 +334,8 @@ def _contra_cases(snap: Snapshot, gaps: list) -> list:
                     below = next((b for b in bands if b.min_age_months < limit), bands[0])
                     above = next((b for b in bands if b.max_age_months >= limit), None)
 
-                    def age_case(rule=rule, med=med, illness=illness, limit=limit, below=below, above=above):
+                    def age_case(rule=rule, med=med, illness=illness, limit=limit, below=below, above=above,
+                                 snap=alone):
                         months = max(0, min(limit - 1, below.max_age_months))
                         _expect(not _offered(snap, illness, _profile(weight=below.min_weight), months, med.code),
                                 f"{med.code} is offered at {months} months despite {rule.code}")
@@ -351,7 +355,7 @@ def _contra_cases(snap: Snapshot, gaps: list) -> list:
                     field = "pregnancy" if rule.target_type == "PREGNANT" else "breastfeeding"
                     statuses.append(("NOT_SURE", {"sex": "F", field: "NOT_SURE"}))
                 for status, changes in statuses:
-                    def blocks(rule=rule, med=med, illness=illness, band=band, changes=changes):
+                    def blocks(rule=rule, med=med, illness=illness, band=band, changes=changes, snap=alone):
                         months, weight = band.min_age_months, band.min_weight
                         _expect(_offered(snap, illness, _profile(weight=weight), months, med.code),
                                 f"control: {med.code} is not offered without the trigger of {rule.code}")
@@ -415,7 +419,7 @@ def _rx_cases(snap: Snapshot, gaps: list) -> list:
             gaps.append({"group": "RX", "item": code, "issue": "a condition value is not an accepted answer"})
             continue
 
-        def flagged(alone=alone, illness=illness, answers=answers):
+        def flagged(alone=alone, illness=illness, answers=answers, code=code):
             rec = rules.recommend(alone, [illness], _profile(), ADULT_MONTHS, answers, "fr")
             _expect(rec["prescriptionMayBeNeeded"], f"{code}: matching answers do not raise the prescription message")
             _expect(all(snap.medicines[m["code"]].otc for m in rec["medicines"]), "a prescription medicine is named")
@@ -426,7 +430,7 @@ def _rx_cases(snap: Snapshot, gaps: list) -> list:
                                   else [v0 + 1, v0 - 1, question.min, question.max]) if v is not None and v != v0
                       and _accepted(question, v)), None)
 
-        def not_flagged(alone=alone, illness=illness, answers=answers, q0=q0, other=other):
+        def not_flagged(alone=alone, illness=illness, answers=answers, q0=q0, other=other, code=code):
             _expect(other is not None, f"{q0} has no other accepted answer")
             rec = rules.recommend(alone, [illness], _profile(), ADULT_MONTHS, {**answers, q0: other}, "fr")
             _expect(not rec["prescriptionMayBeNeeded"], f"{code}: raised although {q0} = {other!r}")

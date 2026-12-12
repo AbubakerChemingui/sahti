@@ -3,7 +3,7 @@
 - ``import_bundle`` stores the uploaded files as a new version, VALID (status IMPORTED) or INVALID
   (status REJECTED) with every per-row error, and a diff against the active version. It never
   changes what users get.
-- ``activate`` runs the FR-39 gate in order — (1) DRAFT refused in a public deployment, (2) safety
+- ``activate`` runs the FR-39 gate in order — (1) anything but VALIDATED refused in a public deployment, (2) safety
   suite coverage, (3) model compatibility, (4) safety suite at 100 % — and only then switches the
   active version, together with its audit event in one transaction (DR-05). Any failure changes
   nothing. New consultations use the new version; in-progress ones keep theirs (§16.3).
@@ -11,6 +11,10 @@
 Versions imported here are stored in the database and named ``v<number>``. The DRAFT demo bundle
 shipped with the code (``backend/clinical_data/demo_v1``) stays the active data until a first
 version is activated.
+
+The database is the only record of which version is active: every server process reads it on each
+request (one small query; the parsed versions are cached), so an activation reaches all processes at
+once and two concurrent activations cannot leave a process serving another version than the database.
 """
 from __future__ import annotations
 
@@ -18,7 +22,7 @@ import json
 import re
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from app import clinical
@@ -43,6 +47,11 @@ class UnknownImport(Exception):
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _publishable(review_status: str, public_deployment: bool) -> bool:
+    """FR-39 check 1 / NFR-23: only VALIDATED data in a public deployment (an empty or unknown status included)."""
+    return review_status == "VALIDATED" or not public_deployment
 
 
 def write_audit(tx, actor_type: str, actor_hash: Optional[str], action: str, entity_type: Optional[str] = None,
@@ -78,6 +87,7 @@ class ClinicalDataService:
         self.public_deployment = public_deployment
         self.default_bundle = default_bundle
         self._cache: dict = {}
+        self._failed: dict = {}   # name -> error text, so a broken version is not re-parsed on every request
         self._activation = threading.Lock()
 
     # ------------------------------------------------------------------ reading versions
@@ -94,18 +104,34 @@ class ClinicalDataService:
 
     def load_version(self, name: str) -> Snapshot:
         """A version by name, from the database (v<n>) or the shipped folder; cached, read-only."""
+        if name in self._failed:
+            raise BundleError(self._failed[name])
         if name not in self._cache:
-            if VERSION_NAME.match(name):
-                self._cache[name] = clinical.load_files(self.files_of(name), version=name)
-            else:
-                self._cache[name] = clinical.load_bundle(name)
+            try:
+                if VERSION_NAME.match(name):
+                    self._cache[name] = clinical.load_files(self.files_of(name), version=name)
+                else:
+                    self._cache[name] = clinical.load_bundle(name)
+            except (BundleError, OSError) as exc:
+                self._failed[name] = str(exc)
+                raise BundleError(str(exc)) from None
         return self._cache[name]
 
     def load_active(self) -> Snapshot:
+        """The version the database marks ACTIVE (or the shipped bundle), checked again for publication."""
         snap = self.load_version(self.active_name())
-        if snap.review_status == "DRAFT" and self.public_deployment:
-            raise BundleError("DRAFT clinical data is refused in a public deployment (FR-39, E-DATA-003)")
+        if not _publishable(snap.review_status, self.public_deployment):
+            raise BundleError(f"{snap.review_status or 'unreviewed'} clinical data is refused in a public "
+                              "deployment (FR-39, E-DATA-003)")
         return snap
+
+    def recent_imports(self, actor_hash: str) -> list:
+        """API-22 rate limit: this admin's imports of the last hour, oldest first. Counted from the audit log,
+        so the limit holds across server processes and restarts."""
+        since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(timespec="seconds")
+        rows = self.db.all("SELECT created_at FROM audit_events WHERE action = 'CLINICAL_DATA_IMPORT' "
+                           "AND actor_hash = ? AND created_at >= ? ORDER BY created_at", (actor_hash, since))
+        return [datetime.fromisoformat(r["created_at"]) for r in rows]
 
     # ------------------------------------------------------------------ API-22
     def import_bundle(self, files: dict, actor_hash: str) -> str:
@@ -128,14 +154,16 @@ class ClinicalDataService:
         import_id = uuid.uuid4().hex
         status = "IMPORTED" if snap is not None else "REJECTED"
         with self.db.transaction() as tx:
-            cursor = tx.execute(
-                "INSERT INTO clinical_versions (import_id, status, review_status, reviewer_name, content_hash, "
-                "bank_hash, errors, diff, imported_by, imported_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (import_id, status, (manifest.get("reviewStatus") or "").strip() or None,
+            # Portable SQL (ADR-13): the number is taken inside the transaction, no driver-specific lastrowid.
+            version = tx.one("SELECT COALESCE(MAX(version), 0) + 1 AS n FROM clinical_versions")["n"]
+            tx.execute(
+                "INSERT INTO clinical_versions (version, import_id, status, review_status, reviewer_name, "
+                "content_hash, bank_hash, errors, diff, imported_by, imported_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (version, import_id, status, (manifest.get("reviewStatus") or "").strip() or None,
                  (manifest.get("reviewerName") or "").strip() or None, clinical.content_hash(files),
                  snap.bank_hash if snap else None, json.dumps(errors, ensure_ascii=False), json.dumps(diff),
                  actor_hash, _now()))
-            version = cursor.lastrowid
             for name, content in files.items():
                 tx.execute("INSERT INTO clinical_files (version, name, content) VALUES (?, ?, ?)",
                            (version, name, content))
@@ -175,10 +203,10 @@ class ClinicalDataService:
                 snap = clinical.load_files(self.files_of(name), version=name)
             except BundleError as exc:
                 raise ActivationRefused("VALIDATION", "the stored files no longer pass validation", exc.errors) from None
-            # (1) DRAFT data only on the local course demo
-            if snap.review_status == "DRAFT" and self.public_deployment:
+            # (1) only VALIDATED data outside the local course demo
+            if not _publishable(snap.review_status, self.public_deployment):
                 raise ActivationRefused("DRAFT_IN_PUBLIC_DEPLOYMENT",
-                                        "a DRAFT version cannot be activated in a public deployment")
+                                        "only a VALIDATED version can be activated in a public deployment")
             # (2) every item has its minimum safety cases
             gaps = safety_suite.coverage(snap)
             if gaps:
@@ -193,6 +221,10 @@ class ClinicalDataService:
                 raise ActivationRefused("SAFETY_SUITE", f"{len(report['failed'])} of {report['total']} safety "
                                                         "case(s) failed", report["failed"])
             previous = self.active_name()
+            try:  # FR-40: what this activation changes, against the version it replaces (not the import-time one)
+                diff = diff_summary(self.files_of(previous), self.files_of(name))
+            except Exception:
+                diff = {}
             activated_at = _now()
             with self.db.transaction() as tx:
                 tx.execute("UPDATE clinical_versions SET status = 'RETIRED' WHERE status = 'ACTIVE'")
@@ -201,9 +233,10 @@ class ClinicalDataService:
                 write_audit(tx, "ADMIN", actor_hash, "CLINICAL_DATA_ACTIVATE", "ClinicalDataVersion", name, {
                     "importId": import_id, "previousVersion": previous, "reviewStatus": snap.review_status,
                     "contentHash": snap.content_hash, "bankHash": snap.bank_hash,
-                    "diff": json.loads(row["diff"]),
+                    "diff": diff,
                     "safetySuite": {"total": report["total"], "passed": report["passed"]}})
             self._cache[name] = snap
+            self._failed.pop(name, None)
             return snap, activated_at
 
     def record_refusal(self, import_id: str, actor_hash: str, refused: ActivationRefused) -> None:

@@ -203,3 +203,11 @@ def test_the_question_bank_hash_changes_only_with_the_bank():
     extra = _with_line(_demo_files(), "questions.csv", "Q_NEW,Texte ?,نص؟,YES_NO_UNSURE,,,,Nouveau,جديد")
     extra = _with_line(extra, "symptom_likelihoods.csv", "Q_NEW,0.5,0.5,0.5,0.5,0.5,0.5")
     assert load_files(extra, version="v3").bank_hash != base.bank_hash
+
+
+def test_a_manifest_without_its_data_row_is_refused():
+    """Review finding: a header-only manifest loaded with an empty review status, which slipped past the DRAFT gate."""
+    files = dict(_demo_files())
+    files["manifest.csv"] = files["manifest.csv"].split(b"\n")[0] + b"\n"
+    with pytest.raises(BundleError, match="manifest.csv needs one data row"):
+        load_files(files, version="v2")

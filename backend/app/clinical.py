@@ -3,8 +3,8 @@
 All medical content lives in CSV files — nothing medical is hard-coded (AI_CONTEXT §5). A bundle
 comes either from a folder under ``backend/clinical_data/<bundle>/`` (the DRAFT demo shipped with the
 code) or from the administrator's import (API-22), stored in the database. Both go through
-``load_files``, which checks every rule of §8.7 and lists **every** problem with its file, row and
-column, so the administrator can fix them all in one pass (AC-18).
+``load_files``, which checks the rules of §8.7 (all but rule 10, see the TODO in ``load_files``) and lists
+**every** problem with its file, row and column, so the administrator can fix them all in one pass (AC-18).
 """
 from __future__ import annotations
 
@@ -424,9 +424,17 @@ def load_files(files: dict, version: str) -> Snapshot:
     """Parse and validate a bundle given as {file name: bytes}; raise BundleError listing every problem."""
     ld = _Loader(files)
     t = ld.tables
-    manifest = t["manifest.csv"][0][1] if t["manifest.csv"] else {}
+    # TODO(abubaker): §8.7 rule 10 (every illness has an URGENT danger sign on symptom duration with an N set
+    # by the reviewer) is not checked: danger signs have no illness column, so "per illness" cannot be read from
+    # the data yet. The demo has one global sign (DS_LONG_DURATION). Decide how a sign is tied to an illness.
+    rows = t["manifest.csv"]
+    if "manifest.csv" in files and not rows and not any(e["file"] == "manifest.csv" for e in ld.errors):
+        ld.add("manifest.csv", 2, None, "manifest.csv needs one data row (bundleName, reviewStatus, …)")
+    if len(rows) > 1:
+        ld.add("manifest.csv", rows[1][0], None, "manifest.csv has more than one data row")
+    manifest = rows[0][1] if rows else {}
     status = manifest.get("reviewStatus", "").strip()
-    if t["manifest.csv"] and status not in ("DRAFT", "VALIDATED"):
+    if rows and status not in ("DRAFT", "VALIDATED"):
         ld.add("manifest.csv", 2, "reviewStatus", "reviewStatus must be DRAFT or VALIDATED")
     if status == "VALIDATED" and not manifest.get("reviewerName", "").strip():
         ld.add("manifest.csv", 2, "reviewerName", "a VALIDATED bundle needs a reviewer name (§8.7 rule 8)")

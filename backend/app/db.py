@@ -67,8 +67,9 @@ class Database:
         with self._lock:
             self._conn.executescript(SCHEMA)
             for table, column, definition in MIGRATIONS:
-                existing = {r["name"] for r in self._conn.execute(f"PRAGMA table_info({table})")}
-                if column not in existing:
+                try:  # portable column check (ADR-13: no database-specific SQL such as PRAGMA)
+                    self._conn.execute(f"SELECT {column} FROM {table} LIMIT 0")
+                except sqlite3.OperationalError:
                     self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
             self._conn.commit()
 

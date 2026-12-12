@@ -12,7 +12,6 @@ import logging
 import re
 import time
 import uuid
-from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 
@@ -96,8 +95,9 @@ def _short_hash(value: str) -> str:
 class Api:
     """Holds the settings, the database, the cipher and the active clinical snapshot.
 
-    The active data is the version last activated through API-24, or else the bundle folder named by
-    SAHTI_CLINICAL_BUNDLE (the DRAFT demo). ``snap`` is replaced in one assignment on activation.
+    The active data is the version the database marks ACTIVE (API-24), or else the bundle folder named
+    by SAHTI_CLINICAL_BUNDLE (the DRAFT demo). ``snap`` reads it on every use, so an activation done by
+    any server process is seen by all of them at once (FR-39: new consultations use the new version).
     """
 
     def __init__(self, settings: Settings):
@@ -105,14 +105,20 @@ class Api:
         self.db = Database(settings.database_url)
         self.cipher = FieldCipher(settings.encryption_secret)
         self.clinical = ClinicalDataService(self.db, settings.public_deployment, settings.clinical_bundle)
-        self.snap: Snapshot | None = None
         self.data_error = None
-        self.recent_imports: dict = {}
+        _ = self.snap  # load and validate now, so a problem is logged at start-up
+
+    @property
+    def snap(self) -> Snapshot | None:
         try:
-            self.snap = self.clinical.load_active()
+            snap = self.clinical.load_active()
         except (BundleError, OSError) as exc:
+            if str(exc) != self.data_error:  # log each new problem once, not on every request
+                log.error("clinical data not active: %s", exc)
             self.data_error = str(exc)
-            log.error("clinical data not active: %s", exc)
+            return None
+        self.data_error = None
+        return snap
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -128,7 +134,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             request.state.trace_id = uuid.uuid4().hex[:16]
         return request.state.trace_id
 
-    def error(request: Request, code: str, status: int, detail: str | None = None, details=None) -> JSONResponse:
+    def error(request: Request, code: str, status: int, detail: str | None = None, details=None,
+              headers: dict | None = None) -> JSONResponse:
         fr, ar = MESSAGES.get(code, MESSAGES["E-SYS-001"])
         lang = getattr(request.state, "lang", "fr")
         tid = trace_id(request)
@@ -138,11 +145,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if details:
             body["details"] = details
         # Set here as well: the catch-all handler runs outside the logging middleware.
-        return JSONResponse({"error": body}, status_code=status, headers={"X-Trace-Id": tid})
+        return JSONResponse({"error": body}, status_code=status, headers={**(headers or {}), "X-Trace-Id": tid})
 
     @app.exception_handler(ConsultationError)
     async def _cons_error(request: Request, exc: ConsultationError):
-        return error(request, exc.code, exc.status, exc.message, getattr(exc, "details", None))
+        return error(request, exc.code, exc.status, exc.message, getattr(exc, "details", None),
+                     getattr(exc, "headers", None))
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):
@@ -176,9 +184,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise ConsultationError(code, status, detail or code)
 
     def need_data() -> Snapshot:
-        if api.snap is None:
+        snap = api.snap
+        if snap is None:
             fail("E-DATA-002", 503, "no active clinical data")
-        return api.snap
+        return snap
 
     def current_user(request: Request, need_disclaimer: bool = True, role: str | None = "USER"):
         """The caller's account. `role` (SEC-03): patient endpoints need USER, so an ADMIN account cannot read
@@ -255,8 +264,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/health")
     def health() -> dict:
         """Liveness check (API-26). Never returns personal data."""
-        return {"status": "ok", "activeDataVersion": api.snap.version if api.snap else None,
-                "dataStatus": api.snap.review_status if api.snap else None, "modelVersion": cons.MODEL_VERSION}
+        snap = api.snap
+        return {"status": "ok", "activeDataVersion": snap.version if snap else None,
+                "dataStatus": snap.review_status if snap else None, "modelVersion": cons.MODEL_VERSION}
 
     @app.post("/api/v1/auth/register", status_code=201)
     def register(body: dict, request: Request):
@@ -512,14 +522,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expire_old(user)
         rows = api.db.all("SELECT * FROM consultations WHERE profile_id = ? ORDER BY started_at DESC",
                           (profile_id,))
+        active = api.snap
         items = []
         for row in rows:
             state = api.cipher.decrypt(row["state_enc"])
             res = state.get("result") or {}
             group = res.get("group") or []
             illness = None
-            if group and api.snap and group[0] in api.snap.illnesses:
-                illness = api.snap.illnesses[group[0]].label[user["language"]]
+            if group and active and group[0] in active.illnesses:
+                illness = active.illnesses[group[0]].label[user["language"]]
             items.append({"consultationId": row["id"], "startedAt": row["started_at"], "status": row["status"],
                           "resultType": row["result_type"], "illness": illness,
                           "dangerLevel": state.get("dangerLevel", "NONE")})
@@ -533,14 +544,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return current_user(request, need_disclaimer=False, role="ADMIN")
 
     def rate_limit(user) -> None:
-        """API-22: 5 imports per hour per administrator (in memory, per server process)."""
-        now = time.monotonic()
-        recent = api.recent_imports.setdefault(user["id"], deque())
-        while recent and now - recent[0] > 3600:
-            recent.popleft()
+        """API-22 / SRS §9.1: 5 imports per hour per administrator, counted from the audit log (so every server
+        process shares it); over the limit → 429 E-SYS-002 with Retry-After."""
+        recent = api.clinical.recent_imports(actor_hash(user))
         if len(recent) >= IMPORTS_PER_HOUR:
-            fail("E-SYS-002", 429, f"at most {IMPORTS_PER_HOUR} imports per hour")
-        recent.append(now)
+            oldest = recent[-IMPORTS_PER_HOUR]
+            wait = int((oldest + timedelta(hours=1) - _now()).total_seconds()) + 1
+            exc = ConsultationError("E-SYS-002", 429, f"at most {IMPORTS_PER_HOUR} imports per hour")
+            exc.headers = {"Retry-After": str(min(max(wait, 1), 3600))}
+            raise exc
 
     @app.post("/api/v1/admin/clinical-data/imports", status_code=202)
     async def import_clinical_data(request: Request):
@@ -548,10 +560,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin = admin_user(request)
         if not request.headers.get("content-type", "").startswith("multipart/form-data"):
             fail("E-DATA-001", 400, "send the bundle as multipart/form-data, one file per CSV")
+        # The size must be declared, and the server cuts the body at the declared length: without this, a chunked
+        # upload would be spooled to disk in full before the per-file limit below could refuse it (TC-SEC-09).
         try:
-            declared = int(request.headers.get("content-length") or 0)
-        except ValueError:
-            fail("E-DATA-001", 400, "bad content-length")
+            declared = int(request.headers["content-length"])
+        except (KeyError, ValueError):
+            fail("E-DATA-001", 400, "send the upload with a Content-Length header (chunked uploads are refused)")
         if declared > MAX_UPLOAD_BYTES:
             fail("E-DATA-001", 400, f"the upload is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB")
         rate_limit(admin)
@@ -605,7 +619,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             exc = ConsultationError("E-DATA-003", 409, f"{refused.check}: {refused.detail}")
             exc.details = {"failedCheck": refused.check, "problems": refused.details}
             raise exc from None
-        api.snap, api.data_error = snap, None
         log.info("clinical data %s activated (%s)", snap.version, snap.review_status)
         return {"dataVersion": snap.version, "activatedAt": activated_at}
 
