@@ -197,3 +197,41 @@ def test_logs_do_not_contain_personal_data(client, caplog):
 def test_web_client_is_served(client):
     response = client.get("/")
     assert response.status_code == 200 and "Sahti" in response.text
+
+
+def test_every_response_carries_an_x_trace_id_that_matches_the_error_body(client):
+    """SRS §9.1 / NFR-OBS-01: one traceId per request, in the header and in the error body."""
+    ok = client.get("/api/v1/health")
+    again = client.get("/api/v1/health")
+    assert len(ok.headers["X-Trace-Id"]) == 16 and ok.headers["X-Trace-Id"] != again.headers["X-Trace-Id"]
+    refused = client.get("/api/v1/profiles")
+    assert refused.headers["X-Trace-Id"] == refused.json()["error"]["traceId"]
+    invalid = client.post("/api/v1/auth/login", json=["not", "an", "object"])
+    assert invalid.headers["X-Trace-Id"] == invalid.json()["error"]["traceId"]
+
+
+def test_api09_delete_me_erases_every_trace_of_the_user(client):
+    """SRS API-09 / FR-04 / AC-03: DELETE /me with the password → 204 and nothing of the user is left."""
+    headers, body = register(client)
+    profile_id = new_profile(client, headers)
+    client.post("/api/v1/consultations", json={"profileId": profile_id, "pregnancyReconfirmed": "NO"}, headers=headers)
+
+    wrong = client.request("DELETE", "/api/v1/me", json={"password": "not-my-password"}, headers=headers)
+    assert wrong.status_code == 401 and wrong.json()["error"]["code"] == "E-AUTH-003"
+    assert client.get("/api/v1/profiles", headers=headers).status_code == 200  # nothing deleted yet
+
+    gone = client.request("DELETE", "/api/v1/me", json={"password": body["password"]}, headers=headers)
+    assert gone.status_code == 204
+    db = client.app.state.api.db
+    for table in ("users", "profiles", "consultations", "sessions"):
+        assert db.one(f"SELECT COUNT(*) AS n FROM {table}")["n"] == 0, table
+    assert client.get("/api/v1/me", headers=headers).json()["error"]["code"] == "E-AUTH-001"
+    login = client.post("/api/v1/auth/login", json={"email": body["email"], "password": body["password"]})
+    assert login.status_code == 401
+
+
+def test_account_deletion_is_only_reachable_as_delete(client):
+    """The MVP's POST /me/delete stand-in is gone; the API matches SRS §9.2."""
+    headers, body = register(client)
+    response = client.post("/api/v1/me/delete", json={"password": body["password"]}, headers=headers)
+    assert response.status_code in (404, 405)

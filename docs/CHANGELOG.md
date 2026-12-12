@@ -12,6 +12,28 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
   - `Sahti_revue_donnees_cliniques.xlsx`, generated from the bundle by `scripts/build_review_pack.py`. Every row is in plain words, with decision, correction and source cells for the reviewer, a check for age × weight dose-band gaps, a contraindication matrix, the open questions and a sheet for each of the 15 illnesses without data;
   - `requirements-dev.txt` (openpyxl, coverage) and `scripts/print_review_note.js`.
 - The generator found dose-band gaps in `demo_v1` for the reviewer to decide on. Example: no paracetamol for 12–17-year-olds under 40 kg.
+- **Data-driven safety cases** (`test_safety_per_item.py`, SRS §16.2), generated from the bundle so they grow with the data:
+  - every contraindication rule × every medicine it names × every illness that offers it, with a control case without the trigger;
+  - every remedy rule at its age edge;
+  - every dose band at its four corners and just outside each edge;
+  - every rule target type the engine supports, including those not used in the demo data yet (breastfeeding, smoking).
+- **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
+
+### Fixed
+- **CI could never fail on a failing test.** The step was `pytest || echo …`, so a red test still gave a green build. CI now runs:
+  - the safety suite as its own step;
+  - all tests with branch coverage;
+  - a gate of at least 95 % branch coverage on the rules engine and the danger checker (NFR-16a). Today: 98 % and 100 %.
+- **Clinical data rules that could never fire were accepted at import.** The loader now refuses them (E-DATA-001, §8.7 rules 2, 6, 7) instead of loading a rule that silently never blocks:
+  - a contraindication or remedy rule with an unknown or unsupported target type (for example a typo such as `PREGANT`, or `MEDICINE`/`SUBSTANCE`, whose meaning the SRS has not fixed yet);
+  - a rule whose subject, condition, allergy group or medicine class does not exist in the bundle;
+  - a danger sign with an unknown level or operator, an invalid answer value, or `GT` on a yes/no question;
+  - a prescription pattern naming an unknown illness or question;
+  - a rule, remedy or danger sign without a `source`. `danger_signs.csv` gained a `source` column.
+- 5 of the 9 demo contraindication rules (the chronic-condition rules CR3, CR4, CR6, CR7 and CR9) had no test. They are now covered by the generated cases.
+
+### Changed
+- **Account deletion is `DELETE /api/v1/me`** with `{"password"}`, as in SRS API-09. The MVP's `POST /me/delete` is removed and the web client uses the new call. Tests cover AC-03: no user, profile, consultation or session row is left.
 
 ### Fixed
 - **Run port:** the documented run command now passes `--port 8001` and every local URL points to `http://127.0.0.1:8001/`. Port 8000 is often already taken on Windows, which stopped the README steps with `[Errno 10048]`.
