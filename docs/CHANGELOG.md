@@ -6,6 +6,13 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Added
+- **Clinical review pack for the pharmacist** (`docs/clinical-review/`, OQ-01, NFR-23):
+  - `Sahti_note_pharmacien.pdf`, a 4-page briefing in French with screenshots of the real app;
+  - `Sahti_revue_donnees_cliniques.xlsx`, generated from the bundle by `scripts/build_review_pack.py`. Every row is in plain words, with decision, correction and source cells for the reviewer, a check for age × weight dose-band gaps, a contraindication matrix, the open questions and a sheet for each of the 15 illnesses without data;
+  - `requirements-dev.txt` (openpyxl, coverage) and `scripts/print_review_note.js`.
+- The generator found dose-band gaps in `demo_v1` for the reviewer to decide on. Example: no paracetamol for 12–17-year-olds under 40 kg.
+
 ### Fixed
 - **Run port:** the documented run command now passes `--port 8001` and every local URL points to `http://127.0.0.1:8001/`. Port 8000 is often already taken on Windows, which stopped the README steps with `[Errno 10048]`.
 - **Layout shift on slow first loads:** the display font (Archivo) now uses `font-display: optional`. The hero no longer reflows when it arrives late: CLS was 0.116 and is now 0.012, measured on mobile with Lighthouse DevTools throttling.
