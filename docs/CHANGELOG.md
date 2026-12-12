@@ -13,10 +13,6 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **Request size limit** (SEC-09, TC-SEC-09): request bodies over 1 MB are refused with 400 E-VAL-001, and imports over 10 MB with E-DATA-001 (down from 16 MB). Chunked bodies are refused. No CORS header is sent (tested).
 - **Security log** (SEC-13): the `sahti.security` logger records register, login success, failure and lockout, token refresh and reuse, logout, consent, account deletion, clinical import and activation, and every 401/403/429. Each line carries hashed ids only.
 
-### Changed
-- A public deployment refuses to start with the demo or placeholder `SAHTI_JWT_SECRET` or `SAHTI_FIELD_ENCRYPTION_KEY` (SEC-07).
-- The old 12-hour session tokens (the `sessions` table) are removed, so everyone signs in again once.
-
 - **Clinical data import and activation for the administrator** (SRS API-22 – API-25, FR-39, FR-40, NFR-15, AC-18; [ADR 0005](decisions/0005-clinical-data-import-and-activation.md)):
   - `POST /api/v1/admin/clinical-data/imports` takes a bundle (one file per CSV plus the manifest) and stores it as a new version. The version is VALID, or INVALID with every error listed by file, row and column;
   - `GET …/imports/{importId}` gives that report and what changed per file compared with the active version;
@@ -53,6 +49,8 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - 5 of the 9 demo contraindication rules (the chronic-condition rules CR3, CR4, CR6, CR7 and CR9) had no test. They are now covered by the generated cases.
 
 ### Changed
+- A public deployment refuses to start with the demo or placeholder `SAHTI_JWT_SECRET` or `SAHTI_FIELD_ENCRYPTION_KEY` (SEC-07).
+- The old 12-hour session tokens (the `sessions` table) are removed, so everyone signs in again once.
 - **The clinical data loader reports every problem**, each with its file, row and column, instead of stopping at the first one. It now also refuses spreadsheet-formula cells (TC-ADV-04), files that are not UTF-8, missing or unexpected files or columns, rows with the wrong number of values, duplicate codes, and missing or out-of-range settings. Bundles load from file contents, so a version stored in the database works like the shipped folder. The text reader takes its keywords from the loaded version instead of reading the folder.
 - Existing databases get the new `users.role` and audit columns automatically at start-up.
 - **Account deletion is `DELETE /api/v1/me`** with `{"password"}`, as in SRS API-09. The MVP's `POST /me/delete` is removed and the web client uses the new call. Tests cover AC-03: no user, profile, consultation or session row is left.
