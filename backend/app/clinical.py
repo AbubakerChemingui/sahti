@@ -172,6 +172,72 @@ def _split(value: str) -> tuple:
     return tuple(v.strip().lower() for v in (value or "").split("|") if v.strip())
 
 
+# Rule targets the rules engine applies (rules._rule_blocks). Anything else is refused at import:
+# a rule the engine does not understand would otherwise load and never block (fail closed).
+# TODO(abubaker): MEDICINE, AGE_ABOVE_MONTHS and SUBSTANCE are in the SRS §8.1 enum, but their
+# meaning is not specified yet (for MEDICINE: is targetValue a Medicine code or a MEDICATION term
+# code?). They stay refused until that is decided.
+RULE_TARGETS = {"ALLERGY_GROUP", "CONDITION", "MEDICINE_CLASS", "PREGNANT", "BREASTFEEDING", "AGE_BELOW_MONTHS",
+                "ALCOHOL_REGULAR", "SMOKING_CURRENT"}
+DANGER_LEVELS = {"EMERGENCY", "URGENT"}
+YES_NO_UNSURE = {"YES", "NO", "UNSURE"}
+
+
+def _need_source(row: dict, what: str) -> None:
+    """§8.7 rule 7: every clinical row cites where it comes from (DQ-02)."""
+    if not (row.get("source") or "").strip():
+        raise BundleError(f"{what} {row.get('code') or row.get('medicineCode')} has no source (§8.7 rule 7)")
+
+
+def _check_rule(snap: "Snapshot", r: dict, subject_types: set) -> None:
+    """§8.7 rule 2: a contraindication or remedy rule must name things that exist and that the engine can apply."""
+    code, stype, subject = r["code"], r["subjectType"], r["subjectCode"]
+    if stype not in subject_types:
+        raise BundleError(f"rule {code}: subject type {stype} is not allowed here")
+    known = {"MEDICINE": subject in snap.medicines,
+             "MEDICINE_CLASS": any(m.medicine_class == subject for m in snap.medicines.values()),
+             "REMEDY": subject in snap.remedies}[stype]
+    if not known:
+        raise BundleError(f"rule {code}: unknown subject {subject}")
+    target, value = r["targetType"], r["targetValue"]
+    if target not in RULE_TARGETS:
+        raise BundleError(f"rule {code}: target type {target} is not supported by the rules engine")
+    terms = snap.terms.values()
+    if target == "CONDITION" and not (value in snap.terms and snap.terms[value].kind == "CONDITION"):
+        raise BundleError(f"rule {code}: {value} is not a condition of the profile list")
+    if target == "ALLERGY_GROUP" and not any(t.kind == "ALLERGY" and t.allergy_group == value for t in terms):
+        raise BundleError(f"rule {code}: no allergy of the profile list has group {value}, so it could never apply")
+    if target == "MEDICINE_CLASS" and not any(t.kind == "MEDICATION" and t.medicine_class == value for t in terms):
+        raise BundleError(f"rule {code}: no medication of the profile list has class {value}, so it could never apply")
+    if target == "AGE_BELOW_MONTHS" and not value.strip().isdigit():
+        raise BundleError(f"rule {code}: AGE_BELOW_MONTHS needs a whole number of months")
+    _need_source(r, "rule")
+
+
+def _check_danger_sign(snap: "Snapshot", r: dict) -> None:
+    """§8.7 rule 6: a danger sign the checker cannot evaluate would never fire, so it is refused."""
+    code, question = r["code"], snap.questions.get(r["questionCode"])
+    if question is None:
+        raise BundleError(f"danger sign {code} uses unknown question")
+    if r["level"] not in DANGER_LEVELS:
+        raise BundleError(f"danger sign {code}: level {r['level']} must be EMERGENCY or URGENT")
+    if r["operator"] == "IN":
+        if question.answer_type == "YES_NO_UNSURE":
+            for value in r["value"].split("|"):
+                if value not in YES_NO_UNSURE:
+                    raise BundleError(f"danger sign {code}: answer value {value} is not one of YES, NO, UNSURE")
+    elif r["operator"] == "GT":
+        if question.answer_type != "NUMBER":
+            raise BundleError(f"danger sign {code}: GT needs a number question ({question.code} is {question.answer_type})")
+        try:
+            float(r["value"])
+        except ValueError:
+            raise BundleError(f"danger sign {code}: GT needs a number") from None
+    else:
+        raise BundleError(f"danger sign {code}: operator {r['operator']} is not supported (IN or GT)")
+    _need_source(r, "danger sign")
+
+
 def load_bundle(name: str = DEFAULT_BUNDLE) -> Snapshot:
     """Load and validate a bundle; raise BundleError on the first problem found."""
     folder = BUNDLE_DIR / name
@@ -206,8 +272,7 @@ def load_bundle(name: str = DEFAULT_BUNDLE) -> Snapshot:
             raise BundleError(f"screening question {r['questionCode']} unknown")
         snap.screening.setdefault(r["illnessCode"], []).append(r["questionCode"])
     for r in _read(folder, "danger_signs.csv"):
-        if r["questionCode"] not in snap.questions:
-            raise BundleError(f"danger sign {r['code']} uses unknown question")
+        _check_danger_sign(snap, r)
         snap.danger_signs.append(DangerSign(r["code"], r["level"], r["questionCode"], r["operator"],
                                             r["value"], _fr_ar(r, "message")))
     sign_codes = {d.code for d in snap.danger_signs}
@@ -242,19 +307,27 @@ def load_bundle(name: str = DEFAULT_BUNDLE) -> Snapshot:
         snap.dose_rules.append(rule)
     _check_no_overlap(snap.dose_rules)
     for r in _read(folder, "contraindication_rules.csv"):
+        _check_rule(snap, r, {"MEDICINE", "MEDICINE_CLASS"})
         snap.contraindications.append(Rule(r["code"], r["subjectType"], r["subjectCode"], r["targetType"],
                                            r["targetValue"], _fr_ar(r, "reason")))
     for r in _read(folder, "natural_remedies.csv"):
+        _need_source(r, "remedy")
         snap.remedies[r["code"]] = Remedy(r["code"], _fr_ar(r, "label"), _fr_ar(r, "instructions"))
     for r in _read(folder, "illness_remedies.csv"):
         if r["remedyCode"] not in snap.remedies:
             raise BundleError(f"unknown remedy {r['remedyCode']}")
         snap.illness_remedies.setdefault(r["illness"], []).append(r["remedyCode"])
     for r in _read(folder, "remedy_rules.csv"):
+        _check_rule(snap, r, {"REMEDY"})
         snap.remedy_rules.append(Rule(r["code"], r["subjectType"], r["subjectCode"], r["targetType"],
                                       r["targetValue"], _fr_ar(r, "reason")))
     for r in _read(folder, "prescription_patterns.csv"):
         conditions = dict(part.split("=") for part in r["conditions"].split("&"))
+        if r["illnessCode"] not in snap.illnesses:
+            raise BundleError(f"prescription pattern {r['code']}: unknown illness {r['illnessCode']}")
+        for q in conditions:
+            if q not in snap.questions:
+                raise BundleError(f"prescription pattern {r['code']}: unknown question {q}")
         snap.prescription_patterns.append((r["code"], r["illnessCode"], conditions))
 
     _check_screening(snap)

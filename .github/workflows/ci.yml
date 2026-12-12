@@ -47,12 +47,22 @@ jobs:
 
       - name: Install Python deps
         if: ${{ hashFiles('requirements.txt') != '' }}
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
-      - name: Run Python tests
-        # Won't fail the build if you have no tests yet.
+      # Safety suite first, as its own step, so a safety failure is visible at a glance (SRS §16.9).
+      # No "|| echo" fallback: a failing test must fail the build.
+      - name: Safety suite (TC-SAFE, bundle validation)
         if: ${{ hashFiles('requirements.txt') != '' }}
-        run: pip show pytest >/dev/null 2>&1 && pytest || echo "No pytest / no tests yet — skipping."
+        run: pytest backend/tests/test_safety_engine.py backend/tests/test_safety_per_item.py backend/tests/test_clinical_data.py
+
+      - name: All tests with branch coverage
+        if: ${{ hashFiles('requirements.txt') != '' }}
+        run: coverage run --branch -m pytest
+
+      # NFR-16a: rules engine and danger-sign checker keep >= 95 % branch coverage.
+      - name: Coverage gate on the safety modules
+        if: ${{ hashFiles('requirements.txt') != '' }}
+        run: coverage report -m --include='backend/app/engine/rules.py,backend/app/engine/danger.py' --fail-under=95
 
       # --- Docs reminder (always runs, never fails the build) -----------------
       - name: Docs reminder
