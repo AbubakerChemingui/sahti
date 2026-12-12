@@ -178,7 +178,7 @@ def test_expired_consultation_is_reported_once(client):
 
 def test_draft_data_is_refused_in_a_public_deployment(tmp_path):
     settings = Settings(database_url=f"sqlite:///{tmp_path}/p.db", public_deployment=True,
-                        encryption_secret="k", clinical_bundle="demo_v1")
+                        encryption_secret="test-only-key", clinical_bundle="demo_v1", jwt_secret="test-only-jwt-secret")
     client = TestClient(create_app(settings))
     assert client.get("/api/v1/health").json()["activeDataVersion"] is None
     headers, _ = register(client)
@@ -223,7 +223,7 @@ def test_api09_delete_me_erases_every_trace_of_the_user(client):
     gone = client.request("DELETE", "/api/v1/me", json={"password": body["password"]}, headers=headers)
     assert gone.status_code == 204
     db = client.app.state.api.db
-    for table in ("users", "profiles", "consultations", "sessions"):
+    for table in ("users", "profiles", "consultations", "refresh_tokens"):
         assert db.one(f"SELECT COUNT(*) AS n FROM {table}")["n"] == 0, table
     assert client.get("/api/v1/me", headers=headers).json()["error"]["code"] == "E-AUTH-001"
     login = client.post("/api/v1/auth/login", json={"email": body["email"], "password": body["password"]})

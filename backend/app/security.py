@@ -1,8 +1,10 @@
-"""Passwords, session tokens and field encryption (SRS SEC-01, SEC-06, NFR-07).
+"""Passwords, tokens and field encryption (SRS SEC-01, SEC-06, NFR-07).
 
-MVP choices (recorded in ADR 0004):
+Choices (ADR 0004, ADR 0006):
 * passwords: scrypt from the standard library, OWASP parameters (N=2^17, r=8, p=1);
-* sessions: random opaque tokens stored as SHA-256 hashes, 12 h lifetime (no refresh tokens yet);
+* access tokens: JWT signed with HS256, 15 minutes (SEC-01), written and checked here with the standard
+  library: only the one header this server writes is accepted, so "alg: none" and algorithm swaps fail;
+* refresh tokens: random opaque values stored as SHA-256 hashes, 30 days, rotated on use (SEC-01);
 * health data: AES-256-GCM per record with a random 96-bit nonce (`cryptography` package).
 """
 from __future__ import annotations
@@ -35,6 +37,48 @@ def verify_password(password: str, stored: str) -> bool:
         return hmac.compare_digest(check, base64.b64decode(digest))
     except (ValueError, TypeError):
         return False
+
+
+ACCESS_SECONDS = 15 * 60
+_JWT_HEADER = base64.urlsafe_b64encode(b'{"alg":"HS256","typ":"JWT"}').rstrip(b"=").decode()
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def sign_access_token(secret: str, claims: dict) -> str:
+    """A compact JWT (RFC 7519) with HS256. The claims carry ids only, never personal data."""
+    payload = _b64(json.dumps(claims, separators=(",", ":"), sort_keys=True).encode())
+    signing_input = f"{_JWT_HEADER}.{payload}"
+    signature = hmac.new(secret.encode(), signing_input.encode(), hashlib.sha256).digest()
+    return f"{signing_input}.{_b64(signature)}"
+
+
+def read_access_token(secret: str, token: str, now: int) -> dict | None:
+    """The claims of a token this server signed and that has not expired at `now` (epoch seconds), else None."""
+    try:
+        header, payload, signature = token.split(".")
+        if header != _JWT_HEADER:   # the exact header we write: no "none", no other algorithm
+            return None
+        expected = hmac.new(secret.encode(), f"{header}.{payload}".encode(), hashlib.sha256).digest()
+        if not hmac.compare_digest(expected, _unb64(signature)):
+            return None
+        claims = json.loads(_unb64(payload))
+        if not isinstance(claims, dict) or not isinstance(claims.get("exp"), int) or claims["exp"] <= now:
+            return None
+        return claims
+    except (ValueError, TypeError):   # wrong shape, bad base64 or JSON (json errors are ValueErrors)
+        return None
+
+
+def keyed_hash(secret: str, value: str) -> str:
+    """A salted hash for logs and lockout counters (NFR-09): the same value always gives the same hash."""
+    return hmac.new(secret.encode(), value.encode(), hashlib.sha256).hexdigest()[:16]
 
 
 def new_token() -> str:

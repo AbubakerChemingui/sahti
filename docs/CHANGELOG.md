@@ -7,6 +7,16 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Sign-in tokens with refresh** (SRS SEC-01, API-02, API-03): login and sign-up return a 15-minute access token (JWT, HS256, signed with `SAHTI_JWT_SECRET`) and a 30-day refresh token, stored only as a hash. `POST /api/v1/auth/refresh` returns a new pair and uses up the old refresh token. If a used refresh token comes back, the whole sign-in is revoked. Logout and account deletion end the sign-in at once; logout also accepts the refresh token alone. The web client refreshes on its own, and the admin tool's token now lasts 15 minutes.
+- **Brute-force lockout** (SEC-02, TC-SEC-07): after 5 failed logins for an email within 15 minutes, logins for that email wait 15 minutes (429 E-SYS-002 with `Retry-After`). Unknown emails are treated the same way, and a login takes as long whether the account exists or not.
+- **Rate limits** (§9.1 [Proposed], SEC-12): 60 requests per minute per user; 10 per minute per IP address on register, login and refresh; 10 consultation starts per hour per user. Over a limit → 429 E-SYS-002 with `Retry-After`. The counters live in the database, so every server process shares them. The limits can be changed with `SAHTI_USER_REQUESTS_PER_MINUTE`, `SAHTI_AUTH_REQUESTS_PER_MINUTE` and `SAHTI_CONSULTATIONS_PER_HOUR`.
+- **Request size limit** (SEC-09, TC-SEC-09): request bodies over 1 MB are refused with 400 E-VAL-001, and imports over 10 MB with E-DATA-001 (down from 16 MB). Chunked bodies are refused. No CORS header is sent (tested).
+- **Security log** (SEC-13): the `sahti.security` logger records register, login success, failure and lockout, token refresh and reuse, logout, consent, account deletion, clinical import and activation, and every 401/403/429. Each line carries hashed ids only.
+
+### Changed
+- A public deployment refuses to start with the demo or placeholder `SAHTI_JWT_SECRET` or `SAHTI_FIELD_ENCRYPTION_KEY` (SEC-07).
+- The old 12-hour session tokens (the `sessions` table) are removed, so everyone signs in again once.
+
 - **Clinical data import and activation for the administrator** (SRS API-22 – API-25, FR-39, FR-40, NFR-15, AC-18; [ADR 0005](decisions/0005-clinical-data-import-and-activation.md)):
   - `POST /api/v1/admin/clinical-data/imports` takes a bundle (one file per CSV plus the manifest) and stores it as a new version. The version is VALID, or INVALID with every error listed by file, row and column;
   - `GET …/imports/{importId}` gives that report and what changed per file compared with the active version;

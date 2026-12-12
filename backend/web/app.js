@@ -126,7 +126,7 @@ const store = {
   get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } },
 };
-const S = { token: store.get("sahti.token"), lang: store.get("sahti.lang") || "fr", me: null, dataStatus: null, seenDanger: [], route: "" };
+const S = { token: store.get("sahti.token"), refresh: store.get("sahti.refresh"), lang: store.get("sahti.lang") || "fr", me: null, dataStatus: null, seenDanger: [], route: "" };
 const $app = document.getElementById("app");
 const t = (k, vars) => {
   let s = (T[S.lang] && T[S.lang][k]) || T.fr[k] || k;
@@ -167,7 +167,25 @@ function setLang(lang) {
   document.getElementById("draft-banner").textContent = t("draft");
 }
 
-async function api(method, path, body) {
+/* Tokens (SRS SEC-01): the access token lasts 15 minutes; the refresh token gets a new pair and is then used up. */
+function keepTokens(out) {
+  S.token = out.accessToken; S.refresh = out.refreshToken;
+  store.set("sahti.token", S.token); store.set("sahti.refresh", S.refresh);
+}
+
+let refreshing = null;   // one refresh at a time: a second use of the same refresh token would end the sign-in
+function refreshTokens() {
+  if (!refreshing) {
+    const token = S.refresh;
+    refreshing = fetch("/api/v1/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
+      .then(async (res) => { if (!res.ok) return false; keepTokens(await res.json()); return true; })
+      .catch(() => false)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+async function api(method, path, body, retried) {
   const headers = { "Content-Type": "application/json" };
   if (S.token) headers.Authorization = "Bearer " + S.token;
   const res = await fetch("/api/v1" + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -178,7 +196,10 @@ async function api(method, path, body) {
     err.code = data.error && data.error.code;
     err.detail = data.error && data.error.detail;
     err.status = res.status;
-    if (err.code === "E-AUTH-001") { logout(); }
+    if (err.code === "E-AUTH-001" && !path.startsWith("/auth/")) {
+      if (!retried && S.refresh && await refreshTokens()) return api(method, path, body, true);
+      logout();
+    }
     throw err;
   }
   return data;
@@ -331,9 +352,13 @@ function nav(items) {
 }
 
 function logout() {
-  if (S.token) fetch("/api/v1/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + S.token } }).catch(() => {});
-  S.token = null; S.me = null;
-  store.set("sahti.token", null);
+  if (S.token || S.refresh) {   // the refresh token ends the sign-in even when the access token has expired
+    const headers = { "Content-Type": "application/json" };
+    if (S.token) headers.Authorization = "Bearer " + S.token;
+    fetch("/api/v1/auth/logout", { method: "POST", headers, body: JSON.stringify({ refreshToken: S.refresh }) }).catch(() => {});
+  }
+  S.token = null; S.refresh = null; S.me = null;
+  store.set("sahti.token", null); store.set("sahti.refresh", null);
   hideDanger();
   ROUTES.login();
 }
@@ -692,7 +717,7 @@ function signup() {
             isAdultConfirmed: document.getElementById("adult").checked,
             consent: { granted: document.getElementById("consent").checked, textVersion: "c-1" }, disclaimerVersion: "d-1",
           });
-          S.token = out.accessToken; store.set("sahti.token", S.token);
+          keepTokens(out);
           await loadMe();
           profileEditor(null, "SELF");
         } catch (ex) { showError(err, ex); }
@@ -717,7 +742,7 @@ function login() {
       busy(document.getElementById("submit"), async () => {
         try {
           const out = await api("POST", "/auth/login", { email: document.getElementById("email").value, password: document.getElementById("pw").value });
-          S.token = out.accessToken; store.set("sahti.token", S.token);
+          keepTokens(out);
           await loadMe();
           home();
         } catch (ex) { showError("#err", ex); }

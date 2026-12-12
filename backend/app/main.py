@@ -22,19 +22,23 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import UploadFile
 
-from app import __version__, profiles
+from app import __version__, limits, profiles
 from app.clinical import BundleError, Snapshot
 from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport
 from app.config import Settings
 from app.db import Database
 from app.engine import consultation as cons
 from app.engine.consultation import ConsultationError
-from app.security import FieldCipher, hash_password, new_token, token_hash, verify_password
+from app.security import (ACCESS_SECONDS, FieldCipher, hash_password, keyed_hash, new_token, read_access_token,
+                          sign_access_token, token_hash, verify_password)
 
 CONSENT_VERSION, DISCLAIMER_VERSION = "c-1", "d-1"
-SESSION_HOURS, EXPIRY_HOURS = 12, 24
+EXPIRY_HOURS, REFRESH_DAYS = 24, 30   # SEC-01: refresh tokens last 30 days, rotated on every use
+MB = 1024 * 1024
+MAX_BODY_BYTES = 1 * MB               # SEC-09 [Proposed]: every request body; imports up to MAX_UPLOAD_BYTES
 # Clinical data upload (API-22): a bundle is ~20 small CSV files. Larger bodies are refused (TC-SEC-09).
-MAX_IMPORT_FILES, MAX_FILE_BYTES, MAX_UPLOAD_BYTES = 40, 2 * 1024 * 1024, 16 * 1024 * 1024
+MAX_IMPORT_FILES, MAX_FILE_BYTES, MAX_UPLOAD_BYTES = 40, 2 * MB, 10 * MB
+IMPORTS_PATH = "/api/v1/admin/clinical-data/imports"
 IMPORTS_PER_HOUR = 5  # API-22 rate limit
 AUDIT_PAGE_SIZE = 50
 WEB_SRC = Path(__file__).resolve().parent.parent / "web"
@@ -76,6 +80,7 @@ MESSAGES = {  # SRS §14.2 (drafts; Arabic needs native review, DQ-03)
     "E-SYS-001": ("Erreur technique. Réessayez.", "خطأ تقني. حاول مرة أخرى."),
 }
 log = logging.getLogger("sahti")
+security_log = logging.getLogger("sahti.security")   # SEC-13: hashed ids only, never an email or a user id
 _HASHED = re.compile(r"\.[0-9a-f]{8}\.(?:js|css)$")
 
 
@@ -101,11 +106,13 @@ class Api:
     """
 
     def __init__(self, settings: Settings):
-        self.settings = settings
+        self.settings = settings.check()
         self.db = Database(settings.database_url)
         self.cipher = FieldCipher(settings.encryption_secret)
         self.clinical = ClinicalDataService(self.db, settings.public_deployment, settings.clinical_bundle)
         self.data_error = None
+        # Unknown emails are checked against this hash, so a login takes as long whether the account exists or not.
+        self.dummy_hash = hash_password(new_token())
         _ = self.snap  # load and validate now, so a problem is logged at start-up
 
     @property
@@ -161,11 +168,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log.exception("unexpected error on %s trace=%s", request.url.path, trace_id(request))
         return error(request, "E-SYS-001", 500)
 
+    def body_too_large(request: Request) -> JSONResponse | None:
+        """SEC-09 / TC-SEC-09: bodies over 1 MB (imports: 10 MB) are refused before they are read. The size must be
+        declared: the server stops reading at Content-Length, so a declared size bounds the body. Chunked bodies
+        have no declared size and are refused (the app, the web client and the admin tool never send them)."""
+        if not request.url.path.startswith("/api/"):
+            return None
+        upload = request.url.path == IMPORTS_PATH
+        limit, code = (MAX_UPLOAD_BYTES, "E-DATA-001") if upload else (MAX_BODY_BYTES, "E-VAL-001")
+        if "transfer-encoding" in request.headers:
+            return error(request, code, 400, "send the body with a Content-Length header (chunked bodies are refused)")
+        declared = request.headers.get("content-length")
+        if declared is not None and (not declared.isdigit() or int(declared) > limit):
+            return error(request, code, 400, f"the request body is larger than {limit // MB} MB")
+        return None
+
     @app.middleware("http")
     async def _log_requests(request: Request, call_next):
         start = time.perf_counter()
         tid = trace_id(request)
-        response = await call_next(request)
+        response = body_too_large(request) or await call_next(request)
         response.headers["X-Trace-Id"] = tid
         path = request.url.path
         if path.startswith(("/static/vendor/", "/static/fonts/")) or _HASHED.search(path):   # names carry the version
@@ -177,6 +199,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             path = re.sub(r"[0-9a-f]{32}", lambda m: "#" + _short_hash(m.group(0)), request.url.path)
             log.info("%s %s %s %.0fms trace=%s", request.method, path, response.status_code,
                      (time.perf_counter() - start) * 1000, tid)
+            if response.status_code in (401, 403, 429):   # SEC-13: refused requests are counted from these lines
+                security_log.warning("denied %s %s %s trace=%s", response.status_code, request.method, path, tid)
         return response
 
     # ------------------------------------------------------------------ helpers
@@ -192,13 +216,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def current_user(request: Request, need_disclaimer: bool = True, role: str | None = "USER"):
         """The caller's account. `role` (SEC-03): patient endpoints need USER, so an ADMIN account cannot read
         patient data; admin endpoints need ADMIN; None = any role (own account, logout, reference lists)."""
-        header = request.headers.get("authorization", "")
-        token = header[7:] if header.lower().startswith("bearer ") else ""
-        row = api.db.one("SELECT u.* , s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id "
-                         "WHERE s.token_hash = ?", (token_hash(token),)) if token else None
-        if row is None or row["expires_at"] < _iso(_now()):
+        claims = access_claims(request)
+        # The sign-in must still be open (not logged out, not revoked after a replayed refresh token, account
+        # not deleted), so a revoked access token stops at once instead of after its 15 minutes.
+        row = api.db.one("SELECT u.* FROM users u WHERE u.id = ? AND EXISTS (SELECT 1 FROM refresh_tokens r "
+                         "WHERE r.session_id = ? AND r.user_id = u.id AND r.used_at IS NULL AND r.expires_at > ?)",
+                         (str(claims.get("sub")), str(claims.get("sid")), _iso(_now()))) if claims else None
+        if row is None:
             fail("E-AUTH-001", 401)
         request.state.lang = row["language"]
+        throttle("user:" + _short_hash(row["id"]), api.settings.user_requests_per_minute, 60)
         if role is not None and row["role"] != role:
             fail("E-AUTH-002", 403)
         if need_disclaimer and not row["disclaimer_at"]:
@@ -209,11 +236,44 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """AuditEvent.actorHash (§8.1): HMAC of the account id with the account's own audit key."""
         return hmac.new(user["audit_key"].encode(), user["id"].encode(), hashlib.sha256).hexdigest()
 
-    def issue_token(user_id: str) -> dict:
-        token = new_token()
-        api.db.execute("INSERT INTO sessions VALUES (?, ?, ?)",
-                       (token_hash(token), user_id, _iso(_now() + timedelta(hours=SESSION_HOURS))))
-        return {"accessToken": token, "expiresIn": SESSION_HOURS * 3600}
+    def access_claims(request: Request) -> dict | None:
+        header = request.headers.get("authorization", "")
+        token = header[7:] if header.lower().startswith("bearer ") else ""
+        return read_access_token(api.settings.jwt_secret, token, int(_now().timestamp())) if token else None
+
+    def issue_tokens(user_id: str, session_id: str | None = None, db=None) -> dict:
+        """API-02 / API-03: a 15-minute access token and a 30-day refresh token for one sign-in (`sid`).
+        Only the refresh token's hash is stored; the access token is checked by its signature."""
+        now, refresh = _now(), new_token()
+        session_id = session_id or uuid.uuid4().hex
+        (db or api.db).execute("INSERT INTO refresh_tokens (token_hash, session_id, user_id, expires_at, used_at) "
+                               "VALUES (?, ?, ?, ?, NULL)",
+                               (token_hash(refresh), session_id, user_id, _iso(now + timedelta(days=REFRESH_DAYS))))
+        epoch = int(now.timestamp())
+        access = sign_access_token(api.settings.jwt_secret,
+                                   {"sub": user_id, "sid": session_id, "iat": epoch, "exp": epoch + ACCESS_SECONDS})
+        return {"accessToken": access, "refreshToken": refresh, "expiresIn": ACCESS_SECONDS}
+
+    def too_many(wait: int, detail: str):
+        """§9.1: 429 E-SYS-002 with Retry-After (seconds)."""
+        exc = ConsultationError("E-SYS-002", 429, detail)
+        exc.headers = {"Retry-After": str(wait)}
+        raise exc
+
+    def throttle(bucket: str, limit: int, window_seconds: int) -> None:
+        wait = limits.hit(api.db, bucket, limit, window_seconds, _now())
+        if wait:
+            too_many(wait, f"at most {limit} requests per {window_seconds} seconds")
+
+    def throttle_ip(request: Request) -> None:
+        """§9.1: auth endpoints, 10 requests per minute per IP address. Behind a reverse proxy, run uvicorn with
+        --proxy-headers so that this is the caller's address, not the proxy's."""
+        ip = request.client.host if request.client else "unknown"
+        throttle("ip:" + keyed_hash(api.settings.jwt_secret, ip), api.settings.auth_requests_per_minute, 60)
+
+    def account_hash(email: str) -> str:
+        """The email's hash for the lockout counters and the security log (SEC-02, SEC-13)."""
+        return keyed_hash(api.settings.jwt_secret, "account:" + email)
 
     def audit(action: str, summary: str = "") -> None:
         """Account events: no actor hash, so they cannot be linked to a person once the account is erased."""
@@ -270,6 +330,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/v1/auth/register", status_code=201)
     def register(body: dict, request: Request):
+        throttle_ip(request)
         lang = body.get("language")
         request.state.lang = lang if lang in ("fr", "ar") else "fr"
         if lang not in ("fr", "ar"):
@@ -293,19 +354,69 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                        (user_id, email, hash_password(password), lang,
                         now if consent.get("granted") is True else None, now, uuid.uuid4().hex, now))
         audit("REGISTER")
-        return {"userId": user_id, **issue_token(user_id), "consentActive": consent.get("granted") is True}
+        security_log.info("register account=%s", account_hash(email))
+        return {"userId": user_id, **issue_tokens(user_id), "consentActive": consent.get("granted") is True}
 
     @app.post("/api/v1/auth/login")
-    def login(body: dict):
-        row = api.db.one("SELECT * FROM users WHERE email = ?", (str(body.get("email", "")).strip().lower(),))
-        if row is None or not verify_password(str(body.get("password", "")), row["password_hash"]):
+    def login(body: dict, request: Request):
+        """API-02. SEC-02: 5 failed logins for an email within 15 min lock it for 15 min (429 E-SYS-002)."""
+        throttle_ip(request)
+        email = str(body.get("email", "")).strip().lower()
+        account, now = account_hash(email), _now()
+        wait = limits.locked_for(api.db, account, now)
+        if wait:   # even the right password waits, so the lockout cannot be used to test passwords
+            security_log.warning("login.blocked account=%s", account)
+            too_many(wait, "too many failed logins: try again later")
+        row = api.db.one("SELECT * FROM users WHERE email = ?", (email,))
+        password_ok = verify_password(str(body.get("password", "")), row["password_hash"] if row else api.dummy_hash)
+        if row is None or not password_ok:
+            security_log.info("login.failure account=%s", account)
+            if limits.record_failure(api.db, account, now):
+                security_log.warning("login.locked account=%s", account)
             fail("E-AUTH-003", 401)  # same answer for unknown email and wrong password
-        return issue_token(row["id"])
+        limits.forget(api.db, account)
+        api.db.execute("DELETE FROM refresh_tokens WHERE expires_at <= ?", (_iso(now),))   # housekeeping
+        security_log.info("login.success account=%s", account)
+        return issue_tokens(row["id"])
+
+    @app.post("/api/v1/auth/refresh")
+    def refresh(body: dict, request: Request):
+        """API-03: a new pair for a valid refresh token, which is used up (rotation). A used token that comes back
+        was copied, so the whole sign-in is revoked (OWASP refresh-token reuse detection)."""
+        throttle_ip(request)
+        token = body.get("refreshToken")
+        if not isinstance(token, str) or not token:
+            fail("E-AUTH-001", 401)
+        now, pair, row = _iso(_now()), None, None
+        with api.db.transaction() as tx:
+            row = tx.one("SELECT * FROM refresh_tokens WHERE token_hash = ?", (token_hash(token),))
+            if row is not None and row["expires_at"] > now:
+                used = tx.execute("UPDATE refresh_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL",
+                                  (now, row["token_hash"]))
+                if used.rowcount == 1:
+                    pair = issue_tokens(row["user_id"], row["session_id"], tx)
+                else:   # replayed: revoke every token of this sign-in
+                    tx.execute("DELETE FROM refresh_tokens WHERE session_id = ?", (row["session_id"],))
+        if pair is None:
+            if row is not None and row["expires_at"] > now:
+                security_log.warning("token.reuse session=%s", _short_hash(row["session_id"]))
+            fail("E-AUTH-001", 401)
+        security_log.info("token.refresh session=%s", _short_hash(row["session_id"]))
+        return pair
 
     @app.post("/api/v1/auth/logout", status_code=204)
-    def logout(request: Request):
-        header = request.headers.get("authorization", "")
-        api.db.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash(header[7:]),))
+    def logout(request: Request, body: dict | None = None):
+        """Ends the sign-in: its access token stops at once and its refresh token is revoked. The refresh token
+        alone is enough, for when the access token has already expired."""
+        claims = access_claims(request)
+        session_id = str(claims["sid"]) if claims else None
+        token = (body or {}).get("refreshToken")
+        if session_id is None and isinstance(token, str) and token:
+            row = api.db.one("SELECT session_id FROM refresh_tokens WHERE token_hash = ?", (token_hash(token),))
+            session_id = row["session_id"] if row else None
+        if session_id:
+            api.db.execute("DELETE FROM refresh_tokens WHERE session_id = ?", (session_id,))
+            security_log.info("logout session=%s", _short_hash(session_id))
         return Response(status_code=204)
 
     @app.get("/api/v1/me")
@@ -331,6 +442,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fail("E-VAL-001", 400)
         now = _iso(_now())
         api.db.execute("UPDATE users SET consent_at = ? WHERE id = ?", (now, user["id"]))
+        security_log.info("consent.granted")
         return {"consentId": uuid.uuid4().hex, "grantedAt": now}
 
     @app.delete("/api/v1/me")
@@ -339,10 +451,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user = current_user(request, need_disclaimer=False, role=None)
         if not verify_password(str(body.get("password", "")), user["password_hash"]):
             fail("E-AUTH-003", 401)
-        for table, column in (("consultations", "user_id"), ("profiles", "user_id"), ("sessions", "user_id"),
+        for table, column in (("consultations", "user_id"), ("profiles", "user_id"), ("refresh_tokens", "user_id"),
                               ("users", "id")):
             api.db.execute(f"DELETE FROM {table} WHERE {column} = ?", (user["id"],))
+        limits.forget(api.db, account_hash(user["email"]))
         audit("DELETE_ACCOUNT")
+        security_log.info("account.deleted")
         return Response(status_code=204)
 
     # ------------------------------------------------------------------ reference data and profiles
@@ -418,6 +532,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"consultationId": consultation_id, "status": state["status"], "pendingStep": state["pendingStep"],
                 "dataStatus": state["dataStatus"], "step": cons.step_view(snap, state), **(extra or {})}
 
+    def starts_limit(user) -> None:
+        """SEC-12 / §9.1: 10 consultations per hour per user, counted from the stored consultations so every server
+        process agrees."""
+        limit, now = api.settings.consultations_per_hour, _now()
+        recent = api.db.all("SELECT started_at FROM consultations WHERE user_id = ? AND started_at > ? "
+                            "ORDER BY started_at", (user["id"], _iso(now - timedelta(hours=1))))
+        if len(recent) >= limit:
+            oldest = datetime.fromisoformat(recent[-limit]["started_at"])
+            too_many(int((oldest + timedelta(hours=1) - now).total_seconds()) + 1,
+                     f"at most {limit} consultations per hour")
+
     @app.post("/api/v1/consultations", status_code=201)
     def start_consultation(body: dict, request: Request):
         user = current_user(request)
@@ -425,6 +550,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fail("E-CONS-001", 403)
         snap = need_data()
         profile = load_profile(user, str(body.get("profileId")))
+        starts_limit(user)
         if body.get("weightKg") is not None:  # SCR-15: weight re-confirmed before this consultation
             try:
                 profile["weightKg"] = float(body["weightKg"])
@@ -554,7 +680,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             exc.headers = {"Retry-After": str(min(max(wait, 1), 3600))}
             raise exc
 
-    @app.post("/api/v1/admin/clinical-data/imports", status_code=202)
+    @app.post(IMPORTS_PATH, status_code=202)
     async def import_clinical_data(request: Request):
         """API-22: one file per CSV plus manifest.csv. The bundle is checked at once; its report is API-23."""
         admin = admin_user(request)
@@ -593,7 +719,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not files:
             fail("E-DATA-001", 400, "no file was sent")
         import_id = api.clinical.import_bundle(files, actor_hash(admin))
-        log.info("clinical data import #%s stored", _short_hash(import_id))
+        security_log.info("clinical.import #%s stored", _short_hash(import_id))
         return JSONResponse({"importId": import_id}, status_code=202)
 
     @app.get("/api/v1/admin/clinical-data/imports/{import_id}")
@@ -619,7 +745,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             exc = ConsultationError("E-DATA-003", 409, f"{refused.check}: {refused.detail}")
             exc.details = {"failedCheck": refused.check, "problems": refused.details}
             raise exc from None
-        log.info("clinical data %s activated (%s)", snap.version, snap.review_status)
+        security_log.info("clinical.activate version=%s (%s)", snap.version, snap.review_status)
         return {"dataVersion": snap.version, "activatedAt": activated_at}
 
     def _bound(value: str | None, name: str, end_of_day: bool) -> str | None:

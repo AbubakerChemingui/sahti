@@ -45,7 +45,7 @@ def test_promote_gives_the_admin_role_only_to_an_account_without_health_data(cli
 def test_login_prints_a_token_to_export(client):
     _, body = register(client)
     code, text = run(admin_cli.login, TestRemote(client, None), body["email"], body["password"])
-    assert code == 0 and text.startswith("export SAHTI_ADMIN_TOKEN=")
+    assert code == 0 and text.startswith("export SAHTI_ADMIN_TOKEN=") and "valid for 15 minutes" in text
     assert run(admin_cli.login, TestRemote(client, None), body["email"], "wrong-password")[0] == 1
 
 

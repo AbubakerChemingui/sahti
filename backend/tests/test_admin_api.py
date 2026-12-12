@@ -22,7 +22,7 @@ IMPORTS = "/api/v1/admin/clinical-data/imports"
 
 def make_client(tmp_path, public=False, **kwargs):
     settings = Settings(database_url=f"sqlite:///{tmp_path}/test.db", public_deployment=public,
-                        encryption_secret="test-only-key", clinical_bundle="demo_v1")
+                        encryption_secret="test-only-key", clinical_bundle="demo_v1", jwt_secret="test-only-jwt-secret")
     return TestClient(create_app(settings), **kwargs)
 
 
