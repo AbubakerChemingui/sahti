@@ -8,10 +8,9 @@ active question bank; it never names a medicine, dose or remedy.
 """
 from __future__ import annotations
 
-import csv
 import re
 
-from app.clinical import BUNDLE_DIR, NO, YES, Snapshot
+from app.clinical import NO, YES, Snapshot
 from app.engine.danger import normalise
 
 _NEGATIONS = ("pas de ", "pas d'", "sans ", "aucun", "aucune", "ni ", "لا ", "ليس ", "بدون ", "ما عنديش", "ماعنديش", "مافماش")
@@ -21,10 +20,8 @@ _PHONE = re.compile(r"(?:\+?216[\s.-]?)?\b\d{2}[\s.-]?\d{3}[\s.-]?\d{3}\b")
 
 
 def _keywords(snap: Snapshot) -> list:
-    path = BUNDLE_DIR / snap.version / "reader_keywords.csv"
-    with path.open(encoding="utf-8", newline="") as handle:
-        return [(r["questionCode"], normalise(r["keyword"])) for r in csv.DictReader(handle)
-                if r["questionCode"] in snap.questions]
+    """Keywords come from the snapshot, so an imported version (stored in the database) works too."""
+    return [(code, normalise(keyword)) for code, _language, keyword in snap.keywords]
 
 
 def redact(text: str, known_names: list) -> str:

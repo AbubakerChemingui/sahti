@@ -43,3 +43,10 @@ def test_a_band_covered_by_another_form_is_not_reported_as_a_hole():
     other = [("autre forme", [child_band])]
     text, covered = pack.gap_covered_by((24, 143, 10.0, 39.9), other)
     assert covered and text.startswith("Oui")
+
+
+def test_the_workbook_fingerprint_is_the_version_hash_the_server_stores():
+    """The reviewer signs the hash printed in the workbook; activation records the same hash."""
+    from app import clinical
+    folder = clinical.BUNDLE_DIR / "demo_v1"
+    assert pack.bundle_hash(folder) == clinical.load_bundle("demo_v1").content_hash
