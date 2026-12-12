@@ -147,10 +147,18 @@ def test_refresh_token_expires_after_30_days(client, clock):
     assert expired.status_code == 401 and expired.json()["error"]["code"] == "E-AUTH-001"
 
 
-@pytest.mark.parametrize("body", [{"refreshToken": "made-up"}, {"refreshToken": ""}, {}, {"refreshToken": 7}])
-def test_bad_refresh_requests_are_refused(client, body):
+@pytest.mark.parametrize("body", [{"refreshToken": "made-up"}, {"refreshToken": ""}])
+def test_bad_refresh_tokens_are_refused(client, body):
     response = client.post("/api/v1/auth/refresh", json=body)
     assert response.status_code == 401 and response.json()["error"]["code"] == "E-AUTH-001"
+
+
+@pytest.mark.parametrize("body", [{}, {"refreshToken": 7}, {"refreshToken": None}])
+def test_refresh_bodies_without_a_token_string_are_refused_by_the_schema(client, body):
+    """SEC-08: a missing field or a wrong JSON type is a validation error, before any token is looked up."""
+    response = client.post("/api/v1/auth/refresh", json=body)
+    assert response.status_code == 400 and response.json()["error"]["code"] == "E-VAL-001"
+    assert [d["field"] for d in response.json()["error"]["details"]] == ["refreshToken"]
 
 
 def test_refresh_tokens_are_stored_hashed(client):

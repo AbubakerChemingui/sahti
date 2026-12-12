@@ -7,6 +7,20 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Request contract** (SRS SEC-08, §9.1, §9.3, TC-SEC-09; [ADR 0006](decisions/0006-api-hardening.md) §9): every JSON body is checked against its schema (`app/schemas.py`) before the endpoint runs. These are refused with 400 E-VAL-001 and a `details` list `[{"field", "issue"}]` that names each field without echoing its value:
+  - unknown fields, including inside lists;
+  - wrong JSON types: `"62"` is not a number and `"true"` is not a boolean;
+  - NaN and Infinity;
+  - text that is not valid Unicode;
+  - a body that is not a JSON object.
+
+  These keep their own codes: a missing or unsupported `language` (E-VAL-003), the adult box (E-AUTH-005), the disclaimer version (E-CONS-002) and ranges (E-VAL-002). The body is checked after the §9.1 gates (signed in, role, disclaimer, consent), so a refused request reveals nothing.
+- **Idempotency-Key** (API-18 required; API-28 and API-29 accepted; FR-23, §14.3): a request sent again with the same key gets the reply stored the first time instead of being applied twice, even if the consultation has finished in between. Two copies in flight at once are applied once. A key reused for a different request → 400 E-VAL-001. Keys are UUIDs, unique per consultation. A key is kept 24 hours; older keys are deleted at the next keyed write. The stored reply is encrypted like the consultation and is deleted with its profile or the account.
+- **Web client retries** (§14.3):
+  - every answer, undo and confirmation carries a key, and the same request sent again carries the same key;
+  - GET requests and keyed requests are retried up to 3 times, after 1, 2 and 4 seconds, when the network fails or the server answers with a 5xx; other requests are never repeated;
+  - when the connection is lost, the E-NET-001 message is shown instead of the browser's error.
+- **Substance use** (FR-44): `["NONE"]` or `["PREFER_NOT_TO_SAY"]` is stored encrypted with the profile and returned by API-13; `null` when not answered. Substance codes wait for the list (OQ-17), and the rules engine does not use the answer yet.
 - **Sign-in tokens with refresh** (SRS SEC-01, API-02, API-03): login and sign-up return a 15-minute access token (JWT, HS256, signed with `SAHTI_JWT_SECRET`) and a 30-day refresh token, stored only as a hash. `POST /api/v1/auth/refresh` returns a new pair and uses up the old refresh token. If a used refresh token comes back, the whole sign-in is revoked. Logout and account deletion end the sign-in at once; logout also accepts the refresh token alone. The web client refreshes on its own, and the admin tool's token now lasts 15 minutes.
 - **Brute-force lockout** (SEC-02, TC-SEC-07): after 5 failed logins for an email within 15 minutes, logins for that email wait 15 minutes (429 E-SYS-002 with `Retry-After`). Unknown emails are treated the same way, and a login takes as long whether the account exists or not.
 - **Rate limits** (§9.1 [Proposed], SEC-12): 60 requests per minute per user; 10 per minute per IP address on register, login and refresh; 10 consultation starts per hour per user. Over a limit → 429 E-SYS-002 with `Retry-After`. The counters live in the database, so every server process shares them. The limits can be changed with `SAHTI_USER_REQUESTS_PER_MINUTE`, `SAHTI_AUTH_REQUESTS_PER_MINUTE` and `SAHTI_CONSULTATIONS_PER_HOUR`.
@@ -36,6 +50,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- A lone surrogate (`\ud800`) in a profile's free text crashed the save with 500, because it cannot be encrypted. It is now refused by the schema.
+- NaN, Infinity or an integer too large for a float passed the answer type check; they are now refused (400 E-VAL-001).
+- A body the JSON reader gives up on (an integer of more than 4,300 digits) got FastAPI's own `{"detail"}` reply; it now gets the §9.1 error body.
 - **CI could never fail on a failing test.** The step was `pytest || echo …`, so a red test still gave a green build. CI now runs:
   - the safety suite as its own step;
   - all tests with branch coverage;
@@ -49,6 +66,13 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - 5 of the 9 demo contraindication rules (the chronic-condition rules CR3, CR4, CR6, CR7 and CR9) had no test. They are now covered by the generated cases.
 
 ### Changed
+- `POST /consultations/{id}/answers` needs an `Idempotency-Key` header (API-18); without one → 400 E-VAL-001.
+- `POST /auth/register` needs every field of API-01, `consent` included. A missing field → 400 E-VAL-001, or E-VAL-003 for `language`.
+- `POST /auth/refresh` with no token, or a token that is not a string → 400 E-VAL-001 (was 401). An unknown token is still 401 E-AUTH-001.
+- The weight re-confirmed before a consultation (SCR-15) gets the profile's range check (E-VAL-002), because it chooses the dose band.
+- API-28: every item sent, confirmed or rejected, must come from the conversion result, and only once (E-VAL-001). Before, only confirmed items were checked.
+- API-14: the relation cannot be changed (400 E-VAL-001 on `relation`) and may be left out.
+- API-10 `kind` must be ALLERGY, CONDITION or MEDICATION, and `q` has at most 100 characters. Pages of API-21 and API-25 start at 1. API-25 `action` has at most 40 characters.
 - A public deployment refuses to start with the demo or placeholder `SAHTI_JWT_SECRET` or `SAHTI_FIELD_ENCRYPTION_KEY` (SEC-07).
 - The old 12-hour session tokens (the `sessions` table) are removed, so everyone signs in again once.
 - **The clinical data loader reports every problem**, each with its file, row and column, instead of stopping at the first one. It now also refuses spreadsheet-formula cells (TC-ADV-04), files that are not UTF-8, missing or unexpected files or columns, rows with the wrong number of values, duplicate codes, and missing or out-of-range settings. Bundles load from file contents, so a version stored in the database works like the shipped folder. The text reader takes its keywords from the loaded version instead of reading the folder.

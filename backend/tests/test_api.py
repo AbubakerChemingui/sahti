@@ -37,7 +37,8 @@ def new_profile(client, headers, **changes):
 
 def test_register_validation_and_login(client):
     bad = client.post("/api/v1/auth/register", json={"email": "x@y.tn", "password": "short-but-ok", "language": "fr",
-                                                     "isAdultConfirmed": False, "disclaimerVersion": "d-1"})
+                                                     "isAdultConfirmed": False, "disclaimerVersion": "d-1",
+                                                     "consent": {"granted": True, "textVersion": "c-1"}})
     assert bad.status_code == 403 and bad.json()["error"]["code"] == "E-AUTH-005"
     assert set(bad.json()["error"]) >= {"code", "message", "traceId"}
     _, body = register(client)
@@ -92,12 +93,17 @@ def test_health_data_is_encrypted_at_rest(client):
     assert "Amel" not in row["data_enc"]
 
 
+def keyed(headers):
+    """API-18 needs an Idempotency-Key: a new UUID for each answer."""
+    return {**headers, "Idempotency-Key": str(uuid.uuid4())}
+
+
 def answer_all(client, headers, cid, step, yes, duration=2):
     while step["type"] == "QUESTION":
         q = step["question"]["code"]
         value = duration if q == "Q_DURATION_DAYS" else ("YES" if q in yes else "NO")
         response = client.post(f"/api/v1/consultations/{cid}/answers", json={"questionCode": q, "value": value},
-                               headers=headers)
+                               headers=keyed(headers))
         assert response.status_code == 200, response.text
         step = response.json()["step"]
     return step
@@ -116,7 +122,7 @@ def test_full_consultation_with_own_words_and_history(client):
                             json={"text": "J'ai le nez qui coule, j'éternue et je tousse depuis 2 jours"}, headers=headers)
     assert described.json()["pendingStep"] == "CONVERTED_CONFIRMATION"
     blocked = client.post(f"/api/v1/consultations/{cid}/answers",
-                          json={"questionCode": "Q_BREATHING_DIFFICULTY", "value": "NO"}, headers=headers)
+                          json={"questionCode": "Q_BREATHING_DIFFICULTY", "value": "NO"}, headers=keyed(headers))
     assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "E-CONS-006"
     items = [{"questionCode": i["questionCode"], "confirmed": True} for i in described.json()["converted"]]
     step = client.post(f"/api/v1/consultations/{cid}/description/confirmations", json={"items": items},
@@ -132,7 +138,7 @@ def test_full_consultation_with_own_words_and_history(client):
     history = client.get(f"/api/v1/profiles/{profile_id}/consultations", headers=headers).json()
     assert history["total"] == 1 and history["items"][0]["resultType"] == "ILLNESS"
     finished = client.post(f"/api/v1/consultations/{cid}/answers",
-                           json={"questionCode": "Q_FEVER", "value": "NO"}, headers=headers)
+                           json={"questionCode": "Q_FEVER", "value": "NO"}, headers=keyed(headers))
     assert finished.json()["error"]["code"] == "E-CONS-005"
 
 
@@ -141,7 +147,8 @@ def test_emergency_notice_is_carried_by_every_step_and_the_result(client):
     profile_id = new_profile(client, headers)
     cid = client.post("/api/v1/consultations", json={"profileId": profile_id}, headers=headers).json()["consultationId"]
     step = client.post(f"/api/v1/consultations/{cid}/answers",
-                       json={"questionCode": "Q_BREATHING_DIFFICULTY", "value": "YES"}, headers=headers).json()["step"]
+                       json={"questionCode": "Q_BREATHING_DIFFICULTY", "value": "YES"},
+                       headers=keyed(headers)).json()["step"]
     assert step["type"] == "QUESTION" and step["dangerNotice"]["emergencyNumbers"] == [190, 198]
     step = client.post(f"/api/v1/consultations/{cid}/answers/undo", headers=headers).json()["step"]
     assert step["dangerNotice"]["level"] == "EMERGENCY"

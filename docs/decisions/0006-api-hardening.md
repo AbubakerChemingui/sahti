@@ -1,4 +1,4 @@
-# 6. API hardening: sign-in tokens, lockout, rate limits, body size and the security log
+# 6. API hardening: sign-in tokens, lockout, rate limits, body size, the security log, request validation and idempotency
 
 - **Status:** Accepted
 - **Date:** 2026-12-12
@@ -12,7 +12,9 @@ ADR 0004 left out several v1 requirements to ship the MVP:
 - §9.1 and SEC-12: 60 requests a minute per user, 10 a minute per IP address on the auth endpoints, 10 consultation starts an hour per user. All [Proposed], answered with 429 E-SYS-002 and `Retry-After`;
 - SEC-09, TC-SEC-09: CORS disabled; bodies at most 1 MB, imports at most 10 MB [Proposed];
 - SEC-13: security events logged with hashed ids only;
-- SEC-07: secrets come only from the environment.
+- SEC-07: secrets come only from the environment;
+- SEC-08, TC-SEC-09: every request validated against a JSON schema (types, ranges, lengths, enums), unknown fields refused;
+- API-18, API-28, API-29, FR-23, §14.3: an `Idempotency-Key` (required on API-18), so a resent request is not applied twice, and client retries after 1, 2 and 4 seconds.
 
 The server can run as several processes (ADR 0005 made the active clinical data work that way), and the project has no budget for extra services.
 
@@ -55,10 +57,31 @@ The server can run as several processes (ADR 0005 made the active clinical data 
    - It records register, login success, failure, lock and blocked attempt, token refresh and reuse, logout, consent, account deletion, clinical import and activation, and every 401, 403 and 429 as `denied <status>`. The 401/403/429 counts come from these lines.
    - An account appears as an HMAC of its email, and a sign-in as a short hash of its id. Never an email, an account id or a token.
 8. **A public deployment refuses the demo secrets.** With `SAHTI_PUBLIC_DEPLOYMENT=true`, the server does not start if `SAHTI_JWT_SECRET` or `SAHTI_FIELD_ENCRYPTION_KEY` is shorter than 12 characters or contains `change-me` (the demo defaults and the `.env.example` placeholders).
+9. **Every JSON body is a Pydantic model** (`app/schemas.py`).
+   - Each model forbids unknown fields and is strict: `"62"` is not a number, `"true"` is not a boolean. Numbers must be finite: Python's JSON reader accepts `NaN` and `Infinity`, but JSON has neither. Text must be valid Unicode: a lone surrogate can be read but cannot be encrypted or sent back.
+   - The models check shape only: types, enums, lengths and required fields (every field of API-01, and `weightKg` for FR-09). Rules with their own error code stay in the code that owns them:
+     - the ranges (E-VAL-002), because they depend on the relation and the age;
+     - the language (E-VAL-003, mapped from the schema error when `language` is the only problem);
+     - the adult box (E-AUTH-005) and the disclaimer version (E-CONS-002);
+     - the clinical codes, which depend on the active data version.
+   - A refused body gets 400 E-VAL-001 with `details: [{"field", "issue"}]`. The field is a dotted path such as `allergies.0.freeText`. The issue never contains the value, so nothing a user typed reaches the reply or the logs.
+   - The §9.1 gates (signed in, role, disclaimer, consent) are FastAPI dependencies, so they run before the body is checked: a refused request tells a caller without the right access nothing about the body. A body that is not readable JSON is refused before the gates, because it cannot be read at all; that reply reveals nothing either.
+   - The weight re-confirmed before a consultation (SCR-15) gets the profile's range, because it chooses the dose band. API-28 accepts only items of the conversion result, each once, confirmed or not. API-14 cannot change the relation.
+   - FR-44 `substanceUse` accepts only `["NONE"]` or `["PREFER_NOT_TO_SAY"]` until the substance list exists (OQ-17). It is stored with the profile and not yet used by the rules (no SUBSTANCE rule exists).
+   - *Not chosen:* hand-written checks in each endpoint (the MVP's way). They missed unknown fields and accepted `"true"` as true.
+10. **The `Idempotency-Key` is stored with the consultation step it protects** (`idempotency_keys`).
+    - The key is a UUID, written in canonical form, so letter case does not matter. It is unique per consultation. It is required on API-18, as the SRS says, and accepted on API-28 and API-29, where the SRS lists the header without "required".
+    - The reply is stored in the same transaction as the consultation's new state, under the version check that already protects each step. If two copies of a request arrive together, one saves first; the other loses the version check, reads again, finds the key and returns the stored reply. So the step is applied once.
+    - The key is checked before anything else, so a resent request still gets its reply after the consultation has finished or expired.
+    - A request is identified by its endpoint and body. The same key with a different request → 400 E-VAL-001. A request that fails stores nothing, so its key can be used again.
+    - Keys older than 24 hours are deleted at the next keyed write; after 24 hours a consultation expires anyway (FR-23). The stored reply is encrypted like the consultation and deleted with its profile or the account (FR-04).
+    - The web client makes one key per request on a screen. A retry, or a second tap after a lost reply, sends the same key. GET and keyed requests are retried up to 3 times, after 1, 2 and 4 seconds, when the network fails or the server answers with a 5xx. Other requests are never repeated automatically.
+    - *Not chosen:* a cache in front of every endpoint, keyed by URL and key. It could not take part in the consultation's version check, so two copies in flight could both be applied.
 
 ## Consequences
 
-- No new dependency. Four tables are added (`refresh_tokens`, `login_failures`, `login_locks`, `rate_counters`) and `sessions` is dropped.
+- No new dependency (Pydantic comes with FastAPI and is now pinned). Five tables are added (`refresh_tokens`, `login_failures`, `login_locks`, `rate_counters`, `idempotency_keys`) and `sessions` is dropped.
+- Clients must send every field of API-01, an `Idempotency-Key` on API-18, and nothing the schemas do not list. The web client and the tests do.
 - The web client keeps both tokens. On E-AUTH-001 it refreshes once and repeats the request, with one refresh at a time, because a second use of the same refresh token would end the sign-in. Logout sends the refresh token too.
 - The admin tool's token lasts 15 minutes; `login` again after that.
 - Changing `SAHTI_JWT_SECRET` signs everyone out and resets the lockout counters, whose keys depend on it.

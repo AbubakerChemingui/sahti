@@ -107,15 +107,19 @@ def _convert(snap: Snapshot, state: dict) -> dict:
             "step": step_view(snap, state)}
 
 
-def confirm_converted(snap: Snapshot, state: dict, confirmed: list) -> dict:
-    """API-28: confirmed items become answers; omitted items count as rejected."""
+def confirm_converted(snap: Snapshot, state: dict, confirmed: list, rejected=()) -> dict:
+    """API-28: confirmed items become answers; rejected and omitted items are dropped. Every item sent, confirmed
+    or rejected, must come from the conversion result, and only once (E-VAL-001); then nothing is changed."""
     _require_in_progress(state)
     if state["pendingStep"] != "CONVERTED_CONFIRMATION":
         raise ConsultationError("E-CONS-006", 409, "no converted answers are waiting for confirmation")
     offered = {i["questionCode"]: i["value"] for i in state["converted"]}
-    unknown = [c for c in confirmed if c not in offered]
+    sent = [*confirmed, *rejected]
+    unknown = [c for c in sent if c not in offered]
     if unknown:
         raise ConsultationError("E-VAL-001", 400, f"not in the conversion result: {unknown}")
+    if len(set(sent)) != len(sent):
+        raise ConsultationError("E-VAL-001", 400, "each converted answer can be sent only once")
     for code in confirmed:
         _store(state, code, offered[code], "CONVERTED_CONFIRMED")
     state["converted"], state["pendingStep"] = [], "NONE"

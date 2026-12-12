@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS consultations (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, profile_id TEXT NOT NULL, status TEXT NOT NULL,
     result_type TEXT, started_at TEXT NOT NULL, completed_at TEXT, state_enc TEXT NOT NULL, version INTEGER NOT NULL,
     expiry_notified INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+    consultation_id TEXT NOT NULL, idem_key TEXT NOT NULL, request_hash TEXT NOT NULL, response_enc TEXT NOT NULL,
+    created_at TEXT NOT NULL, PRIMARY KEY (consultation_id, idem_key));
 CREATE TABLE IF NOT EXISTS audit_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT, actor_hash TEXT, action TEXT NOT NULL, summary TEXT, created_at TEXT NOT NULL,
     actor_type TEXT, entity_type TEXT, entity_ref TEXT);
