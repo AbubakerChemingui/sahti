@@ -50,6 +50,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- **uvicorn's access log broke the log rule** (NFR-09, §14.4): each request line held the client's IP address and the raw ids in the path, such as a consultation id. That log is now off whatever way uvicorn is started (checked with plain, `--reload`, `--workers` and `--factory` runs). The app's own request log replaces it: method, path with ids hashed, status, time and trace id.
 - A lone surrogate (`\ud800`) in a profile's free text crashed the save with 500, because it cannot be encrypted. It is now refused by the schema.
 - NaN, Infinity or an integer too large for a float passed the answer type check; they are now refused (400 E-VAL-001).
 - A body the JSON reader gives up on (an integer of more than 4,300 digits) got FastAPI's own `{"detail"}` reply; it now gets the §9.1 error body.

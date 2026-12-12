@@ -56,6 +56,7 @@ The server can run as several processes (ADR 0005 made the active clinical data 
 7. **The security log is the `sahti.security` logger.**
    - It records register, login success, failure, lock and blocked attempt, token refresh and reuse, logout, consent, account deletion, clinical import and activation, and every 401, 403 and 429 as `denied <status>`. The 401/403/429 counts come from these lines.
    - An account appears as an HMAC of its email, and a sign-in as a short hash of its id. Never an email, an account id or a token.
+   - uvicorn's own access log is turned off when the app is created, because each of its lines holds the client's IP address and the raw ids in the path. The app's request log (`sahti` logger) replaces it: method, path with ids hashed, status, time and trace id. uvicorn sets up its loggers before it loads the app, so the setting lasts with `--reload`, `--workers` and `--factory` too.
 8. **A public deployment refuses the demo secrets.** With `SAHTI_PUBLIC_DEPLOYMENT=true`, the server does not start if `SAHTI_JWT_SECRET` or `SAHTI_FIELD_ENCRYPTION_KEY` is shorter than 12 characters or contains `change-me` (the demo defaults and the `.env.example` placeholders).
 9. **Every JSON body is a Pydantic model** (`app/schemas.py`).
    - Each model forbids unknown fields and is strict: `"62"` is not a number, `"true"` is not a boolean. Numbers must be finite: Python's JSON reader accepts `NaN` and `Infinity`, but JSON has neither. Text must be valid Unicode: a lone surrogate can be read but cannot be encrypted or sent back.

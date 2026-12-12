@@ -1,4 +1,5 @@
 """End-to-end API tests: sign-up → profile → consultation → result → history (SRS §9)."""
+import logging
 import uuid
 
 import pytest
@@ -199,6 +200,23 @@ def test_logs_do_not_contain_personal_data(client, caplog):
     new_profile(client, headers)
     text = caplog.text
     assert body["email"] not in text and "Amel" not in text and body["password"] not in text
+
+
+def test_uvicorn_access_log_is_off_because_it_prints_the_ip_and_raw_ids(tmp_path):
+    """NFR-09 / §14.4: uvicorn's access log prints the client's IP address and the raw ids in the path. uvicorn
+    sets up its loggers, which turns that one on, before it loads the app, so creating the app turns it off again.
+    The app's own request log, with ids hashed, replaces it."""
+    access = logging.getLogger("uvicorn.access")
+    level = access.level
+    access.setLevel(logging.INFO)              # as uvicorn's logging setup leaves it
+    access.disabled = False
+    try:
+        assert access.isEnabledFor(logging.INFO)
+        create_app(Settings(database_url=f"sqlite:///{tmp_path}/test.db", public_deployment=False,
+                            encryption_secret="test-only-key", clinical_bundle="demo_v1"))
+        assert not access.isEnabledFor(logging.INFO)
+    finally:
+        access.setLevel(level)
 
 
 def test_web_client_is_served(client):

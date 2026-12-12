@@ -143,6 +143,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(GZipMiddleware, minimum_size=1024)   # text assets and JSON are sent compressed
 
     # ------------------------------------------------------------------ errors and logging
+    # NFR-09 / §14.4: uvicorn's access log prints the client's IP address and the raw ids in the path. The request
+    # log below (_log_requests) replaces it with the ids hashed. uvicorn sets up its loggers before it loads the
+    # app (also with --reload, --workers or --factory), so turning that logger off here lasts.
+    logging.getLogger("uvicorn.access").disabled = True
+
     def trace_id(request: Request) -> str:
         """SRS §9.1 / NFR-OBS-01: one id per request, in the X-Trace-Id header, the error body and the log line."""
         if not hasattr(request.state, "trace_id"):
