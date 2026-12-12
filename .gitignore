@@ -51,6 +51,10 @@ yarn-error.log*
 # Python  (backend / data / ML)
 # =============================================================================
 __pycache__/
+# trained text-reader weights (large; downloaded from the Colab run, never committed)
+ml/reader/export/
+*.pt
+sahti_reader_results.zip
 *.py[cod]
 *.egg-info/
 .eggs/

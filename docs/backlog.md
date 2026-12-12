@@ -18,5 +18,5 @@ The user stories come from the [Requirements Elicitation document §9](reference
 | **US-12 Prescription needed** | Should | ✅ Done. Pattern → message at the top; no prescription medicine named | `test_prescription_pattern_sets_the_flag` |
 | Clinical data import and activation (UC-06, FR-39, FR-40) | Must (v1) | ⏳ Partly. The bundle is validated at start-up (§8.7) and DRAFT data is refused in a public deployment; the admin import/activate API is not built yet | `test_clinical_data.py` |
 | Flutter Android app (design ADR-10) | Must (v1) | ⏳ Not started. The web client stands in (ADR 0004) | — |
-| Trained classifier and fine-tuned text reader (§10) | Must (v1) | ⏳ Not started. Stand-ins with the same interfaces | — |
+| Trained classifier and fine-tuned text reader (§10) | Must (v1) | ⏳ Text reader: data, frozen test set, keyword baseline and Colab training notebook ready ([ml/reader](../ml/reader/README.md)). The model is not trained yet. Classifier: not started | `test_reader_dataset.py` |
 | 20 illnesses with pharmacist-reviewed data | Must (v1) | ⏳ Blocked on a clinical source and reviewer (OQ-01 – OQ-05) | — |

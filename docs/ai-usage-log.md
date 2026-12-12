@@ -11,6 +11,7 @@ Sahti is built AI-first: an AI assistant (Claude) did most of the drafting and t
 | AI-first coding exercises (Lab 4) | Generated the code, the tests and the refactoring steps from logged prompts. At the owner's request it also wrote the "own words" parts, which are marked ✍️ | Asked for each exercise and ran the tests on his own machine | [Lab 4 folder](assignments/lab4-ai-first-coding/) and its [prompt log](assignments/lab4-ai-first-coding/prompt_log.md) |
 | Repository setup (Lab 6) | Filled `AI_CONTEXT.md`, `CLAUDE.md`, CI and the ADRs, and opened the first PRs | Created the GitHub repo, granted access, and checked the merged PR and the green CI | [Setup report](setup-report.md) |
 | MVP (this release) | Wrote the backend, the web client, the DRAFT demo data and the tests, following `AI_CONTEXT.md` and the SRS. It ran the tests and a browser run-through before claiming anything worked | Chose a web client for the MVP, the 5 demo illnesses and the DRAFT labelling; he records the demo video himself | [ADR 0004](decisions/0004-mvp-web-client-and-technical-choices.md), [backlog](backlog.md), PR history |
+| Text reader, step 1 (Dec 2026) | Wrote the train-set generator, the hand-written test set (labelled AI-written), the evaluation script, the training notebook and the tests. It measured the keyword baseline | Chose to work on the text reader next. He reviews the test labels and the Arabic, and runs the notebook on Colab | [ml/reader](../ml/reader/README.md) |
 
 ## Rules the AI had to follow
 

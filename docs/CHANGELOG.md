@@ -6,6 +6,14 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Added
+- **Text reader bake-off, step 1** (OQ-07, model selection §5), in `ml/reader/`. The app still uses the keyword reader.
+  - A seeded generator writes the SYNTHETIC training and validation sets: 1,600 and 300 descriptions, 50 % MSA, with negations, typos and French words inside Arabic.
+  - A hand-written test set is **frozen** by hash (SRS AI-12): 60 FR, 58 MSA and 10 Tunisian dialect descriptions; dialect is reported apart.
+  - `evaluate.py` measures precision and recall per language and question, and the FR–MSA gap. Keyword-reader baseline: FR 0.96 / 0.70, MSA 0.89 / 0.65. It fails the SRS §10.0 checks.
+  - `train_reader.ipynb` fine-tunes mmBERT-base and XLM-R-base on a free Colab GPU and tunes one threshold per question on validation. It has not been run on a GPU yet.
+  - `backend/tests/test_reader_dataset.py` checks that the data is valid, that the test set is frozen, that no test text leaks into training, and that the generator is deterministic.
+
 ### Fixed
 - **Run port:** the documented run command now passes `--port 8001` and every local URL points to `http://127.0.0.1:8001/`. Port 8000 is often already taken on Windows, which stopped the README steps with `[Errno 10048]`.
 - **Layout shift on slow first loads:** the display font (Archivo) now uses `font-display: optional`. The hero no longer reflows when it arrives late: CLS was 0.116 and is now 0.012, measured on mobile with Lighthouse DevTools throttling.
