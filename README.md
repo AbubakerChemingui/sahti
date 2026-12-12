@@ -110,7 +110,9 @@ python -m app.admin_cli import backend/clinical_data/demo_v1
 # 4. Activate it. It is refused (E-DATA-003) for DRAFT data in a public deployment, for an item without safety
 #    cases, for a question bank the models don't fit, or for any failing safety case.
 python -m app.admin_cli activate <importId>
-# 5. Read the audit log.
+# 5. Read the audit log. Actions: CLINICAL_DATA_IMPORT, CLINICAL_DATA_ACTIVATE, CLINICAL_DATA_ACTIVATE_REFUSED,
+#    ADMIN_ROLE_GRANTED, REGISTER, CONSENT_GRANTED, CONSENT_WITHDRAWN, DISCLAIMER_ACK, DELETE_ACCOUNT, DANGER_NOTICE
+#    (ADR 0007). No event holds personal data.
 python -m app.admin_cli audit --action CLINICAL_DATA_ACTIVATE
 ```
 

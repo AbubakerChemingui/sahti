@@ -90,6 +90,7 @@ def endpoints(ready):
         ("POST", "/api/v1/auth/logout", {"refreshToken": ready["tokens"]["refreshToken"]}, {}),
         ("PATCH", "/api/v1/me", {"language": "ar"}, {}),
         ("POST", "/api/v1/me/consent", {"textVersion": "c-1", "granted": True}, {}),
+        ("POST", "/api/v1/me/disclaimer-ack", {"version": "d-1"}, {}),
         ("DELETE", "/api/v1/me", {"password": PASSWORD}, {}),
         ("POST", "/api/v1/profiles", {**ADULT, "relation": "CHILD", **CHILD}, {}),
         ("PUT", f"/api/v1/profiles/{pid}", ADULT, {}),

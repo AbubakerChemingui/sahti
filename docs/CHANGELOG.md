@@ -7,6 +7,14 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Audit events** (SRS SEC-14, §8.1, FR-04; [ADR 0007](decisions/0007-audit-events-and-disclaimer-versions.md)):
+  - recorded with actorType USER and an actorHash: consent granted (at sign-up and on API-07), disclaimer acknowledgement (at sign-up and on API-08), consent withdrawal and account deletion (API-09). The actorHash is an HMAC of the account id with the account's own audit key, which is deleted with the account;
+  - every danger notice is recorded by the system with its sign codes, its level and the data version only. It holds no answers, and nothing that points to a person or a consultation. It is written once, by the step that raises the sign, and never for a reply replayed through an Idempotency-Key;
+  - each event is written in the same transaction as the change it records. If it cannot be written, the change is rolled back.
+- **Disclaimer acknowledgement, API-08** (FR-05, AC-04):
+  - `POST /api/v1/me/disclaimer-ack {"version"}` → 201 `{"ackId"}`. A version other than the current one → 400 E-VAL-002;
+  - the account stores the version it acknowledged. A new version blocks the app with E-CONS-002 until it is acknowledged;
+  - the web client then shows the disclaimer with "J'ai compris", in French or Arabic, before any other screen.
 - **Request contract** (SRS SEC-08, §9.1, §9.3, TC-SEC-09; [ADR 0006](decisions/0006-api-hardening.md) §9): every JSON body is checked against its schema (`app/schemas.py`) before the endpoint runs. These are refused with 400 E-VAL-001 and a `details` list `[{"field", "issue"}]` that names each field without echoing its value:
   - unknown fields, including inside lists;
   - wrong JSON types: `"62"` is not a number and `"true"` is not a boolean;
@@ -67,6 +75,10 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - 5 of the 9 demo contraindication rules (the chronic-condition rules CR3, CR4, CR6, CR7 and CR9) had no test. They are now covered by the generated cases.
 
 ### Changed
+- `GET /me` reports the version acknowledged in `disclaimerVersionAcknowledged`. It used to report the current version whenever any acknowledgement existed. Existing accounts get `d-1`, the only version there has been, at start-up.
+- API-07's `consentId` is the id under which the consent is audited. It used to be a random id stored nowhere.
+- Sign-up writes the account, its audit events and its first sign-in in one transaction.
+- `DELETE_ACCOUNT` audit events now carry the account's actorHash, like the other account events. The key is deleted in the same transaction, so the hash cannot be linked to anyone.
 - `POST /consultations/{id}/answers` needs an `Idempotency-Key` header (API-18); without one → 400 E-VAL-001.
 - `POST /auth/register` needs every field of API-01, `consent` included. A missing field → 400 E-VAL-001, or E-VAL-003 for `language`.
 - `POST /auth/refresh` with no token, or a token that is not a string → 400 E-VAL-001 (was 401). An unknown token is still 401 E-AUTH-001.

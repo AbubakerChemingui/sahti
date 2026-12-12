@@ -106,6 +106,11 @@ class ConsentGrantIn(Body):
     granted: bool                             # must be true
 
 
+class DisclaimerAckIn(Body):
+    """API-08: must be the current version, else 400 E-VAL-002 (checked by the endpoint)."""
+    version: str = Field(max_length=20)       # §8.1 DisclaimerAck.version string(20)
+
+
 class PasswordIn(Body):
     """API-09."""
     password: str

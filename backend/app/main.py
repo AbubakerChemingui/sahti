@@ -29,13 +29,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import __version__, limits, profiles
 from app.clinical import BundleError, Snapshot
-from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport
+from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport, write_audit
 from app.config import Settings
 from app.db import Database
 from app.engine import consultation as cons
 from app.engine.consultation import ConsultationError
-from app.schemas import (AnswerIn, ConfirmationsIn, ConsentGrantIn, DescriptionIn, EmptyIn, LanguageIn, LoginIn,
-                         LogoutIn, PasswordIn, ProfileIn, ProfileUpdateIn, RefreshIn, RegisterIn, StartIn)
+from app.schemas import (AnswerIn, ConfirmationsIn, ConsentGrantIn, DescriptionIn, DisclaimerAckIn, EmptyIn,
+                         LanguageIn, LoginIn, LogoutIn, PasswordIn, ProfileIn, ProfileUpdateIn, RefreshIn, RegisterIn,
+                         StartIn)
 from app.security import (ACCESS_SECONDS, FieldCipher, hash_password, keyed_hash, new_token, read_access_token,
                           sign_access_token, token_hash, verify_password)
 
@@ -270,7 +271,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         throttle("user:" + _short_hash(row["id"]), api.settings.user_requests_per_minute, 60)
         if role is not None and row["role"] != role:
             fail("E-AUTH-002", 403)
-        if need_disclaimer and not row["disclaimer_at"]:
+        if need_disclaimer and row["disclaimer_version"] != DISCLAIMER_VERSION:   # FR-05: a new version blocks
             fail("E-CONS-002", 403)
         return row
 
@@ -335,10 +336,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """The email's hash for the lockout counters and the security log (SEC-02, SEC-13)."""
         return keyed_hash(api.settings.jwt_secret, "account:" + email)
 
-    def audit(action: str, summary: str = "") -> None:
-        """Account events: no actor hash, so they cannot be linked to a person once the account is erased."""
-        api.db.execute("INSERT INTO audit_events (actor_type, actor_hash, action, summary, created_at) "
-                       "VALUES (?, ?, ?, ?, ?)", ("USER", None, action, summary, _iso(_now())))
+    def audit(tx, action: str, actor=None, entity_type: str | None = None, entity_ref: str | None = None,
+              summary: dict | None = None, actor_type: str = "USER") -> None:
+        """SEC-14 / §8.1: one AuditEvent, in the caller's transaction. With `actor` (the account's row), actorHash is
+        the HMAC of the account id with the account's own audit key. The key goes with the account (FR-04), so its
+        events can then no longer be linked to anyone. The summary holds codes and versions only (P1, §8.8)."""
+        write_audit(tx, actor_type, actor_hash(actor) if actor is not None else None, action, entity_type,
+                    entity_ref, summary, _iso(_now()))
+
+    def consent_event(tx, user, text_version: str, language: str) -> str:
+        """SEC-14 CONSENT_GRANTED (FR-03); returns the consentId. Only the current text version is written as sent,
+        any other as UNKNOWN, so nothing a caller typed reaches the audit log.
+        TODO(abubaker): the SRS does not say whether a consent to another text version should be refused."""
+        consent_id = uuid.uuid4().hex
+        audit(tx, "CONSENT_GRANTED", user, "Consent", consent_id,
+              {"textVersion": text_version if text_version == CONSENT_VERSION else "UNKNOWN", "language": language})
+        return consent_id
+
+    def disclaimer_event(tx, user) -> str:
+        """SEC-14 DISCLAIMER_ACK (FR-05); returns the ackId."""
+        ack_id = uuid.uuid4().hex
+        audit(tx, "DISCLAIMER_ACK", user, "DisclaimerAck", ack_id, {"version": DISCLAIMER_VERSION})
+        return ack_id
 
     def load_profile(user, profile_id: str) -> dict:
         row = api.db.one("SELECT * FROM profiles WHERE id = ? AND user_id = ?", (profile_id, user["id"]))
@@ -353,9 +372,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return row, api.cipher.decrypt(row["state_enc"])
 
     def commit(row_id: str, state: dict, version: int, key: str | None = None, fingerprint: str | None = None,
-               reply: dict | None = None) -> bool:
+               reply: dict | None = None, raised=()) -> bool:
         """Save the state if nobody changed the consultation since it was read (optimistic check on `version`),
-        together with the Idempotency-Key and its reply. False = it changed meanwhile: read it again and retry."""
+        together with the Idempotency-Key and its reply, and the audit event of the danger signs this step raised.
+        False = it changed meanwhile: read it again and retry."""
         now = _now()
         completed = _iso(now) if state["status"] != "IN_PROGRESS" else None
         result_type = (state.get("result") or {}).get("resultType")
@@ -367,6 +387,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                 row_id, version))
             if saved.rowcount != 1:
                 return False
+            if raised:   # SEC-14 / FR-17: sign codes only, no answers, and nothing that points to a person or to
+                # this consultation, which is encrypted health data (P3)
+                audit(tx, "DANGER_NOTICE", None, "Consultation", None,
+                      {"signCodes": list(raised), "dangerLevel": state["dangerLevel"],
+                       "dataVersion": state["dataVersion"]}, actor_type="SYSTEM")
             if key:
                 tx.execute("DELETE FROM idempotency_keys WHERE created_at < ?",
                            (_iso(now - timedelta(hours=IDEMPOTENCY_HOURS)),))
@@ -434,13 +459,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if api.db.one("SELECT id FROM users WHERE email = ?", (email,)):
             fail("E-AUTH-004", 409)
         user_id, now = uuid.uuid4().hex, _iso(_now())
-        api.db.execute("INSERT INTO users (id, email, password_hash, language, consent_at, disclaimer_at, audit_key, "
-                       "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                       (user_id, email, hash_password(password), lang, now if consented else None, now,
-                        uuid.uuid4().hex, now))
-        audit("REGISTER")
+        account = {"id": user_id, "audit_key": uuid.uuid4().hex}
+        password_hash = hash_password(password)   # slow on purpose, so not while the database is locked
+        with api.db.transaction() as tx:   # the account, its audit events (SEC-14) and its first sign-in together
+            tx.execute("INSERT INTO users (id, email, password_hash, language, consent_at, disclaimer_at, "
+                       "disclaimer_version, audit_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       (user_id, email, password_hash, lang, now if consented else None, now, DISCLAIMER_VERSION,
+                        account["audit_key"], now))
+            audit(tx, "REGISTER")
+            if consented:
+                consent_event(tx, account, body.consent.textVersion, lang)
+            disclaimer_event(tx, account)
+            tokens = issue_tokens(user_id, db=tx)
         security_log.info("register account=%s", account_hash(email))
-        return {"userId": user_id, **issue_tokens(user_id), "consentActive": consented}
+        return {"userId": user_id, **tokens, "consentActive": consented}
 
     @app.post("/api/v1/auth/login", dependencies=[Depends(throttle_ip)])
     def login(body: LoginIn):
@@ -506,7 +538,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def me(user=ACCOUNT):
         return {"userId": user["id"], "email": user["email"], "language": user["language"],
                 "consentActive": bool(user["consent_at"]),
-                "disclaimerVersionAcknowledged": DISCLAIMER_VERSION if user["disclaimer_at"] else None,
+                "disclaimerVersionAcknowledged": user["disclaimer_version"],
                 "currentDisclaimerVersion": DISCLAIMER_VERSION}
 
     @app.patch("/api/v1/me")
@@ -517,18 +549,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/v1/me/consent", status_code=201)
     def give_consent(body: ConsentGrantIn, user=ACCOUNT):
-        """API-07."""
+        """API-07 / FR-03: the consent and its audit event are written together."""
         if body.granted is not True:
             invalid("granted", "must be true")
         now = _iso(_now())
-        api.db.execute("UPDATE users SET consent_at = ? WHERE id = ?", (now, user["id"]))
+        with api.db.transaction() as tx:
+            tx.execute("UPDATE users SET consent_at = ? WHERE id = ?", (now, user["id"]))
+            consent_id = consent_event(tx, user, body.textVersion, user["language"])
         security_log.info("consent.granted")
-        return {"consentId": uuid.uuid4().hex, "grantedAt": now}
+        return {"consentId": consent_id, "grantedAt": now}
+
+    @app.post("/api/v1/me/disclaimer-ack", status_code=201)
+    def acknowledge_disclaimer(body: DisclaimerAckIn, user=ACCOUNT):
+        """API-08 / FR-05: only the current version can be acknowledged (else 400 E-VAL-002). Open before the
+        acknowledgement, like GET /me, so that the app can show a new version and send it. The acknowledgement
+        and its audit event are written together."""
+        if body.version != DISCLAIMER_VERSION:
+            invalid("version", f"must be the current version, {DISCLAIMER_VERSION}", "E-VAL-002")
+        with api.db.transaction() as tx:
+            tx.execute("UPDATE users SET disclaimer_version = ?, disclaimer_at = ? WHERE id = ?",
+                       (DISCLAIMER_VERSION, _iso(_now()), user["id"]))
+            ack_id = disclaimer_event(tx, user)
+        return {"ackId": ack_id}
 
     @app.delete("/api/v1/me")
     def delete_me(body: PasswordIn, user=ACCOUNT):
-        """API-09 / FR-04: with the password, everything of the user is erased in one transaction (AC-03). The
-        account row goes with its audit key, so its audit events can no longer be linked to anyone (SEC-14)."""
+        """API-09 / FR-04: with the password, everything of the user is erased in one transaction (AC-03), with the
+        consent withdrawal and the deletion audited (SEC-14). The account row goes with its audit key, so its audit
+        events, these two included, can no longer be linked to anyone."""
         if not verify_password(body.password, user["password_hash"]):
             fail("E-AUTH-003", 401)
         with api.db.transaction() as tx:
@@ -537,8 +585,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for table, column in (("consultations", "user_id"), ("profiles", "user_id"),
                                   ("refresh_tokens", "user_id"), ("users", "id")):
                 tx.execute(f"DELETE FROM {table} WHERE {column} = ?", (user["id"],))
-            tx.execute("INSERT INTO audit_events (actor_type, actor_hash, action, summary, created_at) "
-                       "VALUES (?, ?, ?, ?, ?)", ("USER", None, "DELETE_ACCOUNT", "", _iso(_now())))
+            if user["consent_at"]:
+                audit(tx, "CONSENT_WITHDRAWN", user, "Consent")
+            audit(tx, "DELETE_ACCOUNT", user)
         limits.forget(api.db, account_hash(user["email"]))
         security_log.info("account.deleted")
         return Response(status_code=204)
@@ -642,7 +691,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         api.db.execute("INSERT INTO consultations (id, user_id, profile_id, status, result_type, started_at, "
                        "completed_at, state_enc, version) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, 0)",
                        (consultation_id, user["id"], body.profileId, "IN_PROGRESS", now, api.cipher.encrypt(state)))
-        commit(consultation_id, state, 0)   # sets the status and result type (a baby is referred at once)
+        # Sets the status and result type (a baby is referred at once); a danger sign raised here is audited too.
+        commit(consultation_id, state, 0, raised=state["dangerSignCodes"])
         log.info("consultation started #%s", _short_hash(consultation_id))
         return consultation_reply(consultation_id, state, snap)
 
@@ -675,9 +725,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if row["status"] == "ABANDONED":
                 fail("E-CONS-005", 409, "this consultation expired")
             snap = snap_for(state)
+            signs = list(state["dangerSignCodes"])
             extra = action(snap, state) or {}
+            raised = [code for code in state["dangerSignCodes"] if code not in signs]
             reply = consultation_reply(consultation_id, state, snap, extra)
-            if commit(consultation_id, state, row["version"], key, fingerprint, reply):
+            if commit(consultation_id, state, row["version"], key, fingerprint, reply, raised):
                 return reply
         log.error("consultation #%s kept changing during a step", _short_hash(consultation_id))
         fail("E-SYS-001", 500)

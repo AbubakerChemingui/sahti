@@ -347,6 +347,7 @@ async function applyPath(path) {
   try {
     if (!S.token) return a === "login" ? login() : signup();
     if (!S.me) await loadMe();
+    if (S.me.disclaimerVersionAcknowledged !== S.me.currentDisclaimerVersion) return disclaimerGate(() => applyPath(path));
     if (a === "settings") return settings();
     if (a === "profile") return b === "new" ? profileEditor(null, c === "CHILD" ? "CHILD" : "SELF") : profileEditor(b);
     if (a === "history" && b) return historyList(b);
@@ -765,7 +766,7 @@ function signup() {
           });
           keepTokens(out);
           await loadMe();
-          profileEditor(null, "SELF");
+          disclaimerGate(() => profileEditor(null, "SELF"));
         } catch (ex) { showError(err, ex); }
       });
     };
@@ -790,7 +791,7 @@ function login() {
           const out = await api("POST", "/auth/login", { email: document.getElementById("email").value, password: document.getElementById("pw").value });
           keepTokens(out);
           await loadMe();
-          home();
+          disclaimerGate(home);
         } catch (ex) { showError("#err", ex); }
       });
     };
@@ -803,6 +804,24 @@ async function loadMe() {
   const health = await fetch("/api/v1/health").then((r) => r.json());
   S.dataStatus = health.dataStatus;
   document.getElementById("draft-banner").hidden = health.dataStatus === "VALIDATED";
+}
+
+/* FR-05 / AC-04: when the disclaimer has a new version, it is shown and acknowledged (API-08) before anything else.
+   `next` is the screen the user was going to. */
+function disclaimerGate(next) {
+  if (S.me.disclaimerVersionAcknowledged === S.me.currentDisclaimerVersion) return next();
+  S.route = "disclaimer"; nav([[t("logout"), "logout", "out"]]); hideDanger();
+  render(`<div class="panel join-form"><p class="lead">${esc(t("disclaimerText"))}</p>
+    <p class="error" id="err" role="alert"></p>
+    <button class="btn block lg" type="button" id="ack">${esc(t("disclaimer"))}</button></div>`);
+  const btn = document.getElementById("ack");
+  btn.onclick = () => busy(btn, async () => {
+    try {
+      await api("POST", "/me/disclaimer-ack", { version: S.me.currentDisclaimerVersion });
+    } catch (ex) { showError("#err", ex); return; }
+    S.me.disclaimerVersionAcknowledged = S.me.currentDisclaimerVersion;
+    next();
+  });
 }
 
 function mainNav() { nav([[t("home"), "home", "home"], [t("settings"), "settings", "gear"], [t("logout"), "logout", "out"]]); }
@@ -836,7 +855,7 @@ async function home() {
   const addSelf = document.getElementById("add-self"); if (addSelf) addSelf.onclick = () => profileEditor(null, "SELF");
   document.getElementById("add-child").onclick = () => profileEditor(null, "CHILD");
   const consent = document.getElementById("consent");
-  if (consent) consent.onclick = async () => { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); home(); };
+  if (consent) consent.onclick = async () => { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); disclaimerGate(home); };
 }
 
 // ------------------------------------------------------------------ SCR-05 profile editor
