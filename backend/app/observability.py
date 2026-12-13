@@ -31,7 +31,7 @@ FIELDS = frozenset({
     # what the §15.2 metrics need
     "step", "pendingStep", "newSigns", "dangerLevel", "questions", "stopReason", "screeningComplete", "language",
     "illness", "confidence", "prescription", "noSafeMedicine", "excluded", "uncodedItems", "converted", "fallback",
-    "dangerWords", "confirmed", "rejected", "dangerConfirmation", "prescriptionIllnesses",
+    "dangerWords", "confirmed", "rejected", "dangerConfirmation", "prescriptionIllnesses", "exclusionReasons",
 })
 
 
@@ -159,6 +159,7 @@ def summarize(events: list) -> dict:
                                                                    or [c.get("illness")]))),
         "dangerSignHits": dict(Counter(code for s in steps for code in s.get("newSigns", []))),
         "exclusions": sum(c.get("excluded", 0) for c in shown),
+        "exclusionsPerReason": dict(Counter(code for c in shown for code in c.get("exclusionReasons", []))),
         "noSafeMedicineRate": (round(sum(1 for c in shown if c.get("noSafeMedicine")) / len(shown), 3)
                                if shown else None),
         "languages": dict(Counter(s.get("language") for s in starts)),

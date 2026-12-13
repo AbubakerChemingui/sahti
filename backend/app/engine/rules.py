@@ -118,7 +118,7 @@ def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, a
         if not med.otc:
             continue
         if blocking_uncoded:
-            exclusions.append({"code": code, "label": label, "reason": {
+            exclusions.append({"code": code, "label": label, "reasonCode": "UNCODED_ITEM", "reason": {
                 "fr": "Un élément de votre profil n'a pas pu être vérifié.",
                 "ar": "تعذر التحقق من عنصر في ملفك."}[language]})
             continue
@@ -127,10 +127,11 @@ def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, a
                        or (r.subject_type == "MEDICINE_CLASS" and r.subject == med.medicine_class))
                    and _rule_blocks(r, facts, profile, age_months)]
         if blocked:
-            exclusions.append({"code": code, "label": label, "reason": blocked[0].reason[language]})
+            exclusions.append({"code": code, "label": label, "reasonCode": blocked[0].code,
+                               "reason": blocked[0].reason[language]})
             continue
         if set(med.ingredients) & facts["ingredients"]:
-            exclusions.append({"code": code, "label": label, "reason": {
+            exclusions.append({"code": code, "label": label, "reasonCode": "SAME_INGREDIENT", "reason": {
                 "fr": "Vous prenez déjà ce principe actif.", "ar": "أنت تتناول هذه المادة الفعالة بالفعل."}[language]})
             continue
         bands = [r for r in snap.dose_rules if r.medicine == code and r.matches(age_months, weight)]
@@ -148,7 +149,8 @@ def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, a
         rem = snap.remedies[code]
         blocked = [r for r in snap.remedy_rules if r.subject == code and _rule_blocks(r, facts, profile, age_months)]
         if blocked:
-            exclusions.append({"code": code, "label": rem.label[language], "reason": blocked[0].reason[language]})
+            exclusions.append({"code": code, "label": rem.label[language], "reasonCode": blocked[0].code,
+                               "reason": blocked[0].reason[language]})
             continue
         remedies.append({"code": code, "label": rem.label[language], "instructions": rem.instructions[language]})
 
@@ -159,7 +161,7 @@ def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, a
     return {
         "remedies": remedies,          # remedies always come first (FR-45)
         "medicines": medicines,
-        "exclusions": exclusions,
+        "exclusions": exclusions,      # each with a reasonCode for the metrics (§15.2), kept out of the reply
         "noSafeMedicine": not medicines,
         "prescriptionMayBeNeeded": prescription,
         "followUp": follow_up,

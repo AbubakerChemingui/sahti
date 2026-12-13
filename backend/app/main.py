@@ -788,7 +788,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             prescription=rec.get("prescriptionMayBeNeeded"), noSafeMedicine=rec.get("noSafeMedicine"),
             prescriptionIllnesses=(rules.prescription_illnesses(snap, result["group"], state["answers"])
                                    if rec.get("prescriptionMayBeNeeded") else None),
-            excluded=len(rec["exclusions"]) if rec else None, **common)
+            excluded=len(rec["exclusions"]) if rec else None,
+            exclusionReasons=[e["reasonCode"] for e in rec["exclusions"] if e.get("reasonCode")] if rec else None,
+            **common)
 
     def starts_limit(user) -> None:
         """SEC-12 / §9.1: 10 consultations per hour per user, counted from the stored consultations so every server

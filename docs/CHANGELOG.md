@@ -7,6 +7,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Exclusions per reason code** (§15.2): each item the rules withhold now carries an internal code for the metrics: the rule's own code (`CR1`, `RR1`…), `SAME_INGREDIENT` or `UNCODED_ITEM`. The result event lists the codes, and `scripts/metrics_report.py` counts them (`exclusionsPerReason`). The API reply is unchanged: it keeps the reason text only.
 - **Logs and metrics** (SRS §15.1, §15.2, §15.8, NFR-OBS-01, NFR-OBS-02; [ADR 0010](decisions/0010-logs-and-metrics.md)):
   - every request and every consultation step now writes a structured event with its `traceId`: start, own words, confirm, answer, undo, acknowledge, the result, expiry, and the failure guidance (E-SYS-003);
   - an event holds only listed fields (codes, counts, hashes, versions): never a user id or its hash, an email, a name, an answer or free text; a request replayed from its Idempotency-Key writes none;
@@ -94,6 +95,8 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- **Error messages showed English in a French or Arabic app** (US-10, §14.2). After a refused field, the web client added the server's technical detail in brackets, for example « Vérifiez ce champ. (weightKg: Input should be a valid number) ». It now names the field in the user's language: « Vérifiez ce champ. (Poids (kg)) », or in Arabic « يرجى التحقق من هذا الحقل. (الوزن (كغ)) ». A field the user does not fill in is left out.
+- **The README folder tree** was out of date, and `scripts/update-structure.sh` would have added ignored local files (`.coverage`, caches, `node_modules`, a local database). The script now lists the files git tracks, and the tree is current.
 - **A danger sign could be stored without its notice** (FR-18, TC-SAFE-FAIL). If the danger check found a sign but could not compute its level, the failure guidance was saved with the sign and no level, so no notice and no 190/198 were shown. The codes and the level are now stored together. A sign found whose level cannot be computed is kept as EMERGENCY, the most protective notice.
 - **Writing a log event could fail a step that was already saved** (NFR-OBS-01). The step then answered 500, and own words or an acknowledgement could not be sent again. An error while writing an event is now logged (type and place only) and the reply goes out.
 - **Metrics:** a failed danger check was counted as a denied danger word. In an UNCERTAIN result, a prescription message was counted under the most likely illness instead of the illness whose pattern matched.

@@ -282,3 +282,21 @@ def test_a_prescription_message_is_counted_for_the_illness_whose_pattern_matched
         {"event": "consultation.completed", "resultType": "UNCERTAIN", "illness": "COLD", "prescription": True,
          "prescriptionIllnesses": ["SORE_THROAT"]}])
     assert metrics["prescriptionMessagesPerIllness"] == {"SORE_THROAT": 1}
+
+
+def test_exclusions_are_counted_per_reason_code(client, caplog):
+    """§15.2 "exclusions per reason code": the codes only (a rule code, SAME_INGREDIENT, UNCODED_ITEM), never the
+    reason text."""
+    caplog.set_level("INFO")
+    headers, _ = register(client)
+    profile_id = new_profile(client, headers, allergies=[{"termCode": "ALG_NSAID"}], allergiesNone=False)
+    started = client.post("/api/v1/consultations", json={"profileId": profile_id, "pregnancyReconfirmed": "NO"},
+                          headers=headers).json()
+    finish(client, headers, started["consultationId"], started["step"],
+           yes={"Q_SORE_THROAT", "Q_PAIN_SWALLOWING", "Q_FEVER"})
+    [completed] = events(caplog, "consultation.completed")
+    assert completed.fields["illness"] == "SORE_THROAT" and completed.fields["exclusionReasons"] == ["CR1"]
+    metrics = observability.summarize([
+        {"event": "consultation.completed", "resultType": "ILLNESS", "exclusionReasons": ["CR1", "SAME_INGREDIENT"]},
+        {"event": "consultation.completed", "resultType": "UNCERTAIN", "exclusionReasons": ["CR1"]}])
+    assert metrics["exclusionsPerReason"] == {"CR1": 2, "SAME_INGREDIENT": 1}
