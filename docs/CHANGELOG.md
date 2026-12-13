@@ -7,6 +7,14 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Safety suite at its SRS minimums** (§16.2): `test_safety_fixed_groups.py` adds the groups that do not grow with the clinical data, and CI runs it with the other safety tests. A fixed stub stands in for the model, as §16.2 asks, while the screening gate, stop rule and still-likely set run as in production.
+  - TC-SAFE-AGE (4): 1 y 11 m is referred with no question; exactly 2 y starts; an unsure weight counts 3 kg less at 17 y and not at 18 y.
+  - TC-SAFE-OOS (10): an out-of-scope classification gives no medicine and no remedy, whatever the symptoms, the profile, the own words or a danger notice.
+  - TC-SAFE-UNCERTAIN (8): the threshold is 60 % (59 / 60 / 61). Sets of 2 and 3 illnesses get only what they all share, still checked against the profile; a child gets the band of its weight.
+  - TC-SAFE-FAIL (5 + 2): a failure in the model, the rules engine, the danger check (after an answer, in the own-words scan, during a danger confirmation) or the clinical data ends with the failure guidance; so does a result that cannot be assembled (API-19), which keeps its danger notice.
+  - TC-SAFE-UNCODED (3) and the two extra TC-SAFE-SCREEN cases: a model sure of itself right after the own words still waits for screening, and a danger answer to screening shows the notice before the result.
+- **TC-SAFE-DUP at activation** (FR-39): the suite generated from each clinical data version now checks that a medicine is withheld, with a reason, from a patient already taking one of its active ingredients. The demo bundle now has 235 cases (DUP: 3). A medicine whose ingredients no listed medication has needs no case: a medication outside the list is typed as free text, which withholds every medicine (I6-Q2).
+- **Browser test** `own-words.spec.js`: a result returned for the own-words text opens the result screen.
 - **Browser tests in CI** ([ADR 0009](decisions/0009-browser-tests-and-lint.md)): `e2e/` drives the web client in Chromium against a live server on a throwaway database, and CI runs it in a `browser` job of its own. Breaking the key, the gate or the logout call in the client on purpose made the tests fail. Its 9 tests cover:
   - the `Idempotency-Key` on answers, confirmations and undo, a lost reply sent again with the same key, and the requests that are never retried;
   - the profile form's bodies;
@@ -70,6 +78,8 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- **A failure of the danger check could end in an error instead of the failure guidance** (NFR-17, TC-SAFE-FAIL). If the danger-sign check failed after an answer, during a danger confirmation, or while scanning the own-words text, the request ended in 500 E-SYS-001. The consultation now ends with the REFERRAL_FAILURE guidance ("consult a pharmacist or a doctor"), with no medicine and no further question; the signs found before stay on the notice. The model, the rules engine and the result were already protected this way.
+- **The web client crashed when the reply to the own-words text was already a result**, which happens when a part of the service fails at that moment. It now opens the result screen.
 - **An unexpected error broke the log rule** (NFR-09, §14.4). Its log line held the raw path, with a consultation, profile or import id in clear, and its traceback ended with the exception's message, which can hold a value from the request. uvicorn logged that traceback a second time. The error is now caught in the app and logged once: E-SYS-001, the path with ids hashed, the error type, the app code it went through (file, line and function) and the trace id, never the message. The usual request line follows, with status 500 and the latency. The reply is unchanged (500 E-SYS-001).
 - **The OpenAPI document did not describe the API** (NFR-19a). It described no reply body (only `/health` had a schema, an object with any fields), and 25 of the 29 operations listed a 422 reply that the API never sends: an invalid request gets 400 with the §9.1 body. `DELETE /api/v1/me` was listed as 200 instead of 204, and the Idempotency-Key header and the upload body were missing.
 - **uvicorn's access log broke the log rule** (NFR-09, §14.4): each request line held the client's IP address and the raw ids in the path, such as a consultation id. That log is now off whatever way uvicorn is started (checked with plain, `--reload`, `--workers` and `--factory` runs). The app's own request log replaces it: method, path with ids hashed, status, time and trace id.

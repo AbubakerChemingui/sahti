@@ -1011,6 +1011,7 @@ function describe(cid, firstStep) {
         const out = await api("POST", `/consultations/${cid}/description`, { text });
         if (out.pendingStep === "DANGER_CONFIRMATION") return question(cid, out.step);
         if (out.pendingStep === "CONVERTED_CONFIRMATION") return confirmConverted(cid, out.step);
+        if (out.step.type === "RESULT") return next(cid, out.step);   // a part of the service failed: its guidance
         render(`<div class="note blue">${icon("info")}<span>${esc(t("fallback"))}</span></div>`);
         setTimeout(() => question(cid, out.step), 900);
       } catch (ex) { showError("#err", ex); }

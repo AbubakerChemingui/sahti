@@ -6,7 +6,8 @@ They cover what the Python tests cannot see:
 - the client's `Idempotency-Key` and retries (`idempotency.spec.js`);
 - the bodies the profile form sends (`profile-form.spec.js`);
 - the disclaimer gate in French and Arabic (`disclaimer.spec.js`);
-- token renewal and logout (`session.spec.js`).
+- token renewal and logout (`session.spec.js`);
+- the result screen when the reply to the own-words text is already a result (`own-words.spec.js`).
 
 ## Run them
 

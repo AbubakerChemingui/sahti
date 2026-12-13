@@ -58,7 +58,7 @@ jobs:
       # No "|| echo" fallback: a failing test must fail the build.
       - name: Safety suite (TC-SAFE, bundle validation)
         if: ${{ hashFiles('requirements.txt') != '' }}
-        run: pytest backend/tests/test_safety_engine.py backend/tests/test_safety_per_item.py backend/tests/test_safety_suite_runtime.py backend/tests/test_clinical_data.py
+        run: pytest backend/tests/test_safety_engine.py backend/tests/test_safety_per_item.py backend/tests/test_safety_fixed_groups.py backend/tests/test_safety_suite_runtime.py backend/tests/test_clinical_data.py
 
       - name: All tests with branch coverage
         if: ${{ hashFiles('requirements.txt') != '' }}

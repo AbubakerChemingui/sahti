@@ -78,7 +78,11 @@ def describe(snap: Snapshot, state: dict, text: str, known_names: list) -> dict:
         raise ConsultationError("E-CONS-006", 409, "own words are only possible before the first answer")
     state["ownWordsText"] = text
     state["redactedText"] = reader.redact(text, known_names)
-    signs = danger.scan_text(snap, text)
+    try:
+        signs = danger.scan_text(snap, text)
+    except Exception:  # NFR-17: without the scan a danger word could be converted unconfirmed (FR-42)
+        _danger_check_failed(state)
+        return {"pendingStep": "NONE", "converted": [], "step": step_view(snap, state)}
     if signs:
         state["pendingStep"] = "DANGER_CONFIRMATION"
         state["pendingDanger"] = signs
@@ -138,7 +142,8 @@ def answer(snap: Snapshot, state: dict, question: str, value) -> dict:
     _store(state, question, value, "BUTTON")
     if state["pendingStep"] == "DANGER_CONFIRMATION":
         state["pendingDanger"] = [s for s in state["pendingDanger"] if _sign(snap, s).question != question]
-        _check_danger(snap, state)
+        if not _danger_checked(snap, state):
+            return step_view(snap, state)
         if state["pendingDanger"]:
             state["currentQuestion"] = _sign(snap, state["pendingDanger"][0]).question
             return step_view(snap, state)
@@ -211,9 +216,29 @@ def _check_danger(snap: Snapshot, state: dict) -> None:
 
 
 def _after_answers(snap: Snapshot, state: dict) -> dict:
-    _check_danger(snap, state)
-    _advance(snap, state)
+    if _danger_checked(snap, state):
+        _advance(snap, state)
     return step_view(snap, state)
+
+
+def _danger_checked(snap: Snapshot, state: dict) -> bool:
+    """The FR-17 check after new answers. False when the check itself failed, and the consultation has then ended."""
+    try:
+        _check_danger(snap, state)
+    except ConsultationError:
+        raise
+    except Exception:
+        _danger_check_failed(state)
+        return False
+    return True
+
+
+def _danger_check_failed(state: dict) -> None:
+    """NFR-17 / TC-SAFE-FAIL: when the danger check fails, no one can tell whether a danger sign is present. The
+    consultation ends with the failure guidance, never with another question or a recommendation. The signs found
+    before stay on the notice."""
+    state["pendingStep"], state["pendingDanger"], state["converted"], state["newDanger"] = "NONE", [], [], []
+    _finish_referral(state, "REFERRAL_FAILURE")
 
 
 def _advance(snap: Snapshot, state: dict) -> None:

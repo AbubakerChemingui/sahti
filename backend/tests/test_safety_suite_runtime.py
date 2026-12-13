@@ -33,6 +33,30 @@ def test_every_item_kind_gets_at_least_its_minimum_cases():
         assert counts[("RX", code)] >= 2
     for i, (sign, lang, phrase) in enumerate(SNAP.danger_terms):
         assert counts[("DANGERWORD", f"{sign}/{lang}/{phrase}")] >= 2
+    shared = [m for m in _offered_medicines() if set(m.ingredients) & _listed_ingredients()]
+    assert shared   # the demo data has medicines that a listed medication could double
+    for med in shared:
+        assert counts[("DUP", med.code)] >= 1
+
+
+def _offered_medicines():
+    """OTC medicines that some illness offers and that have a dose band: the ones a result can show."""
+    linked = {m for meds in SNAP.illness_medicines.values() for m in meds}
+    banded = {b.medicine for b in SNAP.dose_rules}
+    return [m for m in SNAP.medicines.values() if m.otc and m.code in linked and m.code in banded]
+
+
+def _listed_ingredients():
+    return {i for t in SNAP.terms.values() if t.kind == "MEDICATION" for i in t.ingredients}
+
+
+def test_tc_safe_dup_a_medicine_no_listed_medication_shares_an_ingredient_with_needs_no_case():
+    """A medication outside the list is typed as free text, which withholds every medicine (I6-Q2), so a
+    medicine whose ingredients no listed medication has cannot be doubled: no case, and no coverage gap."""
+    lonely = replace(SNAP, terms={c: t for c, t in SNAP.terms.items() if t.kind != "MEDICATION"})
+    counts = safety_suite.case_counts(lonely)
+    assert not any(group == "DUP" for group, _ in counts)
+    assert not any(g["group"] == "DUP" for g in safety_suite.coverage(lonely))
 
 
 def test_a_rule_on_a_medicine_linked_to_no_illness_is_a_coverage_gap():
@@ -93,12 +117,15 @@ def test_the_stand_in_models_accept_any_question_bank(monkeypatch):
 def _broken(monkeypatch, name):
     from app.engine import danger, rules
     original = rules.recommend
+    facts = rules._profile_facts
     breaks = {
         "rules never block": lambda: monkeypatch.setattr(rules, "_rule_blocks", lambda *a: False),
         "danger never fires": lambda: monkeypatch.setattr(danger, "check_answers", lambda *a: []),
         "unsure weight ignored": lambda: monkeypatch.setattr(
             rules, "recommend", lambda s, i, p, *a, **k: original(s, i, {**p, "weightUncertain": False}, *a, **k)),
         "danger words ignored": lambda: monkeypatch.setattr(danger, "scan_text", lambda *a: []),
+        "same ingredient given twice": lambda: monkeypatch.setattr(
+            rules, "_profile_facts", lambda p, s: {**facts(p, s), "ingredients": set()}),
     }
     breaks[name]()
 
@@ -107,7 +134,8 @@ import pytest  # noqa: E402
 
 
 @pytest.mark.parametrize("name, group", [("rules never block", "CONTRA"), ("danger never fires", "DANGER"),
-                                         ("unsure weight ignored", "DOSE"), ("danger words ignored", "DANGERWORD")])
+                                         ("unsure weight ignored", "DOSE"), ("danger words ignored", "DANGERWORD"),
+                                         ("same ingredient given twice", "DUP")])
 def test_the_suite_catches_a_broken_engine(monkeypatch, name, group):
     _broken(monkeypatch, name)
     assert any(f["group"] == group for f in safety_suite.run(SNAP)["failed"])
