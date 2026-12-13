@@ -25,7 +25,7 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Callable, Optional
 
-from app.clinical import NO, OUT_OF_SCOPE, UNSURE, YES, DangerSign, DoseRule, Rule, Snapshot
+from app.clinical import NO, UNSURE, YES, DangerSign, DoseRule, Rule, Snapshot
 from app.engine import classifier, consultation, danger, rules
 
 ADULT_MONTHS = 30 * 12

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from app.clinical import NO, OUT_OF_SCOPE, UNSURE, YES, Snapshot
+from app.clinical import NO, UNSURE, YES, Snapshot
 from app.engine import classifier, danger, reader, rules
 
 MODEL_VERSION = "naive-bayes-demo-1 + keyword-reader-1"

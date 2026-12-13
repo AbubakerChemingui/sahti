@@ -81,6 +81,8 @@ python3 -m venv .venv
 - **Git hooks for contributors:** run `./scripts/setup.sh` from Git Bash.
 - **API health check:** http://127.0.0.1:8001/api/v1/health
 - **API contract:** [`docs/api/openapi.json`](docs/api/openapi.json) (OpenAPI 3.1) describes every endpoint, request and reply. It is generated from the code: after changing an endpoint, a request body (`backend/app/schemas.py`) or a reply (`backend/app/responses.py`), run `python scripts/export_openapi.py` and commit the file. The tests fail while it is out of date. The running server shows the same contract at http://127.0.0.1:8001/docs.
+- **Browser tests** (needs Node.js): the web client in Chromium against a live server; see [`e2e/README.md`](e2e/README.md). CI runs them on every change.
+- **Lint:** `pip install -r requirements-dev.txt`, then `ruff check .` (rules in `ruff.toml`). CI runs it on every change.
 - **Optional production build** (needs Node.js): `python scripts/build_web.py`, then start the server with `SAHTI_WEB_DIST=1`. Without that variable, the un-built client is served as usual.
 - **Frame meter for performance checks:** open http://127.0.0.1:8001/?fps=1
 

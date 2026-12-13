@@ -7,6 +7,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Browser tests in CI** ([ADR 0009](decisions/0009-browser-tests-and-lint.md)): `e2e/` drives the web client in Chromium against a live server on a throwaway database, and CI runs it in a `browser` job of its own. Breaking the key, the gate or the logout call in the client on purpose made the tests fail. Its 9 tests cover:
+  - the `Idempotency-Key` on answers, confirmations and undo, a lost reply sent again with the same key, and the requests that are never retried;
+  - the profile form's bodies;
+  - the disclaimer gate (deep link, logout, login, Arabic, sign-up);
+  - token renewal and logout.
+- **Lint** ([ADR 0009](decisions/0009-browser-tests-and-lint.md)): `ruff check .` runs in CI, with the rules named in `ruff.toml` (pyflakes and the pycodestyle errors that are not about layout). Two unused imports were removed.
 - **API contract** (SRS NFR-19a, §9; [ADR 0008](decisions/0008-openapi-contract.md)): `docs/api/openapi.json` (OpenAPI 3.1) describes every endpoint, request and reply. `python scripts/export_openapi.py` generates it from the code.
   - Each endpoint names its reply model (`app/responses.py`). The models are documentation only, so no reply is filtered or changed.
   - Every error is the `default` reply, with the §9.1 body.

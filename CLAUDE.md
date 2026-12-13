@@ -23,7 +23,8 @@ Everything below just adds Claude-specific working notes.
 #                 (Windows: .venv\Scripts\activate)
 # run the app:    uvicorn app.main:app --reload --app-dir backend --port 8001   →  http://127.0.0.1:8001/api/v1/health
 # run tests:      pytest
-# lint/format:    not set up yet (ruff planned)
+# browser tests:  cd e2e && npm ci && npx playwright test   (see e2e/README.md)
+# lint:           ruff check .   (format: not enforced)
 ```
 
 ## Project-specific guidance
