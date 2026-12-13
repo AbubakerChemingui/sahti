@@ -6,6 +6,7 @@ created: 2026-11-03
 
 **Decision this enables:** choose the base model to fine-tune for reading own-words descriptions (French + MSA) into question-bank answers — open question OQ-07 ([[SRS — Software Requirements and System Specification]] §19, [[SDD — Architecture Decisions and Quality Scenarios]] ADR-04).
 **Labels:** FACT (with source) · INFERENCE · ASSUMPTION · RECOMMENDATION · [ESTIMATE] (method stated) · [UNKNOWN].
+**Status (2026-12-13):** §5 steps 1–2 done in the repository (`ml/text_reader/`): 300 draft descriptions, test set frozen before any training, keyword-reader baseline measured. Steps 3–7 wait for the training run (`ml/text_reader/bakeoff.ipynb`).
 
 ## 1. What the model must do (FACT, from the project documents)
 | Requirement | Source |

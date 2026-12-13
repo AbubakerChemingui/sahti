@@ -283,7 +283,7 @@ Other diagrams (classes, clinical data, data update, screen flow): PNG files in 
 | **Text reader** — fine-tuned multilingual encoder (mmBERT-base vs XLM-R-base, bake-off) | Own-words text with names, phone numbers and emails removed; the question bank | One yes / no / not-mentioned label per bank question (precision ≥ 0.90); numbers read by fixed patterns | Timeout (3 s) or invalid output → fall back to button questions (E-AI-004) |
 | **Illness classifier** — fast trained classifier (e.g. logistic regression / gradient boosting), calibrated | Age band, sex, pregnancy, language, confirmed answers (no identity data) | Probabilities over the 20 illnesses + out-of-scope, a confidence of 0–100, 2–4 reasons; next question by expected information gain | Timeout (2 s), exception or invalid output → `REFERRAL_FAILURE`, no medicines (NFR-17) |
 
-Both models run in the backend on our own server; no text or health data goes to an external AI service. Neither model can produce a medicine, dose or remedy: the rules engine chooses those from validated data. Not built yet: the base model is chosen by the bake-off (OQ-07), and the training data doesn't exist yet.
+Both models run in the backend on our own server; no text or health data goes to an external AI service. Neither model can produce a medicine, dose or remedy: the rules engine chooses those from validated data. Not built yet: the base model is chosen by the bake-off (OQ-07). Its kit is in `ml/text_reader/`: 300 draft labelled descriptions, a frozen test set and a notebook for a free GPU. The ≥ 1,000 production descriptions and the classifier's case set (§10.4) don't exist yet.
 
 ## 7. Known trade-offs / open questions
 

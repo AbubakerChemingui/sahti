@@ -7,6 +7,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Text reader bake-off kit** (OQ-07, SRS §10.0, AI-12; `ml/text_reader/`, plan in the model-selection note §5). Nothing in the app changes:
+  - 300 labelled descriptions (150 French, 150 MSA, 30 MSA with French words, 20 with typos), written as pairs of the same scenario, with a labelling guide. They are SYNTHETIC drafts that need a native-speaker review (DQ-03);
+  - a split by pair (160 train, 40 validation, 100 test). The test set was frozen before any training, and its hash is checked by the tests;
+  - precision and recall per question and per language, the FR–MSA gap, thresholds raised from 0.70 until validation precision reaches 0.90, and the decision rule;
+  - the app's keyword reader as a baseline on the same test set: precision 0.953 French, 0.890 MSA (gap 6.3 points), recall 0.625;
+  - `bakeoff.ipynb`, a self-contained notebook that fine-tunes mmBERT-base and XLM-R-base on a free Colab or Kaggle GPU and applies the decision rule. It was checked end to end with tiny local models; the real training has not run yet.
 - **Exclusions per reason code** (§15.2): each item the rules withhold now carries an internal code for the metrics: the rule's own code (`CR1`, `RR1`…), `SAME_INGREDIENT` or `UNCODED_ITEM`. The result event lists the codes, and `scripts/metrics_report.py` counts them (`exclusionsPerReason`). The API reply is unchanged: it keeps the reason text only.
 - **Logs and metrics** (SRS §15.1, §15.2, §15.8, NFR-OBS-01, NFR-OBS-02; [ADR 0010](decisions/0010-logs-and-metrics.md)):
   - every request and every consultation step now writes a structured event with its `traceId`: start, own words, confirm, answer, undo, acknowledge, the result, expiry, and the failure guidance (E-SYS-003);
