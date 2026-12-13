@@ -7,6 +7,11 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Logs and metrics** (SRS §15.1, §15.2, §15.8, NFR-OBS-01, NFR-OBS-02; [ADR 0010](decisions/0010-logs-and-metrics.md)):
+  - every request and every consultation step now writes a structured event with its `traceId`: start, own words, confirm, answer, undo, acknowledge, the result, expiry, and the failure guidance (E-SYS-003);
+  - an event holds only listed fields (codes, counts, hashes, versions): never a user id or its hash, an email, a name, an answer or free text; a request replayed from its Idempotency-Key writes none;
+  - `SAHTI_LOG_FORMAT=json` writes one JSON object per line, and is the default in a public deployment;
+  - `scripts/metrics_report.py` counts the §15.2 metrics from such a log: results shown under a danger notice per level (R-17), results with the screening set incomplete (must stay 0), result types, questions and stop reasons, undo, own words, danger words, danger signs, languages, login failures, 429s, latency. It exits with code 1 when an "any occurrence" alert of §15.8 is present.
 - **Security, adversarial and reliability tests** (SRS §16): `test_security_suite.py`.
   - TC-SEC-01: passwords of 8 to 128 characters, a salt of their own, never returned.
   - TC-SEC-02: HSTS from a public deployment.

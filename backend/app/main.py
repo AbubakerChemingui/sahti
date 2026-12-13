@@ -28,10 +28,10 @@ from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app import __version__, limits, profiles
+from app import __version__, limits, observability, profiles
 from app.clinical import BundleError, Snapshot
 from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport, write_audit
-from app.config import Settings
+from app.config import Settings, _flag
 from app.db import Database
 from app.engine import consultation as cons
 from app.engine.consultation import ConsultationError
@@ -208,6 +208,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         fr, ar = MESSAGES.get(code, MESSAGES["E-SYS-001"])
         lang = getattr(request.state, "lang", "fr")
         tid = trace_id(request)
+        request.state.error_code = code   # for the request's log event (§14.4, §15.1)
         body = {"code": code, "message": ar if lang == "ar" else fr, "traceId": tid}
         if detail:
             body["detail"] = detail
@@ -280,6 +281,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def _log_requests(request: Request, call_next):
         start = time.perf_counter()
         tid = trace_id(request)
+        observability.current_trace.set(tid)
         try:
             response = body_too_large(request) or await call_next(request)
         except Exception as exc:   # logged here once, then the request line below with status 500 and latency
@@ -299,8 +301,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if request.url.path.startswith("/api/"):
             # Path with ids hashed, status and latency only — never a body (NFR-09).
             path = _hashed_path(request.url.path)
-            log.info("%s %s %s %.0fms trace=%s", request.method, path, response.status_code,
-                     (time.perf_counter() - start) * 1000, tid)
+            latency = (time.perf_counter() - start) * 1000
+            log.info("%s %s %s %.0fms trace=%s", request.method, path, response.status_code, latency, tid,
+                     extra=observability.fields_of(
+                         "request", endpoint=f"{request.method} {path}", status=response.status_code,
+                         latencyMs=round(latency), traceId=tid, errorCode=getattr(request.state, "error_code", None)))
             if response.status_code in (401, 403, 429):   # SEC-13: refused requests are counted from these lines
                 security_log.warning("denied %s %s %s trace=%s", response.status_code, request.method, path, tid)
         return response
@@ -495,9 +500,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def expire_old(user) -> None:
         """FR-23: an unfinished consultation older than 24 h becomes ABANDONED."""
         limit = _iso(_now() - timedelta(hours=EXPIRY_HOURS))
-        # The version goes up, so an answer being processed at that moment cannot bring the consultation back.
-        api.db.execute("UPDATE consultations SET status = 'ABANDONED', version = version + 1 WHERE user_id = ? "
-                       "AND status = 'IN_PROGRESS' AND started_at < ?", (user["id"], limit))
+        old = api.db.all("SELECT id FROM consultations WHERE user_id = ? AND status = 'IN_PROGRESS' AND started_at < ?",
+                         (user["id"], limit))
+        abandoned = []
+        with api.db.transaction() as tx:
+            for row in old:   # the version goes up, so an answer being processed now cannot bring it back
+                if tx.execute("UPDATE consultations SET status = 'ABANDONED', version = version + 1 WHERE id = ? "
+                              "AND status = 'IN_PROGRESS'", (row["id"],)).rowcount:
+                    abandoned.append(row["id"])
+        for consultation_id in abandoned:
+            observability.emit("consultation.abandoned", consultationHash=_short_hash(consultation_id))
 
     # ------------------------------------------------------------------ health and auth
     @app.get("/api/v1/health", responses={200: {"model": HealthOut}})
@@ -731,6 +743,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"consultationId": consultation_id, "status": state["status"], "pendingStep": state["pendingStep"],
                 "dataStatus": state["dataStatus"], "step": cons.step_view(snap, state), **(extra or {})}
 
+    def step_event(step: str, consultation_id: str, state: dict, snap: Snapshot, before_status: str,
+                   raised=(), **facts) -> None:
+        """NFR-OBS-01 / §15.1: one event per consultation step, and the result's event when the step ends it."""
+        common = {"consultationHash": _short_hash(consultation_id), "dataVersion": state["dataVersion"],
+                  "modelVersion": state["modelVersion"]}
+        observability.emit("consultation.step", step=step, status=state["status"], pendingStep=state["pendingStep"],
+                           newSigns=list(raised), dangerLevel=state["dangerLevel"], **common, **facts)
+        if before_status == "IN_PROGRESS" and state["status"] != "IN_PROGRESS":
+            completed_event(state, snap, common)
+
+    def completed_event(state: dict, snap: Snapshot, common: dict) -> None:
+        """§15.2: result type, the danger level it was shown under (R-17), questions, stop reason, FR-47."""
+        result = state["result"]
+        rec, cls = result.get("recommendation") or {}, result.get("classification") or {}
+        observability.emit(
+            "consultation.completed", resultType=result["resultType"], dangerLevel=state["dangerLevel"],
+            questions=sum(1 for e in state["log"] if e["source"] == "BUTTON"), stopReason=state.get("stopReason"),
+            screeningComplete=cons.screening_complete(snap, state), language=state["language"],
+            illness=result["group"][0] if result["group"] else None, confidence=cls.get("confidence"),
+            prescription=rec.get("prescriptionMayBeNeeded"), noSafeMedicine=rec.get("noSafeMedicine"),
+            excluded=len(rec["exclusions"]) if rec else None, **common)
+
     def starts_limit(user) -> None:
         """SEC-12 / §9.1: 10 consultations per hour per user, counted from the stored consultations so every server
         process agrees."""
@@ -759,7 +793,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                        (consultation_id, user["id"], body.profileId, "IN_PROGRESS", now, api.cipher.encrypt(state)))
         # Sets the status and result type (a baby is referred at once); a danger sign raised here is audited too.
         commit(consultation_id, state, 0, raised=state["dangerSignCodes"])
-        log.info("consultation started #%s", _short_hash(consultation_id))
+        common = {"consultationHash": _short_hash(consultation_id), "dataVersion": state["dataVersion"],
+                  "modelVersion": state["modelVersion"]}
+        observability.emit("consultation.started", status=state["status"], language=state["language"],
+                           uncodedItems=sum(1 for i in state["profile"]["items"] if not i.get("termCode")), **common)
+        if state["status"] != "IN_PROGRESS":   # a baby is referred at once (FR-14)
+            completed_event(state, snap, common)
         return consultation_reply(consultation_id, state, snap)
 
     @app.get("/api/v1/consultations/{consultation_id}", responses={200: {"model": ConsultationStateOut}})
@@ -772,7 +811,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return consultation_reply(consultation_id, state, snap, {
             "answers": [{"seq": e["seq"], "questionCode": e["questionCode"]} for e in state["log"]]})
 
-    def mutate(consultation_id: str, user, action, key: str | None = None, request_id=None) -> dict:
+    def mutate(consultation_id: str, user, action, key: str | None = None, request_id=None, step: str = "",
+               facts: dict | None = None) -> dict:
         """One step of a consultation: read, act, save with the version check. With an Idempotency-Key (FR-23,
         §14.3), a request sent again gets the reply stored the first time instead of being applied twice; the key
         is checked before anything else, so the reply comes back even if the consultation finished meanwhile.
@@ -796,6 +836,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raised = [code for code in state["dangerSignCodes"] if code not in signs]
             reply = consultation_reply(consultation_id, state, snap, extra)
             if commit(consultation_id, state, row["version"], key, fingerprint, reply, raised):
+                step_event(step, consultation_id, state, snap, row["status"], raised, **(facts or {}))
                 return reply
         log.error("consultation #%s kept changing during a step", _short_hash(consultation_id))
         fail("E-SYS-001", 500)
@@ -803,11 +844,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/v1/consultations/{consultation_id}/description", responses={200: {"model": DescriptionOut}})
     def describe(consultation_id: str, body: DescriptionIn, user=PATIENT):
         """API-27."""
+        facts = {}
+
         def action(snap, state):
             out = cons.describe(snap, state, body.text, known_names(user))
             out.pop("step", None)
+            facts.update(converted=len(out.get("converted") or []), fallback=bool(out.get("fallback")),
+                         dangerWords=len(out.get("dangerConfirmations") or []))   # counts only, never the text
             return out
-        return mutate(consultation_id, user, action)
+        return mutate(consultation_id, user, action, step="own_words", facts=facts)
 
     @app.post("/api/v1/consultations/{consultation_id}/description/confirmations",
               responses={200: {"model": ConsultationOut}}, openapi_extra=idempotency_header(required=False))
@@ -815,25 +860,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """API-28 (Idempotency-Key accepted). Every item sent must come from the conversion result, once."""
         confirmed = [i.questionCode for i in body.items if i.confirmed]
         rejected = [i.questionCode for i in body.items if not i.confirmed]
-        return mutate(consultation_id, user,
-                      lambda snap, state: cons.confirm_converted(snap, state, confirmed, rejected) and None,
-                      idempotency_key(request, required=False), ["confirmations", body.model_dump()])
+        facts = {}
+
+        def action(snap, state):
+            offered = len(state["converted"])   # items left out of the request count as rejected (API-28)
+            cons.confirm_converted(snap, state, confirmed, rejected)
+            facts.update(confirmed=len(confirmed), rejected=offered - len(confirmed))
+        return mutate(consultation_id, user, action, idempotency_key(request, required=False),
+                      ["confirmations", body.model_dump()], step="confirm", facts=facts)
 
     @app.post("/api/v1/consultations/{consultation_id}/answers", responses={200: {"model": ConsultationOut}},
               openapi_extra=idempotency_header(required=True))
     def answer(consultation_id: str, body: AnswerIn, request: Request, user=PATIENT):
         """API-18 (Idempotency-Key required)."""
         key = idempotency_key(request, required=True)
-        return mutate(consultation_id, user,
-                      lambda snap, state: cons.answer(snap, state, body.questionCode, body.value) and None,
-                      key, ["answers", body.model_dump()])
+        facts = {}
+
+        def action(snap, state):
+            pending = state["pendingStep"] == "DANGER_CONFIRMATION"
+            cons.answer(snap, state, body.questionCode, body.value)
+            if pending:   # §15.2: a danger word of the own words, confirmed or denied (no text)
+                fired = any(s.question == body.questionCode and s.code in state["dangerSignCodes"]
+                            for s in snap.danger_signs)
+                facts["dangerConfirmation"] = "confirmed" if fired else "denied"
+        return mutate(consultation_id, user, action, key, ["answers", body.model_dump()], step="answer", facts=facts)
 
     @app.post("/api/v1/consultations/{consultation_id}/answers/undo", responses={200: {"model": ConsultationOut}},
               openapi_extra=idempotency_header(required=False))
     def undo(consultation_id: str, request: Request, user=PATIENT):
         """API-29 (Idempotency-Key accepted): an undo sent twice with one key undoes once."""
         return mutate(consultation_id, user, lambda snap, state: cons.undo(snap, state) and None,
-                      idempotency_key(request, required=False), ["undo"])
+                      idempotency_key(request, required=False), ["undo"], step="undo")
 
     @app.get("/api/v1/consultations/{consultation_id}/result", responses={200: {"model": ResultOut}})
     def result(consultation_id: str, user=PATIENT):
@@ -846,6 +903,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # NFR-09: the error's type and where it was raised, never its message, which can hold a value
             log.error("result assembly failed #%s: %s at %s", _short_hash(consultation_id), type(exc).__name__,
                       _where(exc))
+            observability.emit("consultation.result_failed", consultationHash=_short_hash(consultation_id),
+                               errorCode="E-SYS-003")   # §15.8: any occurrence alerts
             lang = state.get("language", "fr")
             view = {"resultType": "REFERRAL_FAILURE", "message": cons.REFERRAL_MESSAGES["REFERRAL_FAILURE"][lang],
                     "remedies": [], "medicines": [], "dangerNotice": cons.danger_notice(state),
@@ -863,6 +922,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             row, state = load_consultation(user, consultation_id)
             cons.acknowledge(state)
             if commit(consultation_id, state, row["version"]):
+                step_event("acknowledge", consultation_id, state, None, row["status"])
                 return {"status": "COMPLETED"}
         fail("E-SYS-001", 500)
 
@@ -1023,5 +1083,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+# §15.1: JSON lines in a public deployment, readable text for the local demo; SAHTI_LOG_FORMAT overrides both.
+observability.configure_logging(os.getenv("SAHTI_LOG_FORMAT")
+                                or ("json" if _flag("SAHTI_PUBLIC_DEPLOYMENT") else "text"))
 app = create_app()

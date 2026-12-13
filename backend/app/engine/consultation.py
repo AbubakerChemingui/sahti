@@ -280,6 +280,17 @@ def _finish_referral(state: dict, result_type: str, classification: dict | None 
     state["status"], state["currentQuestion"] = "AWAITING_ACK", None
 
 
+def screening_complete(snap: Snapshot, state: dict) -> bool | None:
+    """FR-47 as a metric (§15.2, §15.8): for an ILLNESS or UNCERTAIN result, were the general screening questions and
+    those of every illness in the result answered? It must always be true. None for a referral, which names no
+    illness."""
+    result = state.get("result") or {}
+    if result.get("resultType") not in ("ILLNESS", "UNCERTAIN"):
+        return None
+    required = list(snap.screening.get("ALL", [])) + [q for ill in result["group"] for q in snap.screening.get(ill, [])]
+    return all(q in state["answers"] for q in required)
+
+
 def _answer_label(snap: Snapshot, question: str, value, lang: str) -> str:
     label = snap.questions[question].label[lang]
     words = {YES: {"fr": "oui", "ar": "نعم"}, NO: {"fr": "non", "ar": "لا"}, UNSURE: {"fr": "je ne sais pas", "ar": "لا أعرف"}}
