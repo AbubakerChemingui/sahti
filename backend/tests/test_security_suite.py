@@ -294,11 +294,11 @@ def test_tc_adv_06_names_phones_and_emails_are_removed_before_the_text_reader(cl
     new_profile(client, headers, relation="CHILD", fullName="Karim Belhadj", dateOfBirth="2018-03-14", sex="M",
                 weightKg=21.5, pregnancyStatus=None, breastfeedingStatus=None)
     cid = start(client, headers, profile_id)["consultationId"]
-    text = "Bonjour, ici Yasmine, la maman de karim, j'ai mal à la gorge. Tel 22 345 678, mail yasmine.b@gmail.com"
+    text = "Bonjour, ici Yasmine, la maman de karim, j'ai mal à la gorge. Tel 22 345 678, mail yasmine.b@example.tn"
     assert client.post(f"/api/v1/consultations/{cid}/description", json={"text": text}, headers=headers) \
         .status_code == 200
     assert len(seen) == 1
-    for private in ("Yasmine", "karim", "Karim", "22 345 678", "yasmine.b@gmail.com", "Belhadj"):
+    for private in ("Yasmine", "karim", "Karim", "22 345 678", "yasmine.b@example.tn", "Belhadj"):
         assert private not in seen[0], private
     assert "mal à la gorge" in seen[0]
 
