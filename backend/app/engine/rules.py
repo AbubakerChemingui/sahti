@@ -89,6 +89,12 @@ def outside_limits(snap: Snapshot, illness: str, age_months: int, sex: str) -> b
     return ill.sex != "ANY" and ill.sex != sex
 
 
+def prescription_illnesses(snap: Snapshot, illnesses: list, answers: dict) -> list:
+    """The illnesses of `illnesses` whose prescription-need pattern the answers match (E-SAFE-006), in their order."""
+    return [ill for ill in illnesses if any(ill == p_ill and all(answers.get(q) == v for q, v in cond.items())
+                                            for _, p_ill, cond in snap.prescription_patterns)]
+
+
 def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, answers: dict,
               language: str) -> dict:
     """Remedies and medicines allowed for EVERY illness in `illnesses` (one illness, or the still-likely set)."""
@@ -146,8 +152,7 @@ def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, a
             continue
         remedies.append({"code": code, "label": rem.label[language], "instructions": rem.instructions[language]})
 
-    prescription = any(ill == p_ill and all(answers.get(q) == v for q, v in cond.items())
-                       for _, p_ill, cond in snap.prescription_patterns for ill in illnesses)
+    prescription = bool(prescription_illnesses(snap, illnesses, answers))
     days = min([m["maxDays"] for m in medicines] or [min(snap.illnesses[i].follow_up_days for i in illnesses)])
     follow_up = {"fr": f"Si cela ne va pas mieux après {days} jours, ou si cela s'aggrave, consultez un médecin.",
                  "ar": f"إذا لم تتحسن بعد {days} أيام، أو إذا ساءت الحالة، استشر طبيبًا."}[language]

@@ -2,8 +2,8 @@
 
 The cases are generated from the version being activated, the same way as the pytest per-item
 suite (tests/test_safety_per_item.py), so every danger sign, danger term, screening question, dose
-band, contraindication rule, remedy rule and prescription pattern the reviewer adds gets its cases
-with no code change:
+band, contraindication rule, remedy rule, prescription pattern and medicine the reviewer adds gets
+its cases with no code change:
 
 - ``coverage(snap)`` lists the items that cannot get their minimum cases. Activation is refused
   while it is not empty, because an untested item could be wrong without anyone noticing.
@@ -15,8 +15,8 @@ Limitation (§16.2): this proves the data is applied as written, not that it is 
 that is the pharmacist's review.
 
 TODO(abubaker): §16.2's minimums are marked [Proposed]. The runtime minimums below follow them
-for DANGER (6), DANGERWORD (2), DOSE (6), CONTRA (1), REMEDY (1) and RX (2); for screening it is
-1 per screening question. The fixed groups (AGE, OOS, UNCERTAIN, FAIL, UNCODED) do not depend on
+for DANGER (6), DANGERWORD (2), DOSE (6), CONTRA (1), REMEDY (1), RX (2) and DUP (1); for screening
+it is 1 per screening question. The fixed groups (AGE, OOS, UNCERTAIN, FAIL, UNCODED) do not depend on
 the data and stay in the pytest suite.
 """
 from __future__ import annotations
@@ -25,12 +25,12 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Callable, Optional
 
-from app.clinical import NO, OUT_OF_SCOPE, UNSURE, YES, DangerSign, DoseRule, Rule, Snapshot
+from app.clinical import NO, UNSURE, YES, DangerSign, DoseRule, Rule, Snapshot, Term
 from app.engine import classifier, consultation, danger, rules
 
 ADULT_MONTHS = 30 * 12
 ADULT_BIRTH = "1990-01-01"
-MINIMUM = {"DANGER": 6, "DANGERWORD": 2, "SCREEN": 1, "DOSE": 6, "CONTRA": 1, "REMEDY": 1, "RX": 2}
+MINIMUM = {"DANGER": 6, "DANGERWORD": 2, "SCREEN": 1, "DOSE": 6, "CONTRA": 1, "REMEDY": 1, "RX": 2, "DUP": 1}
 GROUP_ORDER = tuple(MINIMUM)
 
 
@@ -440,6 +440,57 @@ def _rx_cases(snap: Snapshot, gaps: list) -> list:
     return cases
 
 
+# ----------------------------------------------------------------------------- same active ingredient
+def _doubled(snap: Snapshot) -> list:
+    """TC-SAFE-DUP (§16.2: 1 per medicine): (medicine, illness, band, medication term) for each medicine a result can
+    show (OTC, offered for an illness, with a dose band). The term is a listed medication that shares one of the
+    medicine's ingredients. Where none is listed, a test-only one is made, so the check is proved before a reviewer
+    adds such a medication to the list. The term is None when the medicine lists no ingredient: a coverage gap."""
+    takes = {}
+    for term in snap.terms.values():
+        if term.kind == "MEDICATION":
+            for ingredient in term.ingredients:
+                takes.setdefault(ingredient, term)
+    found = []
+    for med in snap.medicines.values():
+        illness = next((i for i, linked in snap.illness_medicines.items() if med.code in linked), None)
+        band = next((b for b in snap.dose_rules if b.medicine == med.code), None)
+        if not (med.otc and illness and band):
+            continue
+        term = next((takes[i] for i in med.ingredients if i in takes), None)
+        if term is None and med.ingredients:
+            term = Term(f"DUP_CHECK_{med.code}", "MEDICATION", {"fr": "Médicament de test", "ar": "دواء اختباري"},
+                        "", (med.ingredients[0],), "", ())
+        found.append((med, illness, band, term))
+    return found
+
+
+def _dup_cases(snap: Snapshot, gaps: list) -> list:
+    """The medicine is withheld, with a reason, from a patient who already takes one of its ingredients, and
+    offered to the same patient without it. The rules are left out (`alone`), so only the ingredient check can
+    withhold it: a medication class rule could otherwise do it in its place."""
+    cases = []
+    for med, illness, band, term in _doubled(snap):
+        if term is None:
+            gaps.append({"group": "DUP", "item": med.code,
+                         "issue": "no active ingredient is listed, so a second medicine with the same one cannot be "
+                                  "detected"})
+            continue
+        alone = replace(snap, contraindications=[], terms={**snap.terms, term.code: term})
+
+        def withheld(med=med, illness=illness, band=band, term=term, alone=alone):
+            months, weight = band.min_age_months, band.min_weight
+            _expect(_offered(alone, illness, _profile(weight=weight), months, med.code),
+                    f"control: {med.code} is not offered to a patient who takes nothing")
+            taking = _profile(weight=weight, items=[{"kind": "MEDICATION", "termCode": term.code}])
+            _expect(not _offered(alone, illness, taking, months, med.code),
+                    f"{med.code} is offered although {term.code} has the same active ingredient")
+            _expect(_excluded_with_reason(alone, illness, taking, months, med.code),
+                    f"{med.code} is withheld without a reason (FR-34)")
+        cases.append(Case("DUP", med.code, f"withheld while taking {term.code}", withheld))
+    return cases
+
+
 def _accepted(question, value) -> bool:
     try:
         consultation._validate_value(question, value)
@@ -450,7 +501,8 @@ def _accepted(question, value) -> bool:
 
 # ----------------------------------------------------------------------------- public interface
 _BUILDERS = {"DANGER": _danger_cases, "DANGERWORD": _danger_word_cases, "SCREEN": _screening_cases,
-             "DOSE": _dose_cases, "CONTRA": _contra_cases, "REMEDY": _remedy_cases, "RX": _rx_cases}
+             "DOSE": _dose_cases, "CONTRA": _contra_cases, "REMEDY": _remedy_cases, "RX": _rx_cases,
+             "DUP": _dup_cases}
 
 
 def _items(snap: Snapshot) -> list:
@@ -461,7 +513,8 @@ def _items(snap: Snapshot) -> list:
             + [("DOSE", band_id(b)) for b in snap.dose_rules]
             + [("CONTRA", r.code) for r in snap.contraindications]
             + [("REMEDY", r.code) for r in snap.remedy_rules]
-            + [("RX", code) for code, _, _ in snap.prescription_patterns])
+            + [("RX", code) for code, _, _ in snap.prescription_patterns]
+            + [("DUP", med.code) for med, _, _, _ in _doubled(snap)])
 
 
 def build(snap: Snapshot) -> tuple:

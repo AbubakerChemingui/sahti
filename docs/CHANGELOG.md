@@ -7,6 +7,36 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Logs and metrics** (SRS §15.1, §15.2, §15.8, NFR-OBS-01, NFR-OBS-02; [ADR 0010](decisions/0010-logs-and-metrics.md)):
+  - every request and every consultation step now writes a structured event with its `traceId`: start, own words, confirm, answer, undo, acknowledge, the result, expiry, and the failure guidance (E-SYS-003);
+  - an event holds only listed fields (codes, counts, hashes, versions): never a user id or its hash, an email, a name, an answer or free text; a request replayed from its Idempotency-Key writes none;
+  - `SAHTI_LOG_FORMAT=json` writes one JSON object per line, and is the default in a public deployment;
+  - `scripts/metrics_report.py` counts the §15.2 metrics from such a log: results shown under a danger notice per level (R-17), results with the screening set incomplete (must stay 0), result types, questions and stop reasons, undo, own words, danger words, danger signs, languages, login failures, 429s, latency. It exits with code 1 when an "any occurrence" alert of §15.8 is present.
+- **Security, adversarial and reliability tests** (SRS §16): `test_security_suite.py`.
+  - TC-SEC-01: passwords of 8 to 128 characters, a salt of their own, never returned.
+  - TC-SEC-02: HSTS from a public deployment.
+  - TC-SEC-03: no health data, names or free text readable in a raw copy of the database.
+  - TC-SEC-04: every endpoint that takes a profile or consultation id answers 404 to another user and changes nothing. The list of endpoints comes from the API contract, so a new one is checked without anyone adding it.
+  - TC-SEC-05: values seeded into a whole session never reach the logs.
+  - TC-SEC-06: a whole session opens no outside connection.
+  - TC-ADV-01 – 03 and 06: a danger answer taken back stays on the result; skipped or out-of-order calls are refused and change nothing; forged ids are never found and never break the server; names, phone numbers and emails are removed before the text reader.
+  - TC-REL-01: a storage failure in the middle of a step leaves nothing of it, and the same request sent again is applied once.
+  - TC-REL-02: a server killed mid-consultation loses nothing, and the consultation resumes after the restart.
+- **HSTS** (SEC-06, NFR-07): in a public deployment every reply carries `Strict-Transport-Security: max-age=31536000; includeSubDomains`. Ending TLS and refusing plain HTTP is the host's job; whether the app should also refuse HTTP is an open question.
+- **Safety suite at its SRS minimums** (§16.2): `test_safety_fixed_groups.py` adds the groups that do not grow with the clinical data, and CI runs it with the other safety tests. A fixed stub stands in for the model, as §16.2 asks, while the screening gate, stop rule and still-likely set run as in production.
+  - TC-SAFE-AGE (4): 1 y 11 m is referred with no question; exactly 2 y starts; an unsure weight counts 3 kg less at 17 y and not at 18 y.
+  - TC-SAFE-OOS (10): an out-of-scope classification gives no medicine and no remedy, whatever the symptoms, the profile, the own words or a danger notice.
+  - TC-SAFE-UNCERTAIN (8): the threshold is 60 % (59 / 60 / 61). Sets of 2 and 3 illnesses get only what they all share, still checked against the profile; a child gets the band of its weight.
+  - TC-SAFE-FAIL (5 + 2): a failure in the model, the rules engine, the danger check (after an answer, in the own-words scan, during a danger confirmation) or the clinical data ends with the failure guidance; so does a result that cannot be assembled (API-19), which keeps its danger notice.
+  - TC-SAFE-UNCODED (3) and the two extra TC-SAFE-SCREEN cases: a model sure of itself right after the own words still waits for screening, and a danger answer to screening shows the notice before the result.
+- **TC-SAFE-DUP at activation** (FR-39, §16.2: 1 per medicine): the suite generated from each clinical data version now checks, for every medicine a result can show, that it is withheld, with a reason, from a patient already taking one of its active ingredients. Where no listed medication shares the ingredient, the case uses a test-only one, so the check is proved before a reviewer adds such a medication. A medicine with no active ingredient listed is a coverage gap, so activation is refused. The demo bundle now has 238 cases (DUP: 6).
+- **Browser test** `own-words.spec.js`: a result returned for the own-words text opens the result screen.
+- **Browser tests in CI** ([ADR 0009](decisions/0009-browser-tests-and-lint.md)): `e2e/` drives the web client in Chromium against a live server on a throwaway database, and CI runs it in a `browser` job of its own. Breaking the key, the gate or the logout call in the client on purpose made the tests fail. Its 9 tests cover:
+  - the `Idempotency-Key` on answers, confirmations and undo, a lost reply sent again with the same key, and the requests that are never retried;
+  - the profile form's bodies;
+  - the disclaimer gate (deep link, logout, login, Arabic, sign-up);
+  - token renewal and logout.
+- **Lint** ([ADR 0009](decisions/0009-browser-tests-and-lint.md)): `ruff check .` runs in CI, with the rules named in `ruff.toml` (pyflakes and the pycodestyle errors that are not about layout). Two unused imports were removed.
 - **API contract** (SRS NFR-19a, §9; [ADR 0008](decisions/0008-openapi-contract.md)): `docs/api/openapi.json` (OpenAPI 3.1) describes every endpoint, request and reply. `python scripts/export_openapi.py` generates it from the code.
   - Each endpoint names its reply model (`app/responses.py`). The models are documentation only, so no reply is filtered or changed.
   - Every error is the `default` reply, with the §9.1 body.
@@ -64,6 +94,14 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- **A danger sign could be stored without its notice** (FR-18, TC-SAFE-FAIL). If the danger check found a sign but could not compute its level, the failure guidance was saved with the sign and no level, so no notice and no 190/198 were shown. The codes and the level are now stored together. A sign found whose level cannot be computed is kept as EMERGENCY, the most protective notice.
+- **Writing a log event could fail a step that was already saved** (NFR-OBS-01). The step then answered 500, and own words or an acknowledgement could not be sent again. An error while writing an event is now logged (type and place only) and the reply goes out.
+- **Metrics:** a failed danger check was counted as a denied danger word. In an UNCERTAIN result, a prescription message was counted under the most likely illness instead of the illness whose pattern matched.
+- **HSTS was missing on the last-resort error reply** of a public deployment, which is sent outside the request middleware (SEC-06).
+- **Tests on Windows:** one test put a temporary path into Python code, where `C:\Users\…` reads as an escape; the settings now go in the environment. The kill-and-restart test (TC-REL-02) tries another port when its port is taken meanwhile. The browser tests accept a Python path with spaces (`SAHTI_E2E_PYTHON`).
+- **A result that could not be assembled logged the exception's message** (NFR-09), which can hold a value from the request. Its log line now holds the error type and where it was raised, as for other unexpected errors.
+- **A failure of the danger check could end in an error instead of the failure guidance** (NFR-17, TC-SAFE-FAIL). If the danger-sign check failed after an answer, during a danger confirmation, or while scanning the own-words text, the request ended in 500 E-SYS-001. The consultation now ends with the REFERRAL_FAILURE guidance ("consult a pharmacist or a doctor"), with no medicine and no further question; the signs found before stay on the notice. The model, the rules engine and the result were already protected this way.
+- **The web client crashed when the reply to the own-words text was already a result**, which happens when a part of the service fails at that moment. It now opens the result screen.
 - **An unexpected error broke the log rule** (NFR-09, §14.4). Its log line held the raw path, with a consultation, profile or import id in clear, and its traceback ended with the exception's message, which can hold a value from the request. uvicorn logged that traceback a second time. The error is now caught in the app and logged once: E-SYS-001, the path with ids hashed, the error type, the app code it went through (file, line and function) and the trace id, never the message. The usual request line follows, with status 500 and the latency. The reply is unchanged (500 E-SYS-001).
 - **The OpenAPI document did not describe the API** (NFR-19a). It described no reply body (only `/health` had a schema, an object with any fields), and 25 of the 29 operations listed a 422 reply that the API never sends: an invalid request gets 400 with the §9.1 body. `DELETE /api/v1/me` was listed as 200 instead of 204, and the Idempotency-Key header and the upload body were missing.
 - **uvicorn's access log broke the log rule** (NFR-09, §14.4): each request line held the client's IP address and the raw ids in the path, such as a consultation id. That log is now off whatever way uvicorn is started (checked with plain, `--reload`, `--workers` and `--factory` runs). The app's own request log replaces it: method, path with ids hashed, status, time and trace id.

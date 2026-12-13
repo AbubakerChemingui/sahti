@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from app.clinical import NO, OUT_OF_SCOPE, UNSURE, YES, Snapshot
+from app.clinical import NO, UNSURE, YES, Snapshot
 from app.engine import classifier, danger, reader, rules
 
 MODEL_VERSION = "naive-bayes-demo-1 + keyword-reader-1"
@@ -78,7 +78,11 @@ def describe(snap: Snapshot, state: dict, text: str, known_names: list) -> dict:
         raise ConsultationError("E-CONS-006", 409, "own words are only possible before the first answer")
     state["ownWordsText"] = text
     state["redactedText"] = reader.redact(text, known_names)
-    signs = danger.scan_text(snap, text)
+    try:
+        signs = danger.scan_text(snap, text)
+    except Exception:  # NFR-17: without the scan a danger word could be converted unconfirmed (FR-42)
+        _danger_check_failed(state)
+        return {"pendingStep": "NONE", "converted": [], "step": step_view(snap, state)}
     if signs:
         state["pendingStep"] = "DANGER_CONFIRMATION"
         state["pendingDanger"] = signs
@@ -138,7 +142,8 @@ def answer(snap: Snapshot, state: dict, question: str, value) -> dict:
     _store(state, question, value, "BUTTON")
     if state["pendingStep"] == "DANGER_CONFIRMATION":
         state["pendingDanger"] = [s for s in state["pendingDanger"] if _sign(snap, s).question != question]
-        _check_danger(snap, state)
+        if not _danger_checked(snap, state):
+            return step_view(snap, state)
         if state["pendingDanger"]:
             state["currentQuestion"] = _sign(snap, state["pendingDanger"][0]).question
             return step_view(snap, state)
@@ -202,18 +207,50 @@ def _store(state: dict, question: str, value, source: str) -> None:
 
 
 def _check_danger(snap: Snapshot, state: dict) -> None:
-    """FR-17 / FR-18: new signs raise the persistent notice; the level never goes down."""
+    """FR-17 / FR-18: new signs raise the persistent notice; the level never goes down.
+
+    The codes and the level are stored together, once both are known: a failed check is saved with the failure
+    guidance (TC-SAFE-FAIL), so it must never leave a sign stored without its level, which would show no notice. A
+    sign found whose level cannot be computed is kept with the most protective level, EMERGENCY (fail closed), and
+    the error is raised again."""
     found = danger.check_answers(snap, state["answers"])
     new = [c for c in found if c not in state["dangerSignCodes"]]
-    state["dangerSignCodes"] += new
-    state["dangerLevel"] = danger.highest_level(snap, state["dangerSignCodes"], state["dangerLevel"])
-    state["newDanger"] = new
+    codes = state["dangerSignCodes"] + new
+    try:
+        level = danger.highest_level(snap, codes, state["dangerLevel"])
+    except Exception:
+        if new:
+            state["dangerSignCodes"], state["dangerLevel"], state["newDanger"] = codes, "EMERGENCY", new
+        raise
+    state["dangerSignCodes"], state["dangerLevel"], state["newDanger"] = codes, level, new
 
 
 def _after_answers(snap: Snapshot, state: dict) -> dict:
-    _check_danger(snap, state)
-    _advance(snap, state)
+    if _danger_checked(snap, state):
+        _advance(snap, state)
     return step_view(snap, state)
+
+
+def _danger_checked(snap: Snapshot, state: dict) -> bool:
+    """The FR-17 check after new answers. False when the check itself failed, and the consultation has then ended."""
+    state["newDanger"] = []   # only the signs of this step are new, also when the check fails
+    try:
+        _check_danger(snap, state)
+    except ConsultationError:
+        raise
+    except Exception:
+        _danger_check_failed(state)
+        return False
+    return True
+
+
+def _danger_check_failed(state: dict) -> None:
+    """NFR-17 / TC-SAFE-FAIL: when the danger check fails, no one can tell whether a danger sign is present. The
+    consultation ends with the failure guidance, never with another question or a recommendation. The signs found
+    before, and any found by the failed check (`_check_danger`), stay on the notice."""
+    state["pendingStep"], state["pendingDanger"], state["converted"] = "NONE", [], []
+    state["dangerCheckFailed"] = True   # §15.2: a danger word then counts neither as confirmed nor as denied
+    _finish_referral(state, "REFERRAL_FAILURE")
 
 
 def _advance(snap: Snapshot, state: dict) -> None:
@@ -253,6 +290,17 @@ def _finish_referral(state: dict, result_type: str, classification: dict | None 
     state["result"] = {"resultType": result_type, "classification": classification, "group": [],
                        "recommendation": None}
     state["status"], state["currentQuestion"] = "AWAITING_ACK", None
+
+
+def screening_complete(snap: Snapshot, state: dict) -> bool | None:
+    """FR-47 as a metric (§15.2, §15.8): for an ILLNESS or UNCERTAIN result, were the general screening questions and
+    those of every illness in the result answered? It must always be true. None for a referral, which names no
+    illness."""
+    result = state.get("result") or {}
+    if result.get("resultType") not in ("ILLNESS", "UNCERTAIN"):
+        return None
+    required = list(snap.screening.get("ALL", [])) + [q for ill in result["group"] for q in snap.screening.get(ill, [])]
+    return all(q in state["answers"] for q in required)
 
 
 def _answer_label(snap: Snapshot, question: str, value, lang: str) -> str:

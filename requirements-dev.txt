@@ -2,3 +2,4 @@
 -r requirements.txt
 openpyxl>=3.1      # scripts/build_review_pack.py (pharmacist review workbook)
 coverage>=7.4      # branch coverage gate on the safety modules (NFR-16a)
+ruff==0.17.7       # lint (ruff.toml); pinned, because the rules a version checks by default change

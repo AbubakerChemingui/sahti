@@ -77,6 +77,11 @@ data/raw/
 *.db
 *.sqlite3
 
+# Browser tests (e2e/): the throwaway database and Playwright's reports
+e2e/.tmp/
+e2e/test-results/
+e2e/playwright-report/
+
 # =============================================================================
 # Java / Kotlin / Android
 # =============================================================================

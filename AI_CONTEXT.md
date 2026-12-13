@@ -31,7 +31,8 @@ Design documents (source of truth for behaviour):
 | Backend framework | FastAPI served by Uvicorn; REST JSON under `/api/v1` ([ADR 0002](docs/decisions/0002-backend-python-fastapi.md)) |
 | Database | SQLite for the course demo, PostgreSQL from the pilot, one data-access layer, **no database-specific SQL** (design ADR-13) |
 | Package manager | pip + venv, `requirements.txt` |
-| Testing | pytest — run `pytest` at the repo root (config in `pytest.ini`) |
+| Testing | pytest — run `pytest` at the repo root (config in `pytest.ini`); browser tests of the web client with Playwright in `e2e/` (`e2e/README.md`) |
+| Lint | ruff — `ruff check .` (rules in `ruff.toml`, version pinned in `requirements-dev.txt`) |
 | AI | fine-tuned encoder (text reader) + classical trained classifier, both served on our own server; trained on free cloud GPUs (not added yet) |
 | Deploy | local laptop for the course demo; free-tier hosting later (OQ-08) |
 
