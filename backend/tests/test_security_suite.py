@@ -85,6 +85,19 @@ def test_tc_sec_02_a_public_deployment_sends_hsts_on_every_response(tmp_path):
         assert public.get(path).headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains", path
 
 
+def test_tc_sec_02_a_public_deployment_sends_hsts_on_its_last_resort_error_reply_too(tmp_path, monkeypatch):
+    """An error in the request middleware itself is answered by the last-resort handler, outside the middleware."""
+    public = TestClient(main.create_app(settings(tmp_path, public_deployment=True, encryption_secret="a-real-key-1",
+                                                 jwt_secret="a-real-secret-1")), raise_server_exceptions=False)
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("logging down")
+    monkeypatch.setattr(main.observability, "fields_of", broken)   # used by the middleware's request line
+    response = public.get("/api/v1/health")
+    assert response.status_code == 500 and error_code(response) == "E-SYS-001"
+    assert response.headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains"
+
+
 def test_tc_sec_02_the_local_demo_over_http_sends_no_hsts(client):
     assert "Strict-Transport-Security" not in client.get("/api/v1/health").headers
 
@@ -273,8 +286,8 @@ def test_tc_adv_03_forged_ids_are_never_found_and_never_break_the_server(client,
         reply = response.json()
         if "error" in reply:
             assert reply["error"]["code"].startswith(("E-CONS-00", "E-VAL-"))
-        else:   # an id with "/" matches no endpoint: the router's own 404 (unknown paths are left to it)
-            assert reply == {"detail": "Not Found"}
+        else:   # an id with "/" matches no endpoint: the router's own 404. Not the §9.1 body yet: §14.2 names no
+            assert reply == {"detail": "Not Found"}   # code for it, see TODO(abubaker) in main._http_error
     start_forged = client.post("/api/v1/consultations", json={"profileId": forged}, headers=headers)
     assert start_forged.status_code in (400, 404) and error_code(start_forged) in ("E-CONS-004", "E-VAL-001")
 
@@ -364,53 +377,64 @@ def _free_port():
         return s.getsockname()[1]
 
 
-def _serve(db: Path, port: int) -> subprocess.Popen:
+def _start(db: Path) -> tuple:
+    """A server on the database `db`, on a free port: (process, API base URL). Another process can take the port
+    between `_free_port()` and uvicorn's bind, so a server that does not start is tried again on another port. Local
+    calls never go through a proxy of the environment (trust_env=False)."""
     env = {**os.environ, "SAHTI_DATABASE_URL": f"sqlite:///{db}", "SAHTI_SCRYPT_N": "1024",
            "SAHTI_PUBLIC_DEPLOYMENT": "false", "SAHTI_AUTH_REQUESTS_PER_MINUTE": "1000"}
-    process = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--app-dir", str(ROOT / "backend"),
-                                "--port", str(port)], env=env, cwd=ROOT, stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL)
-    for _ in range(100):
-        try:
-            if httpx.get(f"http://127.0.0.1:{port}/api/v1/health", timeout=1).status_code == 200:
-                return process
-        except httpx.HTTPError:
-            time.sleep(0.1)
-    process.kill()
+    for _attempt in range(3):
+        port = _free_port()
+        process = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--app-dir",
+                                    str(ROOT / "backend"), "--port", str(port)], env=env, cwd=ROOT,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(100):
+            if process.poll() is not None:
+                break   # it exited: the port was taken meanwhile
+            try:
+                if httpx.get(f"http://127.0.0.1:{port}/api/v1/health", timeout=1, trust_env=False).status_code == 200:
+                    return process, f"http://127.0.0.1:{port}/api/v1"
+            except httpx.HTTPError:
+                time.sleep(0.1)
+        process.kill()
+        process.wait(timeout=10)
     raise AssertionError("the server did not start")
 
 
+def _stop(process: subprocess.Popen) -> None:
+    process.kill()   # SIGKILL: no shutdown handler runs
+    process.wait(timeout=10)
+
+
 def test_tc_rel_02_a_server_killed_mid_consultation_loses_nothing_and_the_consultation_resumes(tmp_path):
-    db, port = tmp_path / "crash.db", _free_port()
-    server = _serve(db, port)
+    db = tmp_path / "crash.db"
+    server, url = _start(db)
     try:
-        api = httpx.Client(base_url=f"http://127.0.0.1:{port}/api/v1", timeout=10)
-        signed = api.post("/auth/register", json={
-            "email": f"{uuid.uuid4().hex[:8]}@example.tn", "password": PASSWORD, "language": "fr",
-            "isAdultConfirmed": True, "consent": {"granted": True, "textVersion": "c-1"},
-            "disclaimerVersion": "d-1"}).json()
-        headers = {"Authorization": "Bearer " + signed["accessToken"]}
-        profile_id = api.post("/profiles", json=ADULT, headers=headers).json()["profileId"]
-        step = api.post("/consultations", json={"profileId": profile_id, "pregnancyReconfirmed": "NO"},
-                        headers=headers).json()
-        cid = step["consultationId"]
-        for value in ("NO", 3):
-            q = step["step"]["question"]["code"]
-            step = api.post(f"/consultations/{cid}/answers", json={"questionCode": q, "value": value},
-                            headers={**headers, "Idempotency-Key": str(uuid.uuid4())}).json()
-        before = api.get(f"/consultations/{cid}", headers=headers).json()
+        with httpx.Client(base_url=url, timeout=10, trust_env=False) as api:
+            signed = api.post("/auth/register", json={
+                "email": f"{uuid.uuid4().hex[:8]}@example.tn", "password": PASSWORD, "language": "fr",
+                "isAdultConfirmed": True, "consent": {"granted": True, "textVersion": "c-1"},
+                "disclaimerVersion": "d-1"}).json()
+            headers = {"Authorization": "Bearer " + signed["accessToken"]}
+            profile_id = api.post("/profiles", json=ADULT, headers=headers).json()["profileId"]
+            step = api.post("/consultations", json={"profileId": profile_id, "pregnancyReconfirmed": "NO"},
+                            headers=headers).json()
+            cid = step["consultationId"]
+            for value in ("NO", 3):
+                q = step["step"]["question"]["code"]
+                step = api.post(f"/consultations/{cid}/answers", json={"questionCode": q, "value": value},
+                                headers={**headers, "Idempotency-Key": str(uuid.uuid4())}).json()
+            before = api.get(f"/consultations/{cid}", headers=headers).json()
     finally:
-        server.kill()   # SIGKILL: no shutdown handler runs
-        server.wait(timeout=10)
-    server = _serve(db, port)
+        _stop(server)
+    server, url = _start(db)   # the same database, maybe on another port
     try:
-        api = httpx.Client(base_url=f"http://127.0.0.1:{port}/api/v1", timeout=10)
-        after = api.get(f"/consultations/{cid}", headers=headers).json()
-        assert after == before and len(after["answers"]) == 2
-        q = after["step"]["question"]["code"]
-        resumed = api.post(f"/consultations/{cid}/answers", json={"questionCode": q, "value": "NO"},
-                           headers={**headers, "Idempotency-Key": str(uuid.uuid4())})
-        assert resumed.status_code == 200
+        with httpx.Client(base_url=url, timeout=10, trust_env=False) as api:
+            after = api.get(f"/consultations/{cid}", headers=headers).json()
+            assert after == before and len(after["answers"]) == 2
+            q = after["step"]["question"]["code"]
+            resumed = api.post(f"/consultations/{cid}/answers", json={"questionCode": q, "value": "NO"},
+                               headers={**headers, "Idempotency-Key": str(uuid.uuid4())})
+            assert resumed.status_code == 200
     finally:
-        server.kill()
-        server.wait(timeout=10)
+        _stop(server)

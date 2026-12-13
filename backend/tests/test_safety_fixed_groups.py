@@ -206,6 +206,29 @@ def test_tc_safe_fail_danger_the_danger_check_fails_while_a_danger_word_is_confi
     assert_failure_guidance(state)
 
 
+def test_tc_safe_fail_danger_a_sign_found_whose_level_fails_is_kept_as_an_emergency(monkeypatch):
+    """The sign codes and the level are stored together. When the level cannot be computed, a sign already found
+    is kept with the most protective notice (EMERGENCY, 190 and 198), even an URGENT one: never stored without a
+    notice."""
+    state = cons.start(SNAP, profile(), "fr")
+    cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "NO")
+    monkeypatch.setattr(danger, "highest_level", broken)
+    step = cons.answer(SNAP, state, "Q_DURATION_DAYS", 10)   # DS_LONG_DURATION, an URGENT sign
+    assert step["type"] == "RESULT" and step["dangerNotice"]["newSigns"] == ["DS_LONG_DURATION"]
+    assert_failure_guidance(state)
+    notice = result(state)["dangerNotice"]
+    assert notice["level"] == "EMERGENCY" and notice["signCodes"] == ["DS_LONG_DURATION"]
+    assert notice["emergencyNumbers"] == [190, 198]
+
+
+def test_tc_safe_fail_danger_a_level_failure_with_no_new_sign_leaves_the_danger_fields_as_they_were(monkeypatch):
+    state = cons.start(SNAP, profile(), "fr")
+    monkeypatch.setattr(danger, "highest_level", broken)
+    cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "NO")
+    assert (state["dangerSignCodes"], state["dangerLevel"], state["newDanger"]) == ([], "NONE", [])
+    assert_failure_guidance(state)
+
+
 def test_tc_safe_fail_clin_the_clinical_data_fails_mid_consultation(monkeypatch):
     state = cons.start(SNAP, profile(), "fr")
     monkeypatch.setattr(Snapshot, "setting", broken)

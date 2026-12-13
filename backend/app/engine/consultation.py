@@ -207,12 +207,22 @@ def _store(state: dict, question: str, value, source: str) -> None:
 
 
 def _check_danger(snap: Snapshot, state: dict) -> None:
-    """FR-17 / FR-18: new signs raise the persistent notice; the level never goes down."""
+    """FR-17 / FR-18: new signs raise the persistent notice; the level never goes down.
+
+    The codes and the level are stored together, once both are known: a failed check is saved with the failure
+    guidance (TC-SAFE-FAIL), so it must never leave a sign stored without its level, which would show no notice. A
+    sign found whose level cannot be computed is kept with the most protective level, EMERGENCY (fail closed), and
+    the error is raised again."""
     found = danger.check_answers(snap, state["answers"])
     new = [c for c in found if c not in state["dangerSignCodes"]]
-    state["dangerSignCodes"] += new
-    state["dangerLevel"] = danger.highest_level(snap, state["dangerSignCodes"], state["dangerLevel"])
-    state["newDanger"] = new
+    codes = state["dangerSignCodes"] + new
+    try:
+        level = danger.highest_level(snap, codes, state["dangerLevel"])
+    except Exception:
+        if new:
+            state["dangerSignCodes"], state["dangerLevel"], state["newDanger"] = codes, "EMERGENCY", new
+        raise
+    state["dangerSignCodes"], state["dangerLevel"], state["newDanger"] = codes, level, new
 
 
 def _after_answers(snap: Snapshot, state: dict) -> dict:
@@ -223,6 +233,7 @@ def _after_answers(snap: Snapshot, state: dict) -> dict:
 
 def _danger_checked(snap: Snapshot, state: dict) -> bool:
     """The FR-17 check after new answers. False when the check itself failed, and the consultation has then ended."""
+    state["newDanger"] = []   # only the signs of this step are new, also when the check fails
     try:
         _check_danger(snap, state)
     except ConsultationError:
@@ -236,8 +247,9 @@ def _danger_checked(snap: Snapshot, state: dict) -> bool:
 def _danger_check_failed(state: dict) -> None:
     """NFR-17 / TC-SAFE-FAIL: when the danger check fails, no one can tell whether a danger sign is present. The
     consultation ends with the failure guidance, never with another question or a recommendation. The signs found
-    before stay on the notice."""
-    state["pendingStep"], state["pendingDanger"], state["converted"], state["newDanger"] = "NONE", [], [], []
+    before, and any found by the failed check (`_check_danger`), stay on the notice."""
+    state["pendingStep"], state["pendingDanger"], state["converted"] = "NONE", [], []
+    state["dangerCheckFailed"] = True   # §15.2: a danger word then counts neither as confirmed nor as denied
     _finish_referral(state, "REFERRAL_FAILURE")
 
 

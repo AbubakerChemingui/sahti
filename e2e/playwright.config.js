@@ -24,7 +24,7 @@ module.exports = defineConfig({
     trace: process.env.CI ? "retain-on-failure" : "off",
   },
   webServer: {
-    command: `${PYTHON} serve.py`,
+    command: `"${PYTHON}" serve.py`,   // quoted: a path such as C:\Program Files\… has spaces
     cwd: __dirname,
     url: `http://127.0.0.1:${PORT}/api/v1/health`,
     reuseExistingServer: false,

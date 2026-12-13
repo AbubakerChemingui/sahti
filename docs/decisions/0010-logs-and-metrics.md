@@ -29,9 +29,11 @@ Before this change the request log line was plain text, and a consultation step 
      - number of questions and stop reason;
      - whether the FR-47 screening set was complete (`screeningComplete`);
      - the illness code and confidence (the classifier output §15.5 allows);
-     - prescription flag, `noSafeMedicine`, number of exclusions.
+     - prescription flag and the illnesses whose pattern matched, `noSafeMedicine`, number of exclusions.
    - `consultation.abandoned` (expiry) and `consultation.result_failed` (E-SYS-003).
    - A request answered from its Idempotency-Key writes no step event, so nothing is counted twice.
+   - Events are written after the step is saved. An error while writing one is logged (type and place only) and
+     never fails the step: own words and an acknowledgement carry no Idempotency-Key, so they could not be sent again.
 3. **Format.**
    - `SAHTI_LOG_FORMAT=json` writes one JSON object per line (§15.1). It is the default in a public deployment.
    - The local demo keeps readable text lines.

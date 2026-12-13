@@ -1,6 +1,7 @@
 """Logs and metrics (SRS §15.1, §15.2, §15.8; NFR-OBS-01, NFR-OBS-02; TC-OBS-01, TC-OBS-02; ADR 0010)."""
 import json
 import logging
+import os
 import subprocess
 import sys
 import uuid
@@ -207,12 +208,77 @@ def test_the_metrics_report_reads_a_json_log_and_exits_1_on_an_alert(client, cap
 
 
 def test_the_server_writes_json_lines_in_a_public_deployment(tmp_path):
-    """§15.1 by default where it matters: SAHTI_PUBLIC_DEPLOYMENT=true and no SAHTI_LOG_FORMAT → JSON."""
-    code = ("import logging, os; os.environ.pop('SAHTI_LOG_FORMAT', None); "
-            "os.environ['SAHTI_PUBLIC_DEPLOYMENT'] = 'true'; os.environ['SAHTI_FIELD_ENCRYPTION_KEY'] = 'a-real-key-1'; "
-            "os.environ['SAHTI_JWT_SECRET'] = 'a-real-secret-1'; "
-            f"os.environ['SAHTI_DATABASE_URL'] = 'sqlite:///{tmp_path}/p.db'; "
-            "import sys; sys.path.insert(0, 'backend'); import app.main; "
+    """§15.1 by default where it matters: SAHTI_PUBLIC_DEPLOYMENT=true and no SAHTI_LOG_FORMAT → JSON. The settings
+    go in the environment, never into the code: a Windows path such as C:\\Users\\… would be read as escapes there."""
+    env = {k: v for k, v in os.environ.items() if k != "SAHTI_LOG_FORMAT"}
+    env.update(SAHTI_PUBLIC_DEPLOYMENT="true", SAHTI_FIELD_ENCRYPTION_KEY="a-real-key-1",
+               SAHTI_JWT_SECRET="a-real-secret-1", SAHTI_DATABASE_URL=f"sqlite:///{tmp_path / 'p.db'}")
+    code = ("import logging, sys; sys.path.insert(0, 'backend'); import app.main; "
             "print(type(logging.getLogger().handlers[0].formatter).__name__)")
-    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     assert out.stdout.strip() == "JsonFormatter", out.stderr[-500:]
+
+
+# ----------------------------------------------------------------------------- events never fail a step
+def test_a_failing_event_never_fails_a_step_that_is_saved(client, caplog, monkeypatch):
+    """An error while writing an event is logged (type and place only) and the reply goes out: the step is saved,
+    and a step without an Idempotency-Key could not be sent again."""
+    caplog.set_level("INFO")
+
+    def down(*args, **kwargs):
+        raise RuntimeError("event sink down with a value")
+    monkeypatch.setattr(observability, "emit", down)
+    headers, _ = register(client)
+    started = client.post("/api/v1/consultations", json={"profileId": new_profile(client, headers),
+                                                         "pregnancyReconfirmed": "NO"}, headers=headers)
+    assert started.status_code == 201
+    cid = started.json()["consultationId"]
+    described = client.post(f"/api/v1/consultations/{cid}/description",
+                            json={"text": "J'ai le nez qui coule et j'éternue"}, headers=headers)
+    assert described.status_code == 200 and described.json()["pendingStep"] == "CONVERTED_CONFIRMATION"
+    items = [{"questionCode": c["questionCode"], "confirmed": True} for c in described.json()["converted"]]
+    confirmed = client.post(f"/api/v1/consultations/{cid}/description/confirmations", json={"items": items},
+                            headers=keyed(headers))
+    assert confirmed.status_code == 200
+    step = finish(client, headers, cid, confirmed.json()["step"], yes={"Q_RUNNY_NOSE", "Q_SNEEZING", "Q_COUGH"})
+    assert step["type"] == "RESULT"
+    assert client.get(f"/api/v1/consultations/{cid}/result", headers=headers).json()["resultType"] == "ILLNESS"
+    errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    assert errors and all(m.startswith("event not written: RuntimeError at ") for m in errors), errors
+    assert "with a value" not in caplog.text
+
+
+def test_a_failed_danger_check_is_not_counted_as_a_denied_danger_word(client, caplog, monkeypatch):
+    caplog.set_level("INFO")
+    headers, _ = register(client)
+    cid = client.post("/api/v1/consultations", json={"profileId": new_profile(client, headers),
+                                                     "pregnancyReconfirmed": "NO"},
+                      headers=headers).json()["consultationId"]
+    pending = client.post(f"/api/v1/consultations/{cid}/description", json={"text": "J'ai du mal à respirer"},
+                          headers=headers).json()
+    monkeypatch.setattr(main.cons.danger, "check_answers", lambda *a: (_ for _ in ()).throw(RuntimeError("down")))
+    reply = answer(client, headers, cid, pending["dangerConfirmations"][0]["question"]["code"], "YES")
+    assert reply.json()["status"] == "AWAITING_ACK"
+    last = events(caplog, "consultation.step")[-1]
+    assert last.fields["step"] == "answer" and "dangerConfirmation" not in last.fields
+
+
+def test_a_prescription_message_is_counted_for_the_illness_whose_pattern_matched(client, caplog):
+    caplog.set_level("INFO")
+    headers, _ = register(client)
+    started = client.post("/api/v1/consultations", json={"profileId": new_profile(client, headers),
+                                                         "pregnancyReconfirmed": "NO"}, headers=headers)
+    cid = started.json()["consultationId"]
+    words = "J'ai mal à la gorge, de la fièvre, j'ai mal en avalant et je ne tousse pas depuis 2 jours"
+    converted = client.post(f"/api/v1/consultations/{cid}/description", json={"text": words}, headers=headers).json()
+    items = [{"questionCode": c["questionCode"], "confirmed": True} for c in converted["converted"]]
+    step = client.post(f"/api/v1/consultations/{cid}/description/confirmations", json={"items": items},
+                       headers=keyed(headers)).json()["step"]
+    finish(client, headers, cid, step, yes={"Q_SORE_THROAT", "Q_FEVER", "Q_PAIN_SWALLOWING"})
+    [completed] = events(caplog, "consultation.completed")
+    assert completed.fields["prescription"] is True   # RX_STREP_THROAT: fever, pain swallowing, no cough
+    assert completed.fields["illness"] == "SORE_THROAT" and completed.fields["prescriptionIllnesses"] == ["SORE_THROAT"]
+    metrics = observability.summarize([
+        {"event": "consultation.completed", "resultType": "UNCERTAIN", "illness": "COLD", "prescription": True,
+         "prescriptionIllnesses": ["SORE_THROAT"]}])
+    assert metrics["prescriptionMessagesPerIllness"] == {"SORE_THROAT": 1}

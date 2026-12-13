@@ -26,7 +26,7 @@ npx playwright test
 Playwright starts the app itself (`serve.py`) on http://127.0.0.1:8090, with a database of its own in `e2e/.tmp/`. That database starts empty at each run, so the tests never touch your `sahti.db`. The server stops when the tests end.
 
 Settings:
-- `SAHTI_E2E_PYTHON`: the Python that runs the app, if `python` is not the virtual environment's. For example `SAHTI_E2E_PYTHON=.venv/bin/python` (macOS/Linux) or `..\.venv\Scripts\python` (Windows).
+- `SAHTI_E2E_PYTHON`: the Python that runs the app, if `python` is not the virtual environment's. For example `SAHTI_E2E_PYTHON=../.venv/bin/python` (macOS/Linux) or `..\.venv\Scripts\python` (Windows). A path with spaces works too.
 - `SAHTI_E2E_PORT`: another port than 8090.
 
 Useful options: `npx playwright test --headed` shows the browser, `npx playwright test session` runs one file, and `--debug` steps through a test.

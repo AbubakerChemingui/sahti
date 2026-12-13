@@ -35,7 +35,7 @@ test("own and child profiles are created and edited from the form", async ({ pag
   });
 
   let child;
-  await test.step("child profile, with a free-text allergy and an uncertain weight, keeps its value types", async () => {
+  await test.step("child profile, with a free-text allergy and an uncertain weight, keeps its types", async () => {
     await page.goto("/#/profile/new/CHILD");
     await page.fill("#fullName", "Yassine Test");
     await page.fill("#dob", "2018-03-14");

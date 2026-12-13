@@ -33,7 +33,7 @@ from app.clinical import BundleError, Snapshot
 from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport, write_audit
 from app.config import Settings, _flag
 from app.db import Database
-from app.engine import consultation as cons
+from app.engine import consultation as cons, rules
 from app.engine.consultation import ConsultationError
 from app.responses import (AcknowledgementOut, ActivationOut, AuditLogOut, ConsentOut, ConsultationOut,
                            ConsultationStateOut, DescriptionOut, DisclaimerAckOut, ErrorOut, HealthOut, HistoryOut,
@@ -215,7 +215,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if details:
             body["details"] = details
         # Set here as well: the catch-all handler runs outside the logging middleware.
-        return JSONResponse({"error": body}, status_code=status, headers={**(headers or {}), "X-Trace-Id": tid})
+        headers = {**(headers or {}), "X-Trace-Id": tid}
+        if api.settings.public_deployment:
+            headers["Strict-Transport-Security"] = HSTS   # SEC-06
+        return JSONResponse({"error": body}, status_code=status, headers=headers)
 
     @app.exception_handler(ConsultationError)
     async def _cons_error(request: Request, exc: ConsultationError):
@@ -243,7 +246,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):
         """A body the JSON reader gives up on (e.g. an integer of more than 4,300 digits) is a 400 from FastAPI:
-        it gets the §9.1 body like any other unreadable body. Other statuses (unknown path, method) are unchanged."""
+        it gets the §9.1 body like any other unreadable body. Other statuses (unknown path, method) are unchanged.
+        TODO(abubaker): an unknown path or method under /api/ answers FastAPI's {"detail": …} body, not the §9.1 one.
+        §14.2 has no code for it (E-CONS-003 / E-CONS-004 mean a consultation or profile that is not found), so which
+        code should it use?"""
         if exc.status_code == 400:
             issue = "the body could not be read as JSON"
             return error(request, "E-VAL-001", 400, f"body: {issue}", [{"field": "body", "issue": issue}])
@@ -508,8 +514,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if tx.execute("UPDATE consultations SET status = 'ABANDONED', version = version + 1 WHERE id = ? "
                               "AND status = 'IN_PROGRESS'", (row["id"],)).rowcount:
                     abandoned.append(row["id"])
-        for consultation_id in abandoned:
-            observability.emit("consultation.abandoned", consultationHash=_short_hash(consultation_id))
+        events_safely(lambda: [observability.emit("consultation.abandoned", consultationHash=_short_hash(c))
+                               for c in abandoned])
 
     # ------------------------------------------------------------------ health and auth
     @app.get("/api/v1/health", responses={200: {"model": HealthOut}})
@@ -743,6 +749,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"consultationId": consultation_id, "status": state["status"], "pendingStep": state["pendingStep"],
                 "dataStatus": state["dataStatus"], "step": cons.step_view(snap, state), **(extra or {})}
 
+    def events_safely(write) -> None:
+        """NFR-OBS-01 must never fail a step that is already saved: an error while writing its events is logged (the
+        error's type and place only, NFR-09) and the reply goes out. A step without an Idempotency-Key could not be
+        sent again."""
+        try:
+            write()
+        except Exception as exc:
+            log.error("event not written: %s at %s", type(exc).__name__, _where(exc))
+
+    def started_events(consultation_id: str, state: dict, snap: Snapshot) -> None:
+        common = {"consultationHash": _short_hash(consultation_id), "dataVersion": state["dataVersion"],
+                  "modelVersion": state["modelVersion"]}
+        observability.emit("consultation.started", status=state["status"], language=state["language"],
+                           uncodedItems=sum(1 for i in state["profile"]["items"] if not i.get("termCode")), **common)
+        if state["status"] != "IN_PROGRESS":   # a baby is referred at once (FR-14)
+            completed_event(state, snap, common)
+
     def step_event(step: str, consultation_id: str, state: dict, snap: Snapshot, before_status: str,
                    raised=(), **facts) -> None:
         """NFR-OBS-01 / §15.1: one event per consultation step, and the result's event when the step ends it."""
@@ -763,6 +786,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             screeningComplete=cons.screening_complete(snap, state), language=state["language"],
             illness=result["group"][0] if result["group"] else None, confidence=cls.get("confidence"),
             prescription=rec.get("prescriptionMayBeNeeded"), noSafeMedicine=rec.get("noSafeMedicine"),
+            prescriptionIllnesses=(rules.prescription_illnesses(snap, result["group"], state["answers"])
+                                   if rec.get("prescriptionMayBeNeeded") else None),
             excluded=len(rec["exclusions"]) if rec else None, **common)
 
     def starts_limit(user) -> None:
@@ -793,12 +818,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                        (consultation_id, user["id"], body.profileId, "IN_PROGRESS", now, api.cipher.encrypt(state)))
         # Sets the status and result type (a baby is referred at once); a danger sign raised here is audited too.
         commit(consultation_id, state, 0, raised=state["dangerSignCodes"])
-        common = {"consultationHash": _short_hash(consultation_id), "dataVersion": state["dataVersion"],
-                  "modelVersion": state["modelVersion"]}
-        observability.emit("consultation.started", status=state["status"], language=state["language"],
-                           uncodedItems=sum(1 for i in state["profile"]["items"] if not i.get("termCode")), **common)
-        if state["status"] != "IN_PROGRESS":   # a baby is referred at once (FR-14)
-            completed_event(state, snap, common)
+        events_safely(lambda: started_events(consultation_id, state, snap))
         return consultation_reply(consultation_id, state, snap)
 
     @app.get("/api/v1/consultations/{consultation_id}", responses={200: {"model": ConsultationStateOut}})
@@ -836,7 +856,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raised = [code for code in state["dangerSignCodes"] if code not in signs]
             reply = consultation_reply(consultation_id, state, snap, extra)
             if commit(consultation_id, state, row["version"], key, fingerprint, reply, raised):
-                step_event(step, consultation_id, state, snap, row["status"], raised, **(facts or {}))
+                events_safely(lambda: step_event(step, consultation_id, state, snap, row["status"], raised,
+                                                 **(facts or {})))
                 return reply
         log.error("consultation #%s kept changing during a step", _short_hash(consultation_id))
         fail("E-SYS-001", 500)
@@ -879,7 +900,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         def action(snap, state):
             pending = state["pendingStep"] == "DANGER_CONFIRMATION"
             cons.answer(snap, state, body.questionCode, body.value)
-            if pending:   # §15.2: a danger word of the own words, confirmed or denied (no text)
+            if pending and not state.get("dangerCheckFailed"):   # §15.2: a danger word confirmed or denied (no text)
                 fired = any(s.question == body.questionCode and s.code in state["dangerSignCodes"]
                             for s in snap.danger_signs)
                 facts["dangerConfirmation"] = "confirmed" if fired else "denied"
@@ -903,8 +924,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # NFR-09: the error's type and where it was raised, never its message, which can hold a value
             log.error("result assembly failed #%s: %s at %s", _short_hash(consultation_id), type(exc).__name__,
                       _where(exc))
-            observability.emit("consultation.result_failed", consultationHash=_short_hash(consultation_id),
-                               errorCode="E-SYS-003")   # §15.8: any occurrence alerts
+            events_safely(lambda: observability.emit("consultation.result_failed", errorCode="E-SYS-003",
+                                                     consultationHash=_short_hash(consultation_id)))   # §15.8
             lang = state.get("language", "fr")
             view = {"resultType": "REFERRAL_FAILURE", "message": cons.REFERRAL_MESSAGES["REFERRAL_FAILURE"][lang],
                     "remedies": [], "medicines": [], "dangerNotice": cons.danger_notice(state),
@@ -922,7 +943,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             row, state = load_consultation(user, consultation_id)
             cons.acknowledge(state)
             if commit(consultation_id, state, row["version"]):
-                step_event("acknowledge", consultation_id, state, None, row["status"])
+                events_safely(lambda: step_event("acknowledge", consultation_id, state, None, row["status"]))
                 return {"status": "COMPLETED"}
         fail("E-SYS-001", 500)
 

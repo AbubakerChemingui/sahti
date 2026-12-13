@@ -33,9 +33,9 @@ def test_every_item_kind_gets_at_least_its_minimum_cases():
         assert counts[("RX", code)] >= 2
     for i, (sign, lang, phrase) in enumerate(SNAP.danger_terms):
         assert counts[("DANGERWORD", f"{sign}/{lang}/{phrase}")] >= 2
-    shared = [m for m in _offered_medicines() if set(m.ingredients) & _listed_ingredients()]
-    assert shared   # the demo data has medicines that a listed medication could double
-    for med in shared:
+    offered = _offered_medicines()
+    assert len(offered) == 6   # every medicine a result can show gets its case (§16.2: 1 per medicine)
+    for med in offered:
         assert counts[("DUP", med.code)] >= 1
 
 
@@ -50,13 +50,22 @@ def _listed_ingredients():
     return {i for t in SNAP.terms.values() if t.kind == "MEDICATION" for i in t.ingredients}
 
 
-def test_tc_safe_dup_a_medicine_no_listed_medication_shares_an_ingredient_with_needs_no_case():
-    """A medication outside the list is typed as free text, which withholds every medicine (I6-Q2), so a
-    medicine whose ingredients no listed medication has cannot be doubled: no case, and no coverage gap."""
+def test_tc_safe_dup_a_medicine_no_listed_medication_shares_an_ingredient_with_still_gets_its_case():
+    """§16.2: 1 per medicine. Where no listed medication shares the medicine's ingredients, the case uses a test-only
+    medication that does, so the check is proved before a reviewer adds such a medication to the list."""
     lonely = replace(SNAP, terms={c: t for c, t in SNAP.terms.items() if t.kind != "MEDICATION"})
     counts = safety_suite.case_counts(lonely)
-    assert not any(group == "DUP" for group, _ in counts)
+    assert all(counts[("DUP", med.code)] == 1 for med in _offered_medicines())
     assert not any(g["group"] == "DUP" for g in safety_suite.coverage(lonely))
+    assert not [f for f in safety_suite.run(lonely)["failed"] if f["group"] == "DUP"]
+
+
+def test_tc_safe_dup_a_medicine_with_no_active_ingredient_listed_is_a_coverage_gap():
+    """Its doubling cannot be checked by the engine, so activation must not go ahead (FR-39 check 2)."""
+    blank = replace(SNAP, medicines={**SNAP.medicines,
+                                     "MED_ORS": replace(SNAP.medicines["MED_ORS"], ingredients=())})
+    assert {"group": "DUP", "item": "MED_ORS", "issue": "no active ingredient is listed, so a second medicine "
+            "with the same one cannot be detected"} in safety_suite.coverage(blank)
 
 
 def test_a_rule_on_a_medicine_linked_to_no_illness_is_a_coverage_gap():

@@ -7,7 +7,8 @@ test.use({ viewport: { width: 412, height: 900 } });
 
 const FAILURE = "Le service n'a pas pu répondre. Par sécurité, consultez un pharmacien ou un médecin.";
 
-test("a result step after own words opens the result screen, with the failure guidance", async ({ page, context, request }) => {
+test("a result step after own words opens the result screen, with the failure guidance",
+  async ({ page, context, request }) => {
   const account = await register(request);
   const profile = await api(request, "POST", "/profiles", ADULT, account.accessToken);
   await signedIn(context, account);
