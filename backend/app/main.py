@@ -54,6 +54,7 @@ MAX_BODY_BYTES = 1 * MB               # SEC-09 [Proposed]: every request body; i
 MAX_IMPORT_FILES, MAX_FILE_BYTES, MAX_UPLOAD_BYTES = 40, 2 * MB, 10 * MB
 IMPORTS_PATH = "/api/v1/admin/clinical-data/imports"
 IMPORTS_PER_HOUR = 5  # API-22 rate limit
+HSTS = "max-age=31536000; includeSubDomains"   # SEC-06; one year, as the OWASP HSTS cheat sheet recommends
 AUDIT_PAGE_SIZE = 50
 WEB_SRC = Path(__file__).resolve().parent.parent / "web"
 # The OpenAPI contract (NFR-19a, ADR 0008): docs/api/openapi.json, written by scripts/export_openapi.py. Each
@@ -284,6 +285,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception as exc:   # logged here once, then the request line below with status 500 and latency
             response = unexpected(request, exc)
         response.headers["X-Trace-Id"] = tid
+        if api.settings.public_deployment:
+            # SEC-06 / NFR-07: browsers then use HTTPS only for this host. TLS itself is ended by the host, which
+            # must refuse or redirect plain HTTP. TODO(abubaker): should the app also refuse a request that reached
+            # it over HTTP (NFR-07 "HTTP rejected")? It can only tell behind the host's proxy headers, and the SRS
+            # names no error code for it.
+            response.headers["Strict-Transport-Security"] = HSTS
         path = request.url.path
         if path.startswith(("/static/vendor/", "/static/fonts/")) or _HASHED.search(path):   # names carry the version
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
@@ -835,8 +842,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fail("E-CONS-005" if row["status"] == "ABANDONED" else "E-CONS-006", 409, "no result yet")
         try:
             view = cons.result_view(snap_for(state), state)
-        except Exception:  # NFR-17 / E-SYS-003: never a bare error screen
-            log.exception("result assembly failed #%s", _short_hash(consultation_id))
+        except Exception as exc:  # NFR-17 / E-SYS-003: never a bare error screen
+            # NFR-09: the error's type and where it was raised, never its message, which can hold a value
+            log.error("result assembly failed #%s: %s at %s", _short_hash(consultation_id), type(exc).__name__,
+                      _where(exc))
             lang = state.get("language", "fr")
             view = {"resultType": "REFERRAL_FAILURE", "message": cons.REFERRAL_MESSAGES["REFERRAL_FAILURE"][lang],
                     "remedies": [], "medicines": [], "dangerNotice": cons.danger_notice(state),

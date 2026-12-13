@@ -7,6 +7,17 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Security, adversarial and reliability tests** (SRS §16): `test_security_suite.py`.
+  - TC-SEC-01: passwords of 8 to 128 characters, a salt of their own, never returned.
+  - TC-SEC-02: HSTS from a public deployment.
+  - TC-SEC-03: no health data, names or free text readable in a raw copy of the database.
+  - TC-SEC-04: every endpoint that takes a profile or consultation id answers 404 to another user and changes nothing. The list of endpoints comes from the API contract, so a new one is checked without anyone adding it.
+  - TC-SEC-05: values seeded into a whole session never reach the logs.
+  - TC-SEC-06: a whole session opens no outside connection.
+  - TC-ADV-01 – 03 and 06: a danger answer taken back stays on the result; skipped or out-of-order calls are refused and change nothing; forged ids are never found and never break the server; names, phone numbers and emails are removed before the text reader.
+  - TC-REL-01: a storage failure in the middle of a step leaves nothing of it, and the same request sent again is applied once.
+  - TC-REL-02: a server killed mid-consultation loses nothing, and the consultation resumes after the restart.
+- **HSTS** (SEC-06, NFR-07): in a public deployment every reply carries `Strict-Transport-Security: max-age=31536000; includeSubDomains`. Ending TLS and refusing plain HTTP is the host's job; whether the app should also refuse HTTP is an open question.
 - **Safety suite at its SRS minimums** (§16.2): `test_safety_fixed_groups.py` adds the groups that do not grow with the clinical data, and CI runs it with the other safety tests. A fixed stub stands in for the model, as §16.2 asks, while the screening gate, stop rule and still-likely set run as in production.
   - TC-SAFE-AGE (4): 1 y 11 m is referred with no question; exactly 2 y starts; an unsure weight counts 3 kg less at 17 y and not at 18 y.
   - TC-SAFE-OOS (10): an out-of-scope classification gives no medicine and no remedy, whatever the symptoms, the profile, the own words or a danger notice.
@@ -78,6 +89,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- **A result that could not be assembled logged the exception's message** (NFR-09), which can hold a value from the request. Its log line now holds the error type and where it was raised, as for other unexpected errors.
 - **A failure of the danger check could end in an error instead of the failure guidance** (NFR-17, TC-SAFE-FAIL). If the danger-sign check failed after an answer, during a danger confirmation, or while scanning the own-words text, the request ended in 500 E-SYS-001. The consultation now ends with the REFERRAL_FAILURE guidance ("consult a pharmacist or a doctor"), with no medicine and no further question; the signs found before stay on the notice. The model, the rules engine and the result were already protected this way.
 - **The web client crashed when the reply to the own-words text was already a result**, which happens when a part of the service fails at that moment. It now opens the result screen.
 - **An unexpected error broke the log rule** (NFR-09, §14.4). Its log line held the raw path, with a consultation, profile or import id in clear, and its traceback ended with the exception's message, which can hold a value from the request. uvicorn logged that traceback a second time. The error is now caught in the app and logged once: E-SYS-001, the path with ids hashed, the error type, the app code it went through (file, line and function) and the trace id, never the message. The usual request line follows, with status 500 and the latency. The reply is unchanged (500 E-SYS-001).

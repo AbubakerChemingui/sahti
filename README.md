@@ -130,7 +130,7 @@ These are on by default ([ADR 0006](docs/decisions/0006-api-hardening.md)):
 - **Rate limits:** 60 requests a minute per user; 10 a minute per IP address on sign-up, login and token renewal; 10 consultations an hour per user (§9.1). Change them with the `SAHTI_*` variables in `.env.example`.
 - **Request size:** at most 1 MB per request, or 10 MB for a clinical data upload (SEC-09).
 
-For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true` and your own `SAHTI_JWT_SECRET` and `SAHTI_FIELD_ENCRYPTION_KEY`. The server refuses to start with the demo values. Behind a reverse proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, so that the per-IP limit sees each user's address instead of the proxy's.
+For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true` and your own `SAHTI_JWT_SECRET` and `SAHTI_FIELD_ENCRYPTION_KEY`. The server refuses to start with the demo values. Every reply then carries an HSTS header, so browsers use only HTTPS for the site (SEC-06). The host must end TLS and refuse or redirect plain HTTP (NFR-07). Behind a reverse proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, so that the per-IP limit sees each user's address instead of the proxy's.
 
 ## Project structure
 
