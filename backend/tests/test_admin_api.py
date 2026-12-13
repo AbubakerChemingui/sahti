@@ -15,14 +15,14 @@ from app import clinical, clinical_service
 from app.config import Settings
 from app.engine import model_registry, rules
 from app.main import create_app
-from tests.test_api import new_profile, register
+from tests.test_api import keyed, new_profile, register
 
 IMPORTS = "/api/v1/admin/clinical-data/imports"
 
 
 def make_client(tmp_path, public=False, **kwargs):
     settings = Settings(database_url=f"sqlite:///{tmp_path}/test.db", public_deployment=public,
-                        encryption_secret="test-only-key", clinical_bundle="demo_v1")
+                        encryption_secret="test-only-key", clinical_bundle="demo_v1", jwt_secret="test-only-jwt-secret")
     return TestClient(create_app(settings), **kwargs)
 
 
@@ -254,7 +254,7 @@ def test_in_progress_consultations_keep_their_version_and_new_ones_use_the_new_o
     version = client.post(f"{IMPORTS}/{import_id}/activate", headers=admin).json()["dataVersion"]
 
     step = started["step"]
-    reply = client.post(f"/api/v1/consultations/{cid}/answers", headers=user,
+    reply = client.post(f"/api/v1/consultations/{cid}/answers", headers=keyed(user),
                         json={"questionCode": step["question"]["code"], "value": "NO"})
     assert reply.status_code == 200, reply.text
     if reply.json()["step"]["type"] == "QUESTION":

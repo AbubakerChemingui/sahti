@@ -55,13 +55,16 @@ def _publishable(review_status: str, public_deployment: bool) -> bool:
 
 
 def write_audit(tx, actor_type: str, actor_hash: Optional[str], action: str, entity_type: Optional[str] = None,
-                entity_ref: Optional[str] = None, summary: Optional[dict] = None) -> None:
-    """FR-40: one AuditEvent. Called inside the caller's transaction, so a failure here rolls the action back.
-    The summary holds codes, counts and hashes only — never personal data (P1, §8.8)."""
+                entity_ref: Optional[str] = None, summary: Optional[dict] = None,
+                created_at: Optional[str] = None) -> None:
+    """FR-40 / SEC-14: one AuditEvent. Called inside the caller's transaction, so a failure here rolls the action
+    back. The summary holds codes, counts and hashes only — never personal data (P1, §8.8). `created_at` lets the
+    API pass its own clock."""
     tx.execute("INSERT INTO audit_events (actor_type, actor_hash, action, entity_type, entity_ref, summary, created_at) "
                "VALUES (?, ?, ?, ?, ?, ?, ?)",
                (actor_type, actor_hash, action, entity_type, entity_ref,
-                json.dumps(summary, ensure_ascii=False, sort_keys=True) if summary is not None else None, _now()))
+                json.dumps(summary, ensure_ascii=False, sort_keys=True) if summary is not None else None,
+                created_at or _now()))
 
 
 def diff_summary(old: dict, new: dict) -> dict:

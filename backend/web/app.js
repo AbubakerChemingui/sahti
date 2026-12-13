@@ -49,6 +49,7 @@ const T = {
     settings: "Réglages", deleteAccount: "Supprimer mon compte", deleteHelp: "Toutes vos données seront effacées. Entrez votre mot de passe pour confirmer.",
     language: "Langue", consentMissing: "Votre accord est nécessaire pour enregistrer des données de santé.", giveConsent: "Donner mon accord",
     dataVersion: "Données", genericError: "Erreur technique. Réessayez.",
+    netError: "Connexion perdue. Vos réponses sont enregistrées.",
   },
   ar: {
     draft: "بيانات تجريبية (مسودة) — لا تُستعمل للعلاج الحقيقي",
@@ -96,6 +97,7 @@ const T = {
     settings: "الإعدادات", deleteAccount: "حذف حسابي", deleteHelp: "ستُمحى كل بياناتك. أدخل كلمة المرور للتأكيد.",
     language: "اللغة", consentMissing: "موافقتك ضرورية لحفظ البيانات الصحية.", giveConsent: "أعطي موافقتي",
     dataVersion: "البيانات", genericError: "خطأ تقني. حاول مرة أخرى.",
+    netError: "انقطع الاتصال. إجاباتك محفوظة.",
   },
 };
 
@@ -126,7 +128,7 @@ const store = {
   get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } },
 };
-const S = { token: store.get("sahti.token"), lang: store.get("sahti.lang") || "fr", me: null, dataStatus: null, seenDanger: [], route: "" };
+const S = { token: store.get("sahti.token"), refresh: store.get("sahti.refresh"), lang: store.get("sahti.lang") || "fr", me: null, dataStatus: null, seenDanger: [], route: "" };
 const $app = document.getElementById("app");
 const t = (k, vars) => {
   let s = (T[S.lang] && T[S.lang][k]) || T.fr[k] || k;
@@ -167,10 +169,72 @@ function setLang(lang) {
   document.getElementById("draft-banner").textContent = t("draft");
 }
 
-async function api(method, path, body) {
+/* Tokens (SRS SEC-01): the access token lasts 15 minutes; the refresh token gets a new pair and is then used up. */
+function keepTokens(out) {
+  S.token = out.accessToken; S.refresh = out.refreshToken;
+  store.set("sahti.token", S.token); store.set("sahti.refresh", S.refresh);
+}
+
+let refreshing = null;   // one refresh at a time: a second use of the same refresh token would end the sign-in
+function refreshTokens() {
+  if (!refreshing) {
+    const token = S.refresh;
+    refreshing = fetch("/api/v1/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
+      .then(async (res) => { if (!res.ok) return false; keepTokens(await res.json()); return true; })
+      .catch(() => false)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+/* Idempotency-Key (API-18, API-28, API-29): a UUID v4 that names one request. crypto.getRandomValues works without
+   HTTPS, unlike crypto.randomUUID (the demo is also opened over plain http from a phone on the local network). */
+function newKey() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;   // version 4
+  b[8] = (b[8] & 0x3f) | 0x80;   // RFC 4122 variant
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/* One key per request on a screen: the same request sent again (a retry, or a second tap after a lost reply)
+   carries the same key, so the server applies it once and sends the first reply again. */
+function keyring() {
+  const keys = new Map();
+  return (request) => {
+    const id = JSON.stringify(request);
+    if (!keys.has(id)) keys.set(id, newKey());
+    return keys.get(id);
+  };
+}
+
+const RETRY_WAITS = [1000, 2000, 4000];   // SRS §14.3: up to 3 retries, after 1 s, 2 s and 4 s
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/* GET requests, and requests with an Idempotency-Key, are sent again when the network fails or the server answers
+   with a 5xx: the server applies them once. Other requests are never repeated automatically. */
+async function fetchRetrying(path, init, retry) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch("/api/v1" + path, init);
+      if (!retry || res.status < 500 || attempt >= RETRY_WAITS.length) return res;
+    } catch (ex) {   // no connection (E-NET-001)
+      if (!retry || attempt >= RETRY_WAITS.length) {
+        const err = new Error(t("netError"));
+        err.code = "E-NET-001";
+        throw err;
+      }
+    }
+    await sleep(RETRY_WAITS[attempt]);
+  }
+}
+
+async function api(method, path, body, key, retried) {
   const headers = { "Content-Type": "application/json" };
   if (S.token) headers.Authorization = "Bearer " + S.token;
-  const res = await fetch("/api/v1" + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (key) headers["Idempotency-Key"] = key;
+  const init = { method, headers, body: body === undefined ? undefined : JSON.stringify(body) };
+  const res = await fetchRetrying(path, init, method === "GET" || Boolean(key));
   if (res.status === 204) return {};
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -178,7 +242,10 @@ async function api(method, path, body) {
     err.code = data.error && data.error.code;
     err.detail = data.error && data.error.detail;
     err.status = res.status;
-    if (err.code === "E-AUTH-001") { logout(); }
+    if (err.code === "E-AUTH-001" && !path.startsWith("/auth/")) {
+      if (!retried && S.refresh && await refreshTokens()) return api(method, path, body, key, true);
+      logout();
+    }
     throw err;
   }
   return data;
@@ -280,6 +347,7 @@ async function applyPath(path) {
   try {
     if (!S.token) return a === "login" ? login() : signup();
     if (!S.me) await loadMe();
+    if (S.me.disclaimerVersionAcknowledged !== S.me.currentDisclaimerVersion) return disclaimerGate(() => applyPath(path));
     if (a === "settings") return settings();
     if (a === "profile") return b === "new" ? profileEditor(null, c === "CHILD" ? "CHILD" : "SELF") : profileEditor(b);
     if (a === "history" && b) return historyList(b);
@@ -331,9 +399,13 @@ function nav(items) {
 }
 
 function logout() {
-  if (S.token) fetch("/api/v1/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + S.token } }).catch(() => {});
-  S.token = null; S.me = null;
-  store.set("sahti.token", null);
+  if (S.token || S.refresh) {   // the refresh token ends the sign-in even when the access token has expired
+    const headers = { "Content-Type": "application/json" };
+    if (S.token) headers.Authorization = "Bearer " + S.token;
+    fetch("/api/v1/auth/logout", { method: "POST", headers, body: JSON.stringify({ refreshToken: S.refresh }) }).catch(() => {});
+  }
+  S.token = null; S.refresh = null; S.me = null;
+  store.set("sahti.token", null); store.set("sahti.refresh", null);
   hideDanger();
   ROUTES.login();
 }
@@ -692,9 +764,9 @@ function signup() {
             isAdultConfirmed: document.getElementById("adult").checked,
             consent: { granted: document.getElementById("consent").checked, textVersion: "c-1" }, disclaimerVersion: "d-1",
           });
-          S.token = out.accessToken; store.set("sahti.token", S.token);
+          keepTokens(out);
           await loadMe();
-          profileEditor(null, "SELF");
+          disclaimerGate(() => profileEditor(null, "SELF"));
         } catch (ex) { showError(err, ex); }
       });
     };
@@ -717,9 +789,9 @@ function login() {
       busy(document.getElementById("submit"), async () => {
         try {
           const out = await api("POST", "/auth/login", { email: document.getElementById("email").value, password: document.getElementById("pw").value });
-          S.token = out.accessToken; store.set("sahti.token", S.token);
+          keepTokens(out);
           await loadMe();
-          home();
+          disclaimerGate(home);
         } catch (ex) { showError("#err", ex); }
       });
     };
@@ -732,6 +804,24 @@ async function loadMe() {
   const health = await fetch("/api/v1/health").then((r) => r.json());
   S.dataStatus = health.dataStatus;
   document.getElementById("draft-banner").hidden = health.dataStatus === "VALIDATED";
+}
+
+/* FR-05 / AC-04: when the disclaimer has a new version, it is shown and acknowledged (API-08) before anything else.
+   `next` is the screen the user was going to. */
+function disclaimerGate(next) {
+  if (S.me.disclaimerVersionAcknowledged === S.me.currentDisclaimerVersion) return next();
+  S.route = "disclaimer"; nav([[t("logout"), "logout", "out"]]); hideDanger();
+  render(`<div class="panel join-form"><p class="lead">${esc(t("disclaimerText"))}</p>
+    <p class="error" id="err" role="alert"></p>
+    <button class="btn block lg" type="button" id="ack">${esc(t("disclaimer"))}</button></div>`);
+  const btn = document.getElementById("ack");
+  btn.onclick = () => busy(btn, async () => {
+    try {
+      await api("POST", "/me/disclaimer-ack", { version: S.me.currentDisclaimerVersion });
+    } catch (ex) { showError("#err", ex); return; }
+    S.me.disclaimerVersionAcknowledged = S.me.currentDisclaimerVersion;
+    next();
+  });
 }
 
 function mainNav() { nav([[t("home"), "home", "home"], [t("settings"), "settings", "gear"], [t("logout"), "logout", "out"]]); }
@@ -765,7 +855,7 @@ async function home() {
   const addSelf = document.getElementById("add-self"); if (addSelf) addSelf.onclick = () => profileEditor(null, "SELF");
   document.getElementById("add-child").onclick = () => profileEditor(null, "CHILD");
   const consent = document.getElementById("consent");
-  if (consent) consent.onclick = async () => { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); home(); };
+  if (consent) consent.onclick = async () => { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); disclaimerGate(home); };
 }
 
 // ------------------------------------------------------------------ SCR-05 profile editor
@@ -936,10 +1026,11 @@ async function confirmConverted(cid, step) {
     <div class="panel"><ul class="converted">${step.converted.map((c) => `<li><label class="check"><input type="checkbox" checked value="${esc(c.questionCode)}"> <span>${esc(c.label)}</span></label></li>`).join("")}</ul></div>
     <p class="error" id="err"></p><button class="btn block lg" id="ok">${esc(t("confirm"))}</button>`, { kind: "step" });
   const ok = document.getElementById("ok");
+  const keyOf = keyring();
   ok.onclick = () => busy(ok, async () => {
     const items = [...document.querySelectorAll(".converted input[type=checkbox]")].map((c) => ({ questionCode: c.value, confirmed: c.checked }));
     try {
-      const out = await api("POST", `/consultations/${cid}/description/confirmations`, { items });
+      const out = await api("POST", `/consultations/${cid}/description/confirmations`, { items }, keyOf({ items }));
       next(cid, out.step);
     } catch (ex) { showError("#err", ex); }
   });
@@ -967,19 +1058,21 @@ async function question(cid, step) {
       : `<div class="progress"><span>${esc(t("questionOf", { n: "§" })).replace("§", `<span class="num">${n}</span>`)}</span><div class="track" aria-hidden="true"><div class="fill" style="--p:${pct}%"></div></div></div>`}
     <p class="question qtext" id="qtext">${esc(q.text)}</p>${answers}<p class="error" id="err" role="alert"></p>
     ${step.canUndo ? `<div class="undo"><button class="btn quiet" id="undo">${icon("back")} ${esc(t("undo"))}</button></div>` : ""}`, { kind: "step" });
-  const send = (value, btn) => busy(btn, async () => {
+  const keyOf = keyring();
+  const answer = (value, btn) => busy(btn, async () => {
+    const reply = { questionCode: q.code, value };
     try {
-      const out = await api("POST", `/consultations/${cid}/answers`, { questionCode: q.code, value });
+      const out = await api("POST", `/consultations/${cid}/answers`, reply, keyOf(reply));
       next(cid, out.step);
     } catch (ex) { showError("#err", ex); }
   });
-  document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => send(b.dataset.v, b));
+  document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => answer(b.dataset.v, b));
   const numOk = document.getElementById("num-ok");
-  if (numOk) numOk.onclick = () => { const v = document.getElementById("num").value; if (v !== "") send(Number(v), numOk); else document.getElementById("num").focus(); };
+  if (numOk) numOk.onclick = () => { const v = document.getElementById("num").value; if (v !== "") answer(Number(v), numOk); else document.getElementById("num").focus(); };
   const undo = document.getElementById("undo");
-  if (undo) undo.onclick = async () => {
-    try { const out = await api("POST", `/consultations/${cid}/answers/undo`); question(cid, out.step); } catch (ex) { showError("#err", ex); }
-  };
+  if (undo) undo.onclick = () => busy(undo, async () => {
+    try { const out = await api("POST", `/consultations/${cid}/answers/undo`, undefined, keyOf("undo")); question(cid, out.step); } catch (ex) { showError("#err", ex); }
+  });
 }
 
 // ------------------------------------------------------------------ SCR-07 / SCR-08 / SCR-10 result

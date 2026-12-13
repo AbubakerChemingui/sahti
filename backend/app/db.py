@@ -10,9 +10,17 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
     language TEXT NOT NULL, consent_at TEXT, disclaimer_at TEXT, audit_key TEXT NOT NULL, created_at TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'USER');
-CREATE TABLE IF NOT EXISTS sessions (
-    token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL);
+    role TEXT NOT NULL DEFAULT 'USER', disclaimer_version TEXT);
+DROP TABLE IF EXISTS sessions;
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+    token_hash TEXT PRIMARY KEY, session_id TEXT NOT NULL, user_id TEXT NOT NULL, expires_at TEXT NOT NULL,
+    used_at TEXT);
+CREATE INDEX IF NOT EXISTS refresh_tokens_session ON refresh_tokens (session_id);
+CREATE TABLE IF NOT EXISTS login_failures (account_hash TEXT NOT NULL, failed_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS login_failures_account ON login_failures (account_hash);
+CREATE TABLE IF NOT EXISTS login_locks (account_hash TEXT PRIMARY KEY, locked_until TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rate_counters (
+    bucket TEXT PRIMARY KEY, window_end TEXT NOT NULL, hits INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS profiles (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, relation TEXT NOT NULL, data_enc TEXT NOT NULL,
     version INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -20,6 +28,9 @@ CREATE TABLE IF NOT EXISTS consultations (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, profile_id TEXT NOT NULL, status TEXT NOT NULL,
     result_type TEXT, started_at TEXT NOT NULL, completed_at TEXT, state_enc TEXT NOT NULL, version INTEGER NOT NULL,
     expiry_notified INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+    consultation_id TEXT NOT NULL, idem_key TEXT NOT NULL, request_hash TEXT NOT NULL, response_enc TEXT NOT NULL,
+    created_at TEXT NOT NULL, PRIMARY KEY (consultation_id, idem_key));
 CREATE TABLE IF NOT EXISTS audit_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT, actor_hash TEXT, action TEXT NOT NULL, summary TEXT, created_at TEXT NOT NULL,
     actor_type TEXT, entity_type TEXT, entity_ref TEXT);
@@ -30,13 +41,18 @@ CREATE TABLE IF NOT EXISTS clinical_versions (
 CREATE TABLE IF NOT EXISTS clinical_files (
     version INTEGER NOT NULL, name TEXT NOT NULL, content BLOB NOT NULL, PRIMARY KEY (version, name));
 """
-# Columns added after the first release: (table, column, definition). A database created before them
-# gets them with ALTER TABLE at start-up (no migration tool in the course MVP).
+# Columns added after the first release: (table, column, definition[, backfill SQL]). A database created before
+# them gets them with ALTER TABLE at start-up (no migration tool in the course MVP). The backfill runs once, right
+# after the column is added.
 MIGRATIONS = (
     ("users", "role", "TEXT NOT NULL DEFAULT 'USER'"),          # SEC-03: USER | ADMIN
     ("audit_events", "actor_type", "TEXT"),                     # SRS §8.1 AuditEvent: USER | ADMIN | SYSTEM
     ("audit_events", "entity_type", "TEXT"),
     ("audit_events", "entity_ref", "TEXT"),
+    # FR-05 / API-08: the version acknowledged. Before this column only a timestamp was kept, and d-1 was the only
+    # version there had been, so every account that acknowledged the disclaimer acknowledged d-1.
+    ("users", "disclaimer_version", "TEXT",
+     "UPDATE users SET disclaimer_version = 'd-1' WHERE disclaimer_at IS NOT NULL"),
 )
 
 
@@ -66,11 +82,13 @@ class Database:
         self._lock = threading.Lock()
         with self._lock:
             self._conn.executescript(SCHEMA)
-            for table, column, definition in MIGRATIONS:
+            for table, column, definition, *backfill in MIGRATIONS:
                 try:  # portable column check (ADR-13: no database-specific SQL such as PRAGMA)
                     self._conn.execute(f"SELECT {column} FROM {table} LIMIT 0")
                 except sqlite3.OperationalError:
                     self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+                    for sql in backfill:
+                        self._conn.execute(sql)
             self._conn.commit()
 
     @contextmanager

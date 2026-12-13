@@ -7,6 +7,40 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **API contract** (SRS NFR-19a, §9; [ADR 0008](decisions/0008-openapi-contract.md)): `docs/api/openapi.json` (OpenAPI 3.1) describes every endpoint, request and reply. `python scripts/export_openapi.py` generates it from the code.
+  - Each endpoint names its reply model (`app/responses.py`). The models are documentation only, so no reply is filtered or changed.
+  - Every error is the `default` reply, with the §9.1 body.
+  - The Idempotency-Key header (required on API-18, optional on API-28 and API-29) and the bundle upload of API-22 are described.
+  - `test_openapi_contract.py` fails when the committed file differs from the code, and names the command that refreshes it.
+  - The same test runs one scenario through every endpoint. It checks each reply against its model in strict mode: no extra field, no wrong type, ISO 8601 dates, and times with their UTC offset. Every documented field must be seen with a value.
+- **Audit events** (SRS SEC-14, §8.1, FR-04; [ADR 0007](decisions/0007-audit-events-and-disclaimer-versions.md)):
+  - recorded with actorType USER and an actorHash: consent granted (at sign-up and on API-07), disclaimer acknowledgement (at sign-up and on API-08), consent withdrawal and account deletion (API-09). The actorHash is an HMAC of the account id with the account's own audit key, which is deleted with the account;
+  - every danger notice is recorded by the system with its sign codes, its level and the data version only. It holds no answers, and nothing that points to a person or a consultation. It is written once, by the step that raises the sign, and never for a reply replayed through an Idempotency-Key;
+  - each event is written in the same transaction as the change it records. If it cannot be written, the change is rolled back.
+- **Disclaimer acknowledgement, API-08** (FR-05, AC-04):
+  - `POST /api/v1/me/disclaimer-ack {"version"}` → 201 `{"ackId"}`. A version other than the current one → 400 E-VAL-002;
+  - the account stores the version it acknowledged. A new version blocks the app with E-CONS-002 until it is acknowledged;
+  - the web client then shows the disclaimer with "J'ai compris", in French or Arabic, before any other screen.
+- **Request contract** (SRS SEC-08, §9.1, §9.3, TC-SEC-09; [ADR 0006](decisions/0006-api-hardening.md) §9): every JSON body is checked against its schema (`app/schemas.py`) before the endpoint runs. These are refused with 400 E-VAL-001 and a `details` list `[{"field", "issue"}]` that names each field without echoing its value:
+  - unknown fields, including inside lists;
+  - wrong JSON types: `"62"` is not a number and `"true"` is not a boolean;
+  - NaN and Infinity;
+  - text that is not valid Unicode;
+  - a body that is not a JSON object.
+
+  These keep their own codes: a missing or unsupported `language` (E-VAL-003), the adult box (E-AUTH-005), the disclaimer version (E-CONS-002) and ranges (E-VAL-002). The body is checked after the §9.1 gates (signed in, role, disclaimer, consent), so a refused request reveals nothing.
+- **Idempotency-Key** (API-18 required; API-28 and API-29 accepted; FR-23, §14.3): a request sent again with the same key gets the reply stored the first time instead of being applied twice, even if the consultation has finished in between. Two copies in flight at once are applied once. A key reused for a different request → 400 E-VAL-001. Keys are UUIDs, unique per consultation. A key is kept 24 hours; older keys are deleted at the next keyed write. The stored reply is encrypted like the consultation and is deleted with its profile or the account.
+- **Web client retries** (§14.3):
+  - every answer, undo and confirmation carries a key, and the same request sent again carries the same key;
+  - GET requests and keyed requests are retried up to 3 times, after 1, 2 and 4 seconds, when the network fails or the server answers with a 5xx; other requests are never repeated;
+  - when the connection is lost, the E-NET-001 message is shown instead of the browser's error.
+- **Substance use** (FR-44): `["NONE"]` or `["PREFER_NOT_TO_SAY"]` is stored encrypted with the profile and returned by API-13; `null` when not answered. Substance codes wait for the list (OQ-17), and the rules engine does not use the answer yet.
+- **Sign-in tokens with refresh** (SRS SEC-01, API-02, API-03): login and sign-up return a 15-minute access token (JWT, HS256, signed with `SAHTI_JWT_SECRET`) and a 30-day refresh token, stored only as a hash. `POST /api/v1/auth/refresh` returns a new pair and uses up the old refresh token. If a used refresh token comes back, the whole sign-in is revoked. Logout and account deletion end the sign-in at once; logout also accepts the refresh token alone. The web client refreshes on its own, and the admin tool's token now lasts 15 minutes.
+- **Brute-force lockout** (SEC-02, TC-SEC-07): after 5 failed logins for an email within 15 minutes, logins for that email wait 15 minutes (429 E-SYS-002 with `Retry-After`). Unknown emails are treated the same way, and a login takes as long whether the account exists or not.
+- **Rate limits** (§9.1 [Proposed], SEC-12): 60 requests per minute per user; 10 per minute per IP address on register, login and refresh; 10 consultation starts per hour per user. Over a limit → 429 E-SYS-002 with `Retry-After`. The counters live in the database, so every server process shares them. The limits can be changed with `SAHTI_USER_REQUESTS_PER_MINUTE`, `SAHTI_AUTH_REQUESTS_PER_MINUTE` and `SAHTI_CONSULTATIONS_PER_HOUR`.
+- **Request size limit** (SEC-09, TC-SEC-09): request bodies over 1 MB are refused with 400 E-VAL-001, and imports over 10 MB with E-DATA-001 (down from 16 MB). Chunked bodies are refused. No CORS header is sent (tested).
+- **Security log** (SEC-13): the `sahti.security` logger records register, login success, failure and lockout, token refresh and reuse, logout, consent, account deletion, clinical import and activation, and every 401/403/429. Each line carries hashed ids only.
+
 - **Clinical data import and activation for the administrator** (SRS API-22 – API-25, FR-39, FR-40, NFR-15, AC-18; [ADR 0005](decisions/0005-clinical-data-import-and-activation.md)):
   - `POST /api/v1/admin/clinical-data/imports` takes a bundle (one file per CSV plus the manifest) and stores it as a new version. The version is VALID, or INVALID with every error listed by file, row and column;
   - `GET …/imports/{importId}` gives that report and what changed per file compared with the active version;
@@ -30,6 +64,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- **An unexpected error broke the log rule** (NFR-09, §14.4). Its log line held the raw path, with a consultation, profile or import id in clear, and its traceback ended with the exception's message, which can hold a value from the request. uvicorn logged that traceback a second time. The error is now caught in the app and logged once: E-SYS-001, the path with ids hashed, the error type, the app code it went through (file, line and function) and the trace id, never the message. The usual request line follows, with status 500 and the latency. The reply is unchanged (500 E-SYS-001).
+- **The OpenAPI document did not describe the API** (NFR-19a). It described no reply body (only `/health` had a schema, an object with any fields), and 25 of the 29 operations listed a 422 reply that the API never sends: an invalid request gets 400 with the §9.1 body. `DELETE /api/v1/me` was listed as 200 instead of 204, and the Idempotency-Key header and the upload body were missing.
+- **uvicorn's access log broke the log rule** (NFR-09, §14.4): each request line held the client's IP address and the raw ids in the path, such as a consultation id. That log is now off whatever way uvicorn is started (checked with plain, `--reload`, `--workers` and `--factory` runs). The app's own request log replaces it: method, path with ids hashed, status, time and trace id.
+- A lone surrogate (`\ud800`) in a profile's free text crashed the save with 500, because it cannot be encrypted. It is now refused by the schema.
+- NaN, Infinity or an integer too large for a float passed the answer type check; they are now refused (400 E-VAL-001).
+- A body the JSON reader gives up on (an integer of more than 4,300 digits) got FastAPI's own `{"detail"}` reply; it now gets the §9.1 error body.
 - **CI could never fail on a failing test.** The step was `pytest || echo …`, so a red test still gave a green build. CI now runs:
   - the safety suite as its own step;
   - all tests with branch coverage;
@@ -43,6 +83,19 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - 5 of the 9 demo contraindication rules (the chronic-condition rules CR3, CR4, CR6, CR7 and CR9) had no test. They are now covered by the generated cases.
 
 ### Changed
+- `GET /me` reports the version acknowledged in `disclaimerVersionAcknowledged`. It used to report the current version whenever any acknowledgement existed. Existing accounts get `d-1`, the only version there has been, at start-up.
+- API-07's `consentId` is the id under which the consent is audited. It used to be a random id stored nowhere.
+- Sign-up writes the account, its audit events and its first sign-in in one transaction.
+- `DELETE_ACCOUNT` audit events now carry the account's actorHash, like the other account events. The key is deleted in the same transaction, so the hash cannot be linked to anyone.
+- `POST /consultations/{id}/answers` needs an `Idempotency-Key` header (API-18); without one → 400 E-VAL-001.
+- `POST /auth/register` needs every field of API-01, `consent` included. A missing field → 400 E-VAL-001, or E-VAL-003 for `language`.
+- `POST /auth/refresh` with no token, or a token that is not a string → 400 E-VAL-001 (was 401). An unknown token is still 401 E-AUTH-001.
+- The weight re-confirmed before a consultation (SCR-15) gets the profile's range check (E-VAL-002), because it chooses the dose band.
+- API-28: every item sent, confirmed or rejected, must come from the conversion result, and only once (E-VAL-001). Before, only confirmed items were checked.
+- API-14: the relation cannot be changed (400 E-VAL-001 on `relation`) and may be left out.
+- API-10 `kind` must be ALLERGY, CONDITION or MEDICATION, and `q` has at most 100 characters. Pages of API-21 and API-25 start at 1. API-25 `action` has at most 40 characters.
+- A public deployment refuses to start with the demo or placeholder `SAHTI_JWT_SECRET` or `SAHTI_FIELD_ENCRYPTION_KEY` (SEC-07).
+- The old 12-hour session tokens (the `sessions` table) are removed, so everyone signs in again once.
 - **The clinical data loader reports every problem**, each with its file, row and column, instead of stopping at the first one. It now also refuses spreadsheet-formula cells (TC-ADV-04), files that are not UTF-8, missing or unexpected files or columns, rows with the wrong number of values, duplicate codes, and missing or out-of-range settings. Bundles load from file contents, so a version stored in the database works like the shipped folder. The text reader takes its keywords from the loaded version instead of reading the folder.
 - Existing databases get the new `users.role` and audit columns automatically at start-up.
 - **Account deletion is `DELETE /api/v1/me`** with `{"password"}`, as in SRS API-09. The MVP's `POST /me/delete` is removed and the web client uses the new call. Tests cover AC-03: no user, profile, consultation or session row is left.

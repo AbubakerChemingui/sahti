@@ -80,6 +80,7 @@ python3 -m venv .venv
 - **Live reload while coding:** add `--reload` to the uvicorn command.
 - **Git hooks for contributors:** run `./scripts/setup.sh` from Git Bash.
 - **API health check:** http://127.0.0.1:8001/api/v1/health
+- **API contract:** [`docs/api/openapi.json`](docs/api/openapi.json) (OpenAPI 3.1) describes every endpoint, request and reply. It is generated from the code: after changing an endpoint, a request body (`backend/app/schemas.py`) or a reply (`backend/app/responses.py`), run `python scripts/export_openapi.py` and commit the file. The tests fail while it is out of date. The running server shows the same contract at http://127.0.0.1:8001/docs.
 - **Optional production build** (needs Node.js): `python scripts/build_web.py`, then start the server with `SAHTI_WEB_DIST=1`. Without that variable, the un-built client is served as usual.
 - **Frame meter for performance checks:** open http://127.0.0.1:8001/?fps=1
 
@@ -102,7 +103,7 @@ export PYTHONPATH=backend
 # 1. Create a normal account in the app, then make it an administrator (this needs access to the database).
 #    An account with health profiles is refused: an admin account cannot read patient data (SEC-03).
 python -m app.admin_cli promote admin@example.tn
-# 2. Log in. The command asks for the password and prints the line to run next.
+# 2. Log in. The command asks for the password and prints the line to run next. The token lasts 15 minutes.
 python -m app.admin_cli login admin@example.tn
 export SAHTI_ADMIN_TOKEN=...
 # 3. Upload a bundle folder. The tool prints VALID or every error with its file, row and column, plus what changed.
@@ -110,11 +111,24 @@ python -m app.admin_cli import backend/clinical_data/demo_v1
 # 4. Activate it. It is refused (E-DATA-003) for DRAFT data in a public deployment, for an item without safety
 #    cases, for a question bank the models don't fit, or for any failing safety case.
 python -m app.admin_cli activate <importId>
-# 5. Read the audit log.
+# 5. Read the audit log. Actions: CLINICAL_DATA_IMPORT, CLINICAL_DATA_ACTIVATE, CLINICAL_DATA_ACTIVATE_REFUSED,
+#    ADMIN_ROLE_GRANTED, REGISTER, CONSENT_GRANTED, CONSENT_WITHDRAWN, DISCLAIMER_ACK, DELETE_ACCOUNT, DANGER_NOTICE
+#    (ADR 0007). No event holds personal data.
 python -m app.admin_cli audit --action CLINICAL_DATA_ACTIVATE
 ```
 
 New consultations use the activated version. Consultations already in progress keep the version they started with.
+
+### Security settings
+
+These are on by default ([ADR 0006](docs/decisions/0006-api-hardening.md)):
+
+- **Sign-in:** a 15-minute access token and a 30-day refresh token, which is replaced at each use (SRS SEC-01). The web client renews the access token without asking. Logging out ends the sign-in at once.
+- **Wrong passwords:** after 5 failed logins for one email within 15 minutes, that email must wait 15 minutes (SEC-02).
+- **Rate limits:** 60 requests a minute per user; 10 a minute per IP address on sign-up, login and token renewal; 10 consultations an hour per user (§9.1). Change them with the `SAHTI_*` variables in `.env.example`.
+- **Request size:** at most 1 MB per request, or 10 MB for a clinical data upload (SEC-09).
+
+For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true` and your own `SAHTI_JWT_SECRET` and `SAHTI_FIELD_ENCRYPTION_KEY`. The server refuses to start with the demo values. Behind a reverse proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, so that the per-IP limit sees each user's address instead of the proxy's.
 
 ## Project structure
 
@@ -176,6 +190,7 @@ scripts/update-structure.sh
 - [Architecture](docs/architecture.md) — how the system is put together
 - [Setup details](docs/setup.md) — full environment setup
 - [Decisions (ADRs)](docs/decisions/) — why we chose what we chose
+- [API contract (OpenAPI 3.1)](docs/api/openapi.json) — every endpoint, request and reply, generated from the code ([ADR 0008](docs/decisions/0008-openapi-contract.md))
 - [Requirements and design (full)](docs/reference/) — RE, SRS, SDD, decisions and quality scenarios
 - [Changelog](docs/CHANGELOG.md) — what changed, when
 - [Contributing / workflow](CONTRIBUTING.md) — branches, commits, PRs

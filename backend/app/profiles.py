@@ -9,6 +9,10 @@ from app.engine.consultation import ConsultationError, age_in_months
 
 _NAME = re.compile(r"^[A-Za-zÀ-ÿ؀-ۿ' -]{2,80}$")
 LIST_KINDS = {"allergies": "ALLERGY", "conditions": "CONDITION", "medications": "MEDICATION"}
+# FR-44: a list of substance codes, NONE or PREFER_NOT_TO_SAY. The substance codes come from clinical data that
+# does not exist yet, so only the two answers that need no list are accepted for now.
+# TODO(abubaker): OQ-17 — accept the substance codes of the active clinical data once the list is decided.
+SUBSTANCE_ANSWERS = ("NONE", "PREFER_NOT_TO_SAY")
 
 
 def _bad(field: str, issue: str, code: str = "E-VAL-001") -> ConsultationError:
@@ -24,6 +28,24 @@ def _choice(body: dict, field: str, options: tuple, required: bool = True):
     if value not in options:
         raise _bad(field, f"must be one of {', '.join(options)}")
     return value
+
+
+def check_weight(weight: float, relation: str) -> float:
+    """§8.5: CHILD 8–150 kg, adult 30–300 kg (defaults, OQ-14), else E-VAL-002. Also applied to the weight
+    re-confirmed before a consultation (SCR-15), because that weight chooses the dose band."""
+    low, high = (8, 150) if relation == "CHILD" else (30, 300)
+    if not low <= weight <= high:
+        raise _bad("weightKg", f"must be {low}–{high} kg", "E-VAL-002")
+    return float(weight)
+
+
+def _substance_use(value) -> list | None:
+    """FR-44 (optional question): None when it was not answered. One answer only, and never an empty list."""
+    if value is None:
+        return None
+    if len(value) != 1 or value[0] not in SUBSTANCE_ANSWERS:
+        raise _bad("substanceUse", "must be [\"NONE\"] or [\"PREFER_NOT_TO_SAY\"] (substance list not decided yet)")
+    return list(value)
 
 
 def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
@@ -49,9 +71,7 @@ def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
         weight = float(body.get("weightKg"))
     except (TypeError, ValueError):
         raise _bad("weightKg", "a number is required (FR-09)") from None
-    low, high = (8, 150) if relation == "CHILD" else (30, 300)  # §8.5 defaults (OQ-14)
-    if not low <= weight <= high:
-        raise _bad("weightKg", f"must be {low}–{high} kg", "E-VAL-002")
+    weight = check_weight(weight, relation)
     height = body.get("heightCm")
     if height not in (None, ""):
         try:
@@ -69,6 +89,7 @@ def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
         "weightKg": weight, "weightUncertain": bool(body.get("weightUncertain", False)), "heightCm": height,
         "smokingStatus": _choice(body, "smokingStatus", ("NEVER", "FORMER", "CURRENT")),
         "alcoholUse": _choice(body, "alcoholUse", ("NONE", "OCCASIONAL", "REGULAR")),
+        "substanceUse": _substance_use(body.get("substanceUse")),   # P3: stored encrypted with the profile
     }
     if sex == "F" and 12 <= years <= 55:  # FR-12: required iff F and 12–55
         clean["pregnancyStatus"] = _choice(body, "pregnancyStatus", ("YES", "NO", "NOT_SURE"))
@@ -100,7 +121,11 @@ def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
 
 
 def for_engine(profile: dict) -> dict:
-    """The rules engine's view: coded facts only, no name."""
+    """The rules engine's view: coded facts only, no name.
+
+    TODO(abubaker): FR-44 — pass substanceUse once SUBSTANCE contraindication rules exist (OQ-17). Then
+    PREFER_NOT_TO_SAY, and a question left unanswered, must match every SUBSTANCE rule (treated as possible use).
+    """
     items = [{"kind": kind, **item} for field, kind in LIST_KINDS.items() for item in profile.get(field, [])]
     return {
         "dateOfBirth": profile["dateOfBirth"], "sex": profile["sex"], "weightKg": profile["weightKg"],

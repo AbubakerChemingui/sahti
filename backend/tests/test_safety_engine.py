@@ -144,6 +144,35 @@ def test_own_words_are_only_used_after_confirmation():
     assert state["log"][0]["source"] == "CONVERTED_CONFIRMED"
 
 
+def test_confirmations_accept_only_offered_items_and_each_once():
+    """API-28: every item sent, confirmed or rejected, must come from the conversion result, and only once.
+    A refused request changes nothing."""
+    state = cons.start(SNAP, profile(), "fr")
+    cons.describe(SNAP, state, "J'ai le nez qui coule et j'éternue depuis 2 jours", [])
+    offered = [i["questionCode"] for i in state["converted"]]
+    assert len(offered) >= 2
+    for confirmed, rejected in ((["Q_NOT_OFFERED"], []), ([], ["Q_NOT_OFFERED"]),
+                                ([offered[0]], [offered[0]]), ([offered[0], offered[0]], []), ([], offered[:1] * 2)):
+        with pytest.raises(ConsultationError) as err:
+            cons.confirm_converted(SNAP, state, confirmed, rejected)
+        assert err.value.code == "E-VAL-001"
+        assert state["answers"] == {} and state["pendingStep"] == "CONVERTED_CONFIRMATION"
+    cons.confirm_converted(SNAP, state, [offered[0]], offered[1:])
+    assert list(state["answers"]) == [offered[0]] and state["pendingStep"] == "NONE"
+
+
+def test_confirmation_errors_keep_their_order():
+    """A finished consultation (E-CONS-005), then no confirmation waiting (E-CONS-006), before a bad item (E-VAL-001)."""
+    state = cons.start(SNAP, profile(), "fr")
+    with pytest.raises(ConsultationError) as err:
+        cons.confirm_converted(SNAP, state, ["Q_NOT_OFFERED"], ["Q_NOT_OFFERED"])
+    assert err.value.code == "E-CONS-006"
+    state["status"] = "COMPLETED"
+    with pytest.raises(ConsultationError) as err:
+        cons.confirm_converted(SNAP, state, ["Q_NOT_OFFERED"])
+    assert err.value.code == "E-CONS-005"
+
+
 def test_danger_words_are_confirmed_before_any_conversion():
     state = cons.start(SNAP, profile(), "ar")
     out = cons.describe(SNAP, state, "ما نجمش نتنفس و عندي سخانة", [])

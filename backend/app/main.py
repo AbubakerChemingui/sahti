@@ -11,33 +11,71 @@ import os
 import logging
 import re
 import time
+import traceback
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 
-from fastapi import FastAPI, Query, Request
+from typing import Literal
+
+from fastapi import Depends, FastAPI, Query, Request, Security
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.security import HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app import __version__, profiles
+from app import __version__, limits, profiles
 from app.clinical import BundleError, Snapshot
-from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport
+from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport, write_audit
 from app.config import Settings
 from app.db import Database
 from app.engine import consultation as cons
 from app.engine.consultation import ConsultationError
-from app.security import FieldCipher, hash_password, new_token, token_hash, verify_password
+from app.responses import (AcknowledgementOut, ActivationOut, AuditLogOut, ConsentOut, ConsultationOut,
+                           ConsultationStateOut, DescriptionOut, DisclaimerAckOut, ErrorOut, HealthOut, HistoryOut,
+                           ImportCreatedOut, ImportReportOut, LanguageOut, MeOut, ProfileCreatedOut, ProfileOut,
+                           ProfilesOut, RegisterOut, ResultOut, TermsOut, TokensOut, VersionOut)
+from app.schemas import (AnswerIn, ConfirmationsIn, ConsentGrantIn, DescriptionIn, DisclaimerAckIn, EmptyIn,
+                         LanguageIn, LoginIn, LogoutIn, PasswordIn, ProfileIn, ProfileUpdateIn, RefreshIn, RegisterIn,
+                         StartIn)
+from app.security import (ACCESS_SECONDS, FieldCipher, hash_password, keyed_hash, new_token, read_access_token,
+                          sign_access_token, token_hash, verify_password)
 
 CONSENT_VERSION, DISCLAIMER_VERSION = "c-1", "d-1"
-SESSION_HOURS, EXPIRY_HOURS = 12, 24
+EXPIRY_HOURS, REFRESH_DAYS = 24, 30   # SEC-01: refresh tokens last 30 days, rotated on every use
+IDEMPOTENCY_HOURS = 24                # stored replies kept for retries (§14.3); a consultation expires after 24 h
+MB = 1024 * 1024
+MAX_BODY_BYTES = 1 * MB               # SEC-09 [Proposed]: every request body; imports up to MAX_UPLOAD_BYTES
 # Clinical data upload (API-22): a bundle is ~20 small CSV files. Larger bodies are refused (TC-SEC-09).
-MAX_IMPORT_FILES, MAX_FILE_BYTES, MAX_UPLOAD_BYTES = 40, 2 * 1024 * 1024, 16 * 1024 * 1024
+MAX_IMPORT_FILES, MAX_FILE_BYTES, MAX_UPLOAD_BYTES = 40, 2 * MB, 10 * MB
+IMPORTS_PATH = "/api/v1/admin/clinical-data/imports"
 IMPORTS_PER_HOUR = 5  # API-22 rate limit
 AUDIT_PAGE_SIZE = 50
 WEB_SRC = Path(__file__).resolve().parent.parent / "web"
+# The OpenAPI contract (NFR-19a, ADR 0008): docs/api/openapi.json, written by scripts/export_openapi.py. Each
+# endpoint names its reply model in `responses=` (app/responses.py): documentation only, the reply itself is
+# sent as built and never filtered.
+ERROR_REPLY = {"model": ErrorOut, "description": "An error, always with this body (SRS §9.1, codes in §14): 400, "
+                                                 "401, 403, 404, 409, 429 (with Retry-After), 500 or 503."}
+IMPORT_BODY = {"requestBody": {"required": True, "content": {"multipart/form-data": {"schema": {
+    "type": "object", "required": ["files"], "properties": {"files": {
+        "type": "array", "minItems": 1, "maxItems": MAX_IMPORT_FILES,
+        "items": {"type": "string", "contentMediaType": "text/csv"},
+        "description": f"One part per CSV file of the bundle, manifest.csv included, each under its own file name; "
+                       f"at most {MAX_FILE_BYTES // MB} MB a file and {MAX_UPLOAD_BYTES // MB} MB in all."}}}}}}}
+
+
+def idempotency_header(required: bool) -> dict:
+    """§14.3: `idempotency_key()` reads this header itself, so the contract lists it here."""
+    return {"parameters": [{
+        "name": "Idempotency-Key", "in": "header", "required": required,
+        "schema": {"type": "string", "format": "uuid"},
+        "description": "A UUID, the same one when the request is sent again: the repeat gets the first reply "
+                       "instead of being applied twice."}]}
 
 
 def _web_dir() -> Path:
@@ -76,6 +114,7 @@ MESSAGES = {  # SRS §14.2 (drafts; Arabic needs native review, DQ-03)
     "E-SYS-001": ("Erreur technique. Réessayez.", "خطأ تقني. حاول مرة أخرى."),
 }
 log = logging.getLogger("sahti")
+security_log = logging.getLogger("sahti.security")   # SEC-13: hashed ids only, never an email or a user id
 _HASHED = re.compile(r"\.[0-9a-f]{8}\.(?:js|css)$")
 
 
@@ -92,6 +131,28 @@ def _short_hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()[:12]
 
 
+def _hashed_path(path: str) -> str:
+    """A path for a log line, with each id replaced by its hash (NFR-09, §14.4)."""
+    return re.sub(r"[0-9a-f]{32}", lambda m: "#" + _short_hash(m.group(0)), path)
+
+
+_APP_DIR = Path(__file__).resolve().parent
+
+
+def _where(exc: BaseException) -> str:
+    """Where an unexpected error was raised, for its log line: the frames in the app's own code, then the frame that
+    raised it. File, line and function only, never a value (NFR-09)."""
+    frames = traceback.extract_tb(exc.__traceback__)
+    shown = [f for f in frames if Path(f.filename).resolve().is_relative_to(_APP_DIR)]
+    if frames and (not shown or shown[-1] is not frames[-1]):
+        shown.append(frames[-1])
+
+    def name(frame) -> str:
+        path = Path(frame.filename).resolve()
+        return path.relative_to(_APP_DIR.parent).as_posix() if path.is_relative_to(_APP_DIR) else path.name
+    return " > ".join(f"{name(f)}:{f.lineno} {f.name}" for f in shown) or "unknown"
+
+
 class Api:
     """Holds the settings, the database, the cipher and the active clinical snapshot.
 
@@ -101,11 +162,13 @@ class Api:
     """
 
     def __init__(self, settings: Settings):
-        self.settings = settings
+        self.settings = settings.check()
         self.db = Database(settings.database_url)
         self.cipher = FieldCipher(settings.encryption_secret)
         self.clinical = ClinicalDataService(self.db, settings.public_deployment, settings.clinical_bundle)
         self.data_error = None
+        # Unknown emails are checked against this hash, so a login takes as long whether the account exists or not.
+        self.dummy_hash = hash_password(new_token())
         _ = self.snap  # load and validate now, so a problem is logged at start-up
 
     @property
@@ -123,11 +186,16 @@ class Api:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     api = Api(settings or Settings.from_env())
-    app = FastAPI(title="Sahti API", version=__version__)
+    app = FastAPI(title="Sahti API", version=__version__, responses={"default": ERROR_REPLY})
     app.state.api = api
     app.add_middleware(GZipMiddleware, minimum_size=1024)   # text assets and JSON are sent compressed
 
     # ------------------------------------------------------------------ errors and logging
+    # NFR-09 / §14.4: uvicorn's access log prints the client's IP address and the raw ids in the path. The request
+    # log below (_log_requests) replaces it with the ids hashed. uvicorn sets up its loggers before it loads the
+    # app (also with --reload, --workers or --factory), so turning that logger off here lasts.
+    logging.getLogger("uvicorn.access").disabled = True
+
     def trace_id(request: Request) -> str:
         """SRS §9.1 / NFR-OBS-01: one id per request, in the X-Trace-Id header, the error body and the log line."""
         if not hasattr(request.state, "trace_id"):
@@ -154,18 +222,67 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):
-        return error(request, "E-VAL-001", 400)
+        """SEC-08: a body or query that does not match its schema → 400 E-VAL-001 with every problem listed (§9.1).
+        Only a wrong or missing `language` → E-VAL-003 (§8.5). The issues name the field, never echo its value."""
+        details = []
+        for err in exc.errors():
+            loc = list(err.get("loc") or ())
+            if loc and loc[0] in ("body", "query", "path", "header"):
+                loc = loc[1:]
+            field = "body" if not loc or err.get("type") == "json_invalid" else ".".join(str(part) for part in loc)
+            issue = str(err.get("msg") or "invalid value")
+            if err.get("type") == "value_error":   # our own checks: drop Pydantic's "Value error, " prefix
+                issue = issue.removeprefix("Value error, ")
+            details.append({"field": field, "issue": issue})
+        language_only = bool(details) and all(d["field"] == "language" for d in details)
+        detail = "; ".join(f"{d['field']}: {d['issue']}" for d in details[:3])
+        return error(request, "E-VAL-003" if language_only else "E-VAL-001", 400, detail, details[:20])
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, exc: StarletteHTTPException):
+        """A body the JSON reader gives up on (e.g. an integer of more than 4,300 digits) is a 400 from FastAPI:
+        it gets the §9.1 body like any other unreadable body. Other statuses (unknown path, method) are unchanged."""
+        if exc.status_code == 400:
+            issue = "the body could not be read as JSON"
+            return error(request, "E-VAL-001", 400, f"body: {issue}", [{"field": "body", "issue": issue}])
+        return await http_exception_handler(request, exc)
+
+    def unexpected(request: Request, exc: Exception) -> JSONResponse:
+        """NFR-09 / §14.4: an unexpected error is logged once, with its code, the path with ids hashed, its type and
+        where it was raised. Never its message, which can hold a value from the request."""
+        log.error("unexpected error E-SYS-001 %s %s %s at %s trace=%s", request.method, _hashed_path(request.url.path),
+                  type(exc).__name__, _where(exc), trace_id(request))
+        return error(request, "E-SYS-001", 500)
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception):
-        log.exception("unexpected error on %s trace=%s", request.url.path, trace_id(request))
-        return error(request, "E-SYS-001", 500)
+        """The last resort, for an error in the request middleware itself. The middleware catches every other one,
+        so that it never reaches the server, which would log it again with its message."""
+        return unexpected(request, exc)
+
+    def body_too_large(request: Request) -> JSONResponse | None:
+        """SEC-09 / TC-SEC-09: bodies over 1 MB (imports: 10 MB) are refused before they are read. The size must be
+        declared: the server stops reading at Content-Length, so a declared size bounds the body. Chunked bodies
+        have no declared size and are refused (the app, the web client and the admin tool never send them)."""
+        if not request.url.path.startswith("/api/"):
+            return None
+        upload = request.url.path == IMPORTS_PATH
+        limit, code = (MAX_UPLOAD_BYTES, "E-DATA-001") if upload else (MAX_BODY_BYTES, "E-VAL-001")
+        if "transfer-encoding" in request.headers:
+            return error(request, code, 400, "send the body with a Content-Length header (chunked bodies are refused)")
+        declared = request.headers.get("content-length")
+        if declared is not None and (not declared.isdigit() or int(declared) > limit):
+            return error(request, code, 400, f"the request body is larger than {limit // MB} MB")
+        return None
 
     @app.middleware("http")
     async def _log_requests(request: Request, call_next):
         start = time.perf_counter()
         tid = trace_id(request)
-        response = await call_next(request)
+        try:
+            response = body_too_large(request) or await call_next(request)
+        except Exception as exc:   # logged here once, then the request line below with status 500 and latency
+            response = unexpected(request, exc)
         response.headers["X-Trace-Id"] = tid
         path = request.url.path
         if path.startswith(("/static/vendor/", "/static/fonts/")) or _HASHED.search(path):   # names carry the version
@@ -174,14 +291,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-cache"   # revalidate app code on every load
         if request.url.path.startswith("/api/"):
             # Path with ids hashed, status and latency only — never a body (NFR-09).
-            path = re.sub(r"[0-9a-f]{32}", lambda m: "#" + _short_hash(m.group(0)), request.url.path)
+            path = _hashed_path(request.url.path)
             log.info("%s %s %s %.0fms trace=%s", request.method, path, response.status_code,
                      (time.perf_counter() - start) * 1000, tid)
+            if response.status_code in (401, 403, 429):   # SEC-13: refused requests are counted from these lines
+                security_log.warning("denied %s %s %s trace=%s", response.status_code, request.method, path, tid)
         return response
 
     # ------------------------------------------------------------------ helpers
     def fail(code: str, status: int, detail: str | None = None):
         raise ConsultationError(code, status, detail or code)
+
+    def invalid(field: str, issue: str, code: str = "E-VAL-001"):
+        """400 with the §9.1 details list, like a schema error."""
+        exc = ConsultationError(code, 400, f"{field}: {issue}")
+        exc.details = [{"field": field, "issue": issue}]
+        raise exc
 
     def need_data() -> Snapshot:
         snap = api.snap
@@ -192,33 +317,105 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def current_user(request: Request, need_disclaimer: bool = True, role: str | None = "USER"):
         """The caller's account. `role` (SEC-03): patient endpoints need USER, so an ADMIN account cannot read
         patient data; admin endpoints need ADMIN; None = any role (own account, logout, reference lists)."""
-        header = request.headers.get("authorization", "")
-        token = header[7:] if header.lower().startswith("bearer ") else ""
-        row = api.db.one("SELECT u.* , s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id "
-                         "WHERE s.token_hash = ?", (token_hash(token),)) if token else None
-        if row is None or row["expires_at"] < _iso(_now()):
+        claims = access_claims(request)
+        # The sign-in must still be open (not logged out, not revoked after a replayed refresh token, account
+        # not deleted), so a revoked access token stops at once instead of after its 15 minutes.
+        row = api.db.one("SELECT u.* FROM users u WHERE u.id = ? AND EXISTS (SELECT 1 FROM refresh_tokens r "
+                         "WHERE r.session_id = ? AND r.user_id = u.id AND r.used_at IS NULL AND r.expires_at > ?)",
+                         (str(claims.get("sub")), str(claims.get("sid")), _iso(_now()))) if claims else None
+        if row is None:
             fail("E-AUTH-001", 401)
         request.state.lang = row["language"]
+        throttle("user:" + _short_hash(row["id"]), api.settings.user_requests_per_minute, 60)
         if role is not None and row["role"] != role:
             fail("E-AUTH-002", 403)
-        if need_disclaimer and not row["disclaimer_at"]:
+        if need_disclaimer and row["disclaimer_version"] != DISCLAIMER_VERSION:   # FR-05: a new version blocks
             fail("E-CONS-002", 403)
         return row
+
+    bearer = HTTPBearer(auto_error=False)   # names the scheme in the OpenAPI contract; current_user reads the token
+
+    def signed_in(need_disclaimer: bool = True, role: str | None = "USER", need_consent: bool = False):
+        """The §9.1 gates as a dependency, so they run before the body is checked: authenticated → role (SEC-03) →
+        disclaimer acknowledged (E-CONS-002) → for health-data writes, consent active (E-CONS-001)."""
+        def dependency(request: Request, _credentials=Security(bearer)):
+            user = current_user(request, need_disclaimer, role)
+            if need_consent and not user["consent_at"]:
+                fail("E-CONS-001", 403)
+            return user
+        return dependency
+
+    PATIENT = Depends(signed_in())                                     # patient endpoints
+    PATIENT_WRITE = Depends(signed_in(need_consent=True))              # health-data writes
+    ACCOUNT = Depends(signed_in(need_disclaimer=False, role=None))     # own account, any role
+    ANY_ROLE = Depends(signed_in(role=None))                           # reference lists
+    ADMIN = Depends(signed_in(need_disclaimer=False, role="ADMIN"))    # administration (SEC-03)
 
     def actor_hash(user) -> str:
         """AuditEvent.actorHash (§8.1): HMAC of the account id with the account's own audit key."""
         return hmac.new(user["audit_key"].encode(), user["id"].encode(), hashlib.sha256).hexdigest()
 
-    def issue_token(user_id: str) -> dict:
-        token = new_token()
-        api.db.execute("INSERT INTO sessions VALUES (?, ?, ?)",
-                       (token_hash(token), user_id, _iso(_now() + timedelta(hours=SESSION_HOURS))))
-        return {"accessToken": token, "expiresIn": SESSION_HOURS * 3600}
+    def access_claims(request: Request) -> dict | None:
+        header = request.headers.get("authorization", "")
+        token = header[7:] if header.lower().startswith("bearer ") else ""
+        return read_access_token(api.settings.jwt_secret, token, int(_now().timestamp())) if token else None
 
-    def audit(action: str, summary: str = "") -> None:
-        """Account events: no actor hash, so they cannot be linked to a person once the account is erased."""
-        api.db.execute("INSERT INTO audit_events (actor_type, actor_hash, action, summary, created_at) "
-                       "VALUES (?, ?, ?, ?, ?)", ("USER", None, action, summary, _iso(_now())))
+    def issue_tokens(user_id: str, session_id: str | None = None, db=None) -> dict:
+        """API-02 / API-03: a 15-minute access token and a 30-day refresh token for one sign-in (`sid`).
+        Only the refresh token's hash is stored; the access token is checked by its signature."""
+        now, refresh = _now(), new_token()
+        session_id = session_id or uuid.uuid4().hex
+        (db or api.db).execute("INSERT INTO refresh_tokens (token_hash, session_id, user_id, expires_at, used_at) "
+                               "VALUES (?, ?, ?, ?, NULL)",
+                               (token_hash(refresh), session_id, user_id, _iso(now + timedelta(days=REFRESH_DAYS))))
+        epoch = int(now.timestamp())
+        access = sign_access_token(api.settings.jwt_secret,
+                                   {"sub": user_id, "sid": session_id, "iat": epoch, "exp": epoch + ACCESS_SECONDS})
+        return {"accessToken": access, "refreshToken": refresh, "expiresIn": ACCESS_SECONDS}
+
+    def too_many(wait: int, detail: str):
+        """§9.1: 429 E-SYS-002 with Retry-After (seconds)."""
+        exc = ConsultationError("E-SYS-002", 429, detail)
+        exc.headers = {"Retry-After": str(wait)}
+        raise exc
+
+    def throttle(bucket: str, limit: int, window_seconds: int) -> None:
+        wait = limits.hit(api.db, bucket, limit, window_seconds, _now())
+        if wait:
+            too_many(wait, f"at most {limit} requests per {window_seconds} seconds")
+
+    def throttle_ip(request: Request) -> None:
+        """§9.1: auth endpoints, 10 requests per minute per IP address. Behind a reverse proxy, run uvicorn with
+        --proxy-headers so that this is the caller's address, not the proxy's."""
+        ip = request.client.host if request.client else "unknown"
+        throttle("ip:" + keyed_hash(api.settings.jwt_secret, ip), api.settings.auth_requests_per_minute, 60)
+
+    def account_hash(email: str) -> str:
+        """The email's hash for the lockout counters and the security log (SEC-02, SEC-13)."""
+        return keyed_hash(api.settings.jwt_secret, "account:" + email)
+
+    def audit(tx, action: str, actor=None, entity_type: str | None = None, entity_ref: str | None = None,
+              summary: dict | None = None, actor_type: str = "USER") -> None:
+        """SEC-14 / §8.1: one AuditEvent, in the caller's transaction. With `actor` (the account's row), actorHash is
+        the HMAC of the account id with the account's own audit key. The key goes with the account (FR-04), so its
+        events can then no longer be linked to anyone. The summary holds codes and versions only (P1, §8.8)."""
+        write_audit(tx, actor_type, actor_hash(actor) if actor is not None else None, action, entity_type,
+                    entity_ref, summary, _iso(_now()))
+
+    def consent_event(tx, user, text_version: str, language: str) -> str:
+        """SEC-14 CONSENT_GRANTED (FR-03); returns the consentId. Only the current text version is written as sent,
+        any other as UNKNOWN, so nothing a caller typed reaches the audit log.
+        TODO(abubaker): the SRS does not say whether a consent to another text version should be refused."""
+        consent_id = uuid.uuid4().hex
+        audit(tx, "CONSENT_GRANTED", user, "Consent", consent_id,
+              {"textVersion": text_version if text_version == CONSENT_VERSION else "UNKNOWN", "language": language})
+        return consent_id
+
+    def disclaimer_event(tx, user) -> str:
+        """SEC-14 DISCLAIMER_ACK (FR-05); returns the ackId."""
+        ack_id = uuid.uuid4().hex
+        audit(tx, "DISCLAIMER_ACK", user, "DisclaimerAck", ack_id, {"version": DISCLAIMER_VERSION})
+        return ack_id
 
     def load_profile(user, profile_id: str) -> dict:
         row = api.db.one("SELECT * FROM profiles WHERE id = ? AND user_id = ?", (profile_id, user["id"]))
@@ -232,12 +429,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fail("E-CONS-003", 404)
         return row, api.cipher.decrypt(row["state_enc"])
 
-    def save_consultation(row_id: str, state: dict, version: int) -> None:
-        completed = _iso(_now()) if state["status"] != "IN_PROGRESS" else None
+    def commit(row_id: str, state: dict, version: int, key: str | None = None, fingerprint: str | None = None,
+               reply: dict | None = None, raised=()) -> bool:
+        """Save the state if nobody changed the consultation since it was read (optimistic check on `version`),
+        together with the Idempotency-Key and its reply, and the audit event of the danger signs this step raised.
+        False = it changed meanwhile: read it again and retry."""
+        now = _now()
+        completed = _iso(now) if state["status"] != "IN_PROGRESS" else None
         result_type = (state.get("result") or {}).get("resultType")
-        api.db.execute("UPDATE consultations SET status = ?, result_type = ?, completed_at = COALESCE(completed_at, ?), "
-                       "state_enc = ?, version = ? WHERE id = ?",
-                       (state["status"], result_type, completed, api.cipher.encrypt(state), version + 1, row_id))
+        with api.db.transaction() as tx:
+            saved = tx.execute("UPDATE consultations SET status = ?, result_type = ?, "
+                               "completed_at = COALESCE(completed_at, ?), state_enc = ?, version = ? "
+                               "WHERE id = ? AND version = ?",
+                               (state["status"], result_type, completed, api.cipher.encrypt(state), version + 1,
+                                row_id, version))
+            if saved.rowcount != 1:
+                return False
+            if raised:   # SEC-14 / FR-17: sign codes only, no answers, and nothing that points to a person or to
+                # this consultation, which is encrypted health data (P3)
+                audit(tx, "DANGER_NOTICE", None, "Consultation", None,
+                      {"signCodes": list(raised), "dangerLevel": state["dangerLevel"],
+                       "dataVersion": state["dataVersion"]}, actor_type="SYSTEM")
+            if key:
+                tx.execute("DELETE FROM idempotency_keys WHERE created_at < ?",
+                           (_iso(now - timedelta(hours=IDEMPOTENCY_HOURS)),))
+                tx.execute("INSERT INTO idempotency_keys (consultation_id, idem_key, request_hash, response_enc, "
+                           "created_at) VALUES (?, ?, ?, ?, ?)",
+                           (row_id, key, fingerprint, api.cipher.encrypt(reply), _iso(now)))
+        return True
+
+    def idempotency_key(request: Request, required: bool) -> str | None:
+        """API-18 (required), API-28 and API-29: a UUID, the same one when the client sends the request again."""
+        raw = request.headers.get("idempotency-key")
+        if raw is None:
+            if required:
+                invalid("Idempotency-Key", "required: a UUID, the same one when the request is sent again")
+            return None
+        try:
+            return str(uuid.UUID(raw.strip())) if len(raw) <= 64 else invalid("Idempotency-Key", "must be a UUID")
+        except ValueError:
+            invalid("Idempotency-Key", "must be a UUID")
 
     def snap_for(state: dict) -> Snapshot:
         """In-progress consultations keep their data version (FR-39)."""
@@ -257,98 +488,174 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def expire_old(user) -> None:
         """FR-23: an unfinished consultation older than 24 h becomes ABANDONED."""
         limit = _iso(_now() - timedelta(hours=EXPIRY_HOURS))
-        api.db.execute("UPDATE consultations SET status = 'ABANDONED' WHERE user_id = ? AND status = 'IN_PROGRESS' "
-                       "AND started_at < ?", (user["id"], limit))
+        # The version goes up, so an answer being processed at that moment cannot bring the consultation back.
+        api.db.execute("UPDATE consultations SET status = 'ABANDONED', version = version + 1 WHERE user_id = ? "
+                       "AND status = 'IN_PROGRESS' AND started_at < ?", (user["id"], limit))
 
     # ------------------------------------------------------------------ health and auth
-    @app.get("/api/v1/health")
-    def health() -> dict:
+    @app.get("/api/v1/health", responses={200: {"model": HealthOut}})
+    def health():
         """Liveness check (API-26). Never returns personal data."""
         snap = api.snap
         return {"status": "ok", "activeDataVersion": snap.version if snap else None,
                 "dataStatus": snap.review_status if snap else None, "modelVersion": cons.MODEL_VERSION}
 
-    @app.post("/api/v1/auth/register", status_code=201)
-    def register(body: dict, request: Request):
-        lang = body.get("language")
-        request.state.lang = lang if lang in ("fr", "ar") else "fr"
-        if lang not in ("fr", "ar"):
-            fail("E-VAL-003", 400)
-        email = str(body.get("email", "")).strip().lower()
-        password = str(body.get("password", ""))
+    @app.post("/api/v1/auth/register", status_code=201, responses={201: {"model": RegisterOut}},
+              dependencies=[Depends(throttle_ip)])
+    def register(body: RegisterIn, request: Request):
+        """API-01. The schema has checked the fields and the language (E-VAL-003)."""
+        lang = request.state.lang = body.language
+        email, password = body.email.strip().lower(), body.password
         if len(email) > 254 or not _EMAIL.match(email):
-            fail("E-VAL-001", 400, "email")
+            invalid("email", "a valid email address of at most 254 characters")
         if not 8 <= len(password) <= 128:
-            fail("E-VAL-001", 400, "password must be 8–128 characters")
-        if body.get("isAdultConfirmed") is not True:
+            invalid("password", "8–128 characters")
+        if body.isAdultConfirmed is not True:
             fail("E-AUTH-005", 403)
-        consent = body.get("consent") or {}
-        if body.get("disclaimerVersion") != DISCLAIMER_VERSION:
+        consented = body.consent.granted is True
+        if body.disclaimerVersion != DISCLAIMER_VERSION:
             fail("E-CONS-002", 403)
         if api.db.one("SELECT id FROM users WHERE email = ?", (email,)):
             fail("E-AUTH-004", 409)
         user_id, now = uuid.uuid4().hex, _iso(_now())
-        api.db.execute("INSERT INTO users (id, email, password_hash, language, consent_at, disclaimer_at, audit_key, "
-                       "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                       (user_id, email, hash_password(password), lang,
-                        now if consent.get("granted") is True else None, now, uuid.uuid4().hex, now))
-        audit("REGISTER")
-        return {"userId": user_id, **issue_token(user_id), "consentActive": consent.get("granted") is True}
+        account = {"id": user_id, "audit_key": uuid.uuid4().hex}
+        password_hash = hash_password(password)   # slow on purpose, so not while the database is locked
+        with api.db.transaction() as tx:   # the account, its audit events (SEC-14) and its first sign-in together
+            tx.execute("INSERT INTO users (id, email, password_hash, language, consent_at, disclaimer_at, "
+                       "disclaimer_version, audit_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       (user_id, email, password_hash, lang, now if consented else None, now, DISCLAIMER_VERSION,
+                        account["audit_key"], now))
+            audit(tx, "REGISTER")
+            if consented:
+                consent_event(tx, account, body.consent.textVersion, lang)
+            disclaimer_event(tx, account)
+            tokens = issue_tokens(user_id, db=tx)
+        security_log.info("register account=%s", account_hash(email))
+        return {"userId": user_id, **tokens, "consentActive": consented}
 
-    @app.post("/api/v1/auth/login")
-    def login(body: dict):
-        row = api.db.one("SELECT * FROM users WHERE email = ?", (str(body.get("email", "")).strip().lower(),))
-        if row is None or not verify_password(str(body.get("password", "")), row["password_hash"]):
+    @app.post("/api/v1/auth/login", responses={200: {"model": TokensOut}}, dependencies=[Depends(throttle_ip)])
+    def login(body: LoginIn):
+        """API-02. SEC-02: 5 failed logins for an email within 15 min lock it for 15 min (429 E-SYS-002)."""
+        email = body.email.strip().lower()
+        account, now = account_hash(email), _now()
+        wait = limits.locked_for(api.db, account, now)
+        if wait:   # even the right password waits, so the lockout cannot be used to test passwords
+            security_log.warning("login.blocked account=%s", account)
+            too_many(wait, "too many failed logins: try again later")
+        row = api.db.one("SELECT * FROM users WHERE email = ?", (email,))
+        password_ok = verify_password(body.password, row["password_hash"] if row else api.dummy_hash)
+        if row is None or not password_ok:
+            security_log.info("login.failure account=%s", account)
+            if limits.record_failure(api.db, account, now):
+                security_log.warning("login.locked account=%s", account)
             fail("E-AUTH-003", 401)  # same answer for unknown email and wrong password
-        return issue_token(row["id"])
+        limits.forget(api.db, account)
+        api.db.execute("DELETE FROM refresh_tokens WHERE expires_at <= ?", (_iso(now),))   # housekeeping
+        security_log.info("login.success account=%s", account)
+        return issue_tokens(row["id"])
+
+    @app.post("/api/v1/auth/refresh", responses={200: {"model": TokensOut}}, dependencies=[Depends(throttle_ip)])
+    def refresh(body: RefreshIn):
+        """API-03: a new pair for a valid refresh token, which is used up (rotation). A used token that comes back
+        was copied, so the whole sign-in is revoked (OWASP refresh-token reuse detection)."""
+        token = body.refreshToken
+        if not token:
+            fail("E-AUTH-001", 401)
+        now, pair, row = _iso(_now()), None, None
+        with api.db.transaction() as tx:
+            row = tx.one("SELECT * FROM refresh_tokens WHERE token_hash = ?", (token_hash(token),))
+            if row is not None and row["expires_at"] > now:
+                used = tx.execute("UPDATE refresh_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL",
+                                  (now, row["token_hash"]))
+                if used.rowcount == 1:
+                    pair = issue_tokens(row["user_id"], row["session_id"], tx)
+                else:   # replayed: revoke every token of this sign-in
+                    tx.execute("DELETE FROM refresh_tokens WHERE session_id = ?", (row["session_id"],))
+        if pair is None:
+            if row is not None and row["expires_at"] > now:
+                security_log.warning("token.reuse session=%s", _short_hash(row["session_id"]))
+            fail("E-AUTH-001", 401)
+        security_log.info("token.refresh session=%s", _short_hash(row["session_id"]))
+        return pair
 
     @app.post("/api/v1/auth/logout", status_code=204)
-    def logout(request: Request):
-        header = request.headers.get("authorization", "")
-        api.db.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash(header[7:]),))
+    def logout(request: Request, body: LogoutIn | None = None):
+        """Ends the sign-in: its access token stops at once and its refresh token is revoked. The refresh token
+        alone is enough, for when the access token has already expired."""
+        claims = access_claims(request)
+        session_id = str(claims["sid"]) if claims else None
+        token = body.refreshToken if body else None
+        if session_id is None and token:
+            row = api.db.one("SELECT session_id FROM refresh_tokens WHERE token_hash = ?", (token_hash(token),))
+            session_id = row["session_id"] if row else None
+        if session_id:
+            api.db.execute("DELETE FROM refresh_tokens WHERE session_id = ?", (session_id,))
+            security_log.info("logout session=%s", _short_hash(session_id))
         return Response(status_code=204)
 
-    @app.get("/api/v1/me")
-    def me(request: Request):
-        user = current_user(request, need_disclaimer=False, role=None)
+    @app.get("/api/v1/me", responses={200: {"model": MeOut}})
+    def me(user=ACCOUNT):
         return {"userId": user["id"], "email": user["email"], "language": user["language"],
                 "consentActive": bool(user["consent_at"]),
-                "disclaimerVersionAcknowledged": DISCLAIMER_VERSION if user["disclaimer_at"] else None,
+                "disclaimerVersionAcknowledged": user["disclaimer_version"],
                 "currentDisclaimerVersion": DISCLAIMER_VERSION}
 
-    @app.patch("/api/v1/me")
-    def update_me(body: dict, request: Request):
-        user = current_user(request, need_disclaimer=False, role=None)
-        if body.get("language") not in ("fr", "ar"):
-            fail("E-VAL-003", 400)
-        api.db.execute("UPDATE users SET language = ? WHERE id = ?", (body["language"], user["id"]))
-        return {"language": body["language"]}
+    @app.patch("/api/v1/me", responses={200: {"model": LanguageOut}})
+    def update_me(body: LanguageIn, user=ACCOUNT):
+        """API-06. A language other than fr or ar is refused by the schema with E-VAL-003."""
+        api.db.execute("UPDATE users SET language = ? WHERE id = ?", (body.language, user["id"]))
+        return {"language": body.language}
 
-    @app.post("/api/v1/me/consent", status_code=201)
-    def give_consent(body: dict, request: Request):
-        user = current_user(request, need_disclaimer=False, role=None)
-        if body.get("granted") is not True:
-            fail("E-VAL-001", 400)
+    @app.post("/api/v1/me/consent", status_code=201, responses={201: {"model": ConsentOut}})
+    def give_consent(body: ConsentGrantIn, user=ACCOUNT):
+        """API-07 / FR-03: the consent and its audit event are written together."""
+        if body.granted is not True:
+            invalid("granted", "must be true")
         now = _iso(_now())
-        api.db.execute("UPDATE users SET consent_at = ? WHERE id = ?", (now, user["id"]))
-        return {"consentId": uuid.uuid4().hex, "grantedAt": now}
+        with api.db.transaction() as tx:
+            tx.execute("UPDATE users SET consent_at = ? WHERE id = ?", (now, user["id"]))
+            consent_id = consent_event(tx, user, body.textVersion, user["language"])
+        security_log.info("consent.granted")
+        return {"consentId": consent_id, "grantedAt": now}
 
-    @app.delete("/api/v1/me")
-    def delete_me(body: dict, request: Request):
-        """API-09 / FR-04: with the password, everything of the user is erased (AC-03)."""
-        user = current_user(request, need_disclaimer=False, role=None)
-        if not verify_password(str(body.get("password", "")), user["password_hash"]):
+    @app.post("/api/v1/me/disclaimer-ack", status_code=201, responses={201: {"model": DisclaimerAckOut}})
+    def acknowledge_disclaimer(body: DisclaimerAckIn, user=ACCOUNT):
+        """API-08 / FR-05: only the current version can be acknowledged (else 400 E-VAL-002). Open before the
+        acknowledgement, like GET /me, so that the app can show a new version and send it. The acknowledgement
+        and its audit event are written together."""
+        if body.version != DISCLAIMER_VERSION:
+            invalid("version", f"must be the current version, {DISCLAIMER_VERSION}", "E-VAL-002")
+        with api.db.transaction() as tx:
+            tx.execute("UPDATE users SET disclaimer_version = ?, disclaimer_at = ? WHERE id = ?",
+                       (DISCLAIMER_VERSION, _iso(_now()), user["id"]))
+            ack_id = disclaimer_event(tx, user)
+        return {"ackId": ack_id}
+
+    @app.delete("/api/v1/me", status_code=204)
+    def delete_me(body: PasswordIn, user=ACCOUNT):
+        """API-09 / FR-04: with the password, everything of the user is erased in one transaction (AC-03), with the
+        consent withdrawal and the deletion audited (SEC-14). The account row goes with its audit key, so its audit
+        events, these two included, can no longer be linked to anyone."""
+        if not verify_password(body.password, user["password_hash"]):
             fail("E-AUTH-003", 401)
-        for table, column in (("consultations", "user_id"), ("profiles", "user_id"), ("sessions", "user_id"),
-                              ("users", "id")):
-            api.db.execute(f"DELETE FROM {table} WHERE {column} = ?", (user["id"],))
-        audit("DELETE_ACCOUNT")
+        with api.db.transaction() as tx:
+            tx.execute("DELETE FROM idempotency_keys WHERE consultation_id IN "
+                       "(SELECT id FROM consultations WHERE user_id = ?)", (user["id"],))
+            for table, column in (("consultations", "user_id"), ("profiles", "user_id"),
+                                  ("refresh_tokens", "user_id"), ("users", "id")):
+                tx.execute(f"DELETE FROM {table} WHERE {column} = ?", (user["id"],))
+            if user["consent_at"]:
+                audit(tx, "CONSENT_WITHDRAWN", user, "Consent")
+            audit(tx, "DELETE_ACCOUNT", user)
+        limits.forget(api.db, account_hash(user["email"]))
+        security_log.info("account.deleted")
         return Response(status_code=204)
 
     # ------------------------------------------------------------------ reference data and profiles
-    @app.get("/api/v1/reference/terms")
-    def terms(request: Request, kind: str, q: str = ""):
-        user = current_user(request, role=None)
+    @app.get("/api/v1/reference/terms", responses={200: {"model": TermsOut}})
+    def terms(kind: Literal["ALLERGY", "CONDITION", "MEDICATION"], q: str = Query("", max_length=100),
+              user=ANY_ROLE):
+        """API-10: at most 50 items, labels in the user's language."""
         snap = need_data()
         lang = user["language"]
         q = q.strip().lower()
@@ -356,9 +663,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                  and (not q or q in t.label["fr"].lower() or q in t.label["ar"] or any(q in s for s in t.synonyms))]
         return {"dataVersion": snap.version, "items": items[:50]}
 
-    @app.get("/api/v1/profiles")
-    def list_profiles(request: Request):
-        user = current_user(request)
+    @app.get("/api/v1/profiles", responses={200: {"model": ProfilesOut}})
+    def list_profiles(user=PATIENT):
         snap = need_data()
         expire_old(user)
         rows = api.db.all("SELECT * FROM profiles WHERE user_id = ? ORDER BY created_at", (user["id"],))
@@ -374,12 +680,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                                    for e in expired]})
         return {"items": items}
 
-    @app.post("/api/v1/profiles", status_code=201)
-    def create_profile(body: dict, request: Request):
-        user = current_user(request)
-        if not user["consent_at"]:
-            fail("E-CONS-001", 403)
-        clean = profiles.validate(body, need_data())
+    @app.post("/api/v1/profiles", status_code=201, responses={201: {"model": ProfileCreatedOut}})
+    def create_profile(body: ProfileIn, user=PATIENT_WRITE):
+        """API-11 (consent checked by PATIENT_WRITE before the body)."""
+        clean = profiles.validate(body.model_dump(), need_data())
         if clean["relation"] == "SELF" and api.db.one(
                 "SELECT id FROM profiles WHERE user_id = ? AND relation = 'SELF'", (user["id"],)):
             fail("E-VAL-001", 400, "you already have your own profile")
@@ -388,29 +692,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                        (profile_id, user["id"], clean["relation"], api.cipher.encrypt(clean), now, now))
         return {"profileId": profile_id, "version": 1, **profiles.summary(profile_id, clean, api.snap)}
 
-    @app.get("/api/v1/profiles/{profile_id}")
-    def get_profile(profile_id: str, request: Request):
-        user = current_user(request)
+    @app.get("/api/v1/profiles/{profile_id}", responses={200: {"model": ProfileOut}})
+    def get_profile(profile_id: str, user=PATIENT):
         return {"profileId": profile_id, **load_profile(user, profile_id)}
 
-    @app.put("/api/v1/profiles/{profile_id}")
-    def update_profile(profile_id: str, body: dict, request: Request):
-        user = current_user(request)
-        if not user["consent_at"]:
-            fail("E-CONS-001", 403)
+    @app.put("/api/v1/profiles/{profile_id}", responses={200: {"model": VersionOut}})
+    def update_profile(profile_id: str, body: ProfileUpdateIn, user=PATIENT_WRITE):
+        """API-14: the same body as API-11; the relation cannot change."""
         old = load_profile(user, profile_id)
-        clean = profiles.validate(body, need_data(), relation=old["relation"])
+        if body.relation is not None and body.relation != old["relation"]:
+            invalid("relation", "cannot be changed")
+        clean = profiles.validate(body.model_dump(), need_data(), relation=old["relation"])
         row = api.db.one("SELECT version FROM profiles WHERE id = ?", (profile_id,))
         api.db.execute("UPDATE profiles SET data_enc = ?, version = ?, updated_at = ? WHERE id = ?",
                        (api.cipher.encrypt(clean), row["version"] + 1, _iso(_now()), profile_id))
         return {"version": row["version"] + 1}
 
     @app.delete("/api/v1/profiles/{profile_id}", status_code=204)
-    def delete_profile(profile_id: str, request: Request):
-        user = current_user(request)
+    def delete_profile(profile_id: str, user=PATIENT):
+        """API-15: the profile and its consultations, in one transaction."""
         load_profile(user, profile_id)
-        api.db.execute("DELETE FROM consultations WHERE profile_id = ?", (profile_id,))
-        api.db.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))
+        with api.db.transaction() as tx:
+            tx.execute("DELETE FROM idempotency_keys WHERE consultation_id IN "
+                       "(SELECT id FROM consultations WHERE profile_id = ?)", (profile_id,))
+            tx.execute("DELETE FROM consultations WHERE profile_id = ?", (profile_id,))
+            tx.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))
         return Response(status_code=204)
 
     # ------------------------------------------------------------------ consultations
@@ -418,35 +724,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"consultationId": consultation_id, "status": state["status"], "pendingStep": state["pendingStep"],
                 "dataStatus": state["dataStatus"], "step": cons.step_view(snap, state), **(extra or {})}
 
-    @app.post("/api/v1/consultations", status_code=201)
-    def start_consultation(body: dict, request: Request):
-        user = current_user(request)
-        if not user["consent_at"]:
-            fail("E-CONS-001", 403)
+    def starts_limit(user) -> None:
+        """SEC-12 / §9.1: 10 consultations per hour per user, counted from the stored consultations so every server
+        process agrees."""
+        limit, now = api.settings.consultations_per_hour, _now()
+        recent = api.db.all("SELECT started_at FROM consultations WHERE user_id = ? AND started_at > ? "
+                            "ORDER BY started_at", (user["id"], _iso(now - timedelta(hours=1))))
+        if len(recent) >= limit:
+            oldest = datetime.fromisoformat(recent[-limit]["started_at"])
+            too_many(int((oldest + timedelta(hours=1) - now).total_seconds()) + 1,
+                     f"at most {limit} consultations per hour")
+
+    @app.post("/api/v1/consultations", status_code=201, responses={201: {"model": ConsultationOut}})
+    def start_consultation(body: StartIn, user=PATIENT_WRITE):
+        """API-16 (consent checked by PATIENT_WRITE before the body)."""
         snap = need_data()
-        profile = load_profile(user, str(body.get("profileId")))
-        if body.get("weightKg") is not None:  # SCR-15: weight re-confirmed before this consultation
-            try:
-                profile["weightKg"] = float(body["weightKg"])
-            except (TypeError, ValueError):
-                fail("E-VAL-001", 400, "weightKg")
-        if "weightUncertain" in body:
-            profile["weightUncertain"] = bool(body["weightUncertain"])
-        reconfirmed = body.get("pregnancyReconfirmed")
-        if reconfirmed not in (None, "YES", "NO", "NOT_SURE"):
-            fail("E-VAL-001", 400, "pregnancyReconfirmed")
-        state = cons.start(snap, profiles.for_engine(profile), user["language"], reconfirmed)
+        profile = load_profile(user, body.profileId)
+        starts_limit(user)
+        if body.weightKg is not None:   # SCR-15: weight re-confirmed before this consultation; it feeds the dose bands
+            profile["weightKg"] = profiles.check_weight(body.weightKg, profile["relation"])
+        if body.weightUncertain is not None:
+            profile["weightUncertain"] = body.weightUncertain
+        state = cons.start(snap, profiles.for_engine(profile), user["language"], body.pregnancyReconfirmed)
         consultation_id, now = uuid.uuid4().hex, _iso(_now())
         api.db.execute("INSERT INTO consultations (id, user_id, profile_id, status, result_type, started_at, "
                        "completed_at, state_enc, version) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, 0)",
-                       (consultation_id, user["id"], body["profileId"], "IN_PROGRESS", now, api.cipher.encrypt(state)))
-        save_consultation(consultation_id, state, 0)
+                       (consultation_id, user["id"], body.profileId, "IN_PROGRESS", now, api.cipher.encrypt(state)))
+        # Sets the status and result type (a baby is referred at once); a danger sign raised here is audited too.
+        commit(consultation_id, state, 0, raised=state["dangerSignCodes"])
         log.info("consultation started #%s", _short_hash(consultation_id))
         return consultation_reply(consultation_id, state, snap)
 
-    @app.get("/api/v1/consultations/{consultation_id}")
-    def get_consultation(consultation_id: str, request: Request):
-        user = current_user(request)
+    @app.get("/api/v1/consultations/{consultation_id}", responses={200: {"model": ConsultationStateOut}})
+    def get_consultation(consultation_id: str, user=PATIENT):
         row, state = load_consultation(user, consultation_id)
         if row["status"] == "ABANDONED":
             state["status"] = "ABANDONED"
@@ -455,42 +765,71 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return consultation_reply(consultation_id, state, snap, {
             "answers": [{"seq": e["seq"], "questionCode": e["questionCode"]} for e in state["log"]]})
 
-    def mutate(consultation_id: str, request: Request, action):
-        user = current_user(request)
-        row, state = load_consultation(user, consultation_id)
-        if row["status"] == "ABANDONED":
-            fail("E-CONS-005", 409, "this consultation expired")
-        snap = snap_for(state)
-        extra = action(snap, state, user) or {}
-        save_consultation(consultation_id, state, row["version"])
-        return consultation_reply(consultation_id, state, snap, extra)
+    def mutate(consultation_id: str, user, action, key: str | None = None, request_id=None) -> dict:
+        """One step of a consultation: read, act, save with the version check. With an Idempotency-Key (FR-23,
+        §14.3), a request sent again gets the reply stored the first time instead of being applied twice; the key
+        is checked before anything else, so the reply comes back even if the consultation finished meanwhile.
+        A request that fails stores nothing, so its key can be used again."""
+        fingerprint = hashlib.sha256(json.dumps(request_id, sort_keys=True, separators=(",", ":"),
+                                                default=str).encode()).hexdigest()
+        for _attempt in range(3):   # a lost race (another request saved first) reads the consultation again
+            row, state = load_consultation(user, consultation_id)
+            if key:
+                stored = api.db.one("SELECT request_hash, response_enc FROM idempotency_keys "
+                                    "WHERE consultation_id = ? AND idem_key = ?", (consultation_id, key))
+                if stored is not None:
+                    if stored["request_hash"] != fingerprint:
+                        invalid("Idempotency-Key", "already used for a different request on this consultation")
+                    return api.cipher.decrypt(stored["response_enc"])
+            if row["status"] == "ABANDONED":
+                fail("E-CONS-005", 409, "this consultation expired")
+            snap = snap_for(state)
+            signs = list(state["dangerSignCodes"])
+            extra = action(snap, state) or {}
+            raised = [code for code in state["dangerSignCodes"] if code not in signs]
+            reply = consultation_reply(consultation_id, state, snap, extra)
+            if commit(consultation_id, state, row["version"], key, fingerprint, reply, raised):
+                return reply
+        log.error("consultation #%s kept changing during a step", _short_hash(consultation_id))
+        fail("E-SYS-001", 500)
 
-    @app.post("/api/v1/consultations/{consultation_id}/description")
-    def describe(consultation_id: str, body: dict, request: Request):
-        def action(snap, state, user):
-            out = cons.describe(snap, state, str(body.get("text", "")), known_names(user))
+    @app.post("/api/v1/consultations/{consultation_id}/description", responses={200: {"model": DescriptionOut}})
+    def describe(consultation_id: str, body: DescriptionIn, user=PATIENT):
+        """API-27."""
+        def action(snap, state):
+            out = cons.describe(snap, state, body.text, known_names(user))
             out.pop("step", None)
             return out
-        return mutate(consultation_id, request, action)
+        return mutate(consultation_id, user, action)
 
-    @app.post("/api/v1/consultations/{consultation_id}/description/confirmations")
-    def confirm(consultation_id: str, body: dict, request: Request):
-        items = body.get("items") or []
-        confirmed = [i.get("questionCode") for i in items if i.get("confirmed") is True]
-        return mutate(consultation_id, request, lambda snap, state, user: cons.confirm_converted(snap, state, confirmed) and None)
+    @app.post("/api/v1/consultations/{consultation_id}/description/confirmations",
+              responses={200: {"model": ConsultationOut}}, openapi_extra=idempotency_header(required=False))
+    def confirm(consultation_id: str, body: ConfirmationsIn, request: Request, user=PATIENT):
+        """API-28 (Idempotency-Key accepted). Every item sent must come from the conversion result, once."""
+        confirmed = [i.questionCode for i in body.items if i.confirmed]
+        rejected = [i.questionCode for i in body.items if not i.confirmed]
+        return mutate(consultation_id, user,
+                      lambda snap, state: cons.confirm_converted(snap, state, confirmed, rejected) and None,
+                      idempotency_key(request, required=False), ["confirmations", body.model_dump()])
 
-    @app.post("/api/v1/consultations/{consultation_id}/answers")
-    def answer(consultation_id: str, body: dict, request: Request):
-        return mutate(consultation_id, request,
-                      lambda snap, state, user: cons.answer(snap, state, body.get("questionCode"), body.get("value")) and None)
+    @app.post("/api/v1/consultations/{consultation_id}/answers", responses={200: {"model": ConsultationOut}},
+              openapi_extra=idempotency_header(required=True))
+    def answer(consultation_id: str, body: AnswerIn, request: Request, user=PATIENT):
+        """API-18 (Idempotency-Key required)."""
+        key = idempotency_key(request, required=True)
+        return mutate(consultation_id, user,
+                      lambda snap, state: cons.answer(snap, state, body.questionCode, body.value) and None,
+                      key, ["answers", body.model_dump()])
 
-    @app.post("/api/v1/consultations/{consultation_id}/answers/undo")
-    def undo(consultation_id: str, request: Request):
-        return mutate(consultation_id, request, lambda snap, state, user: cons.undo(snap, state) and None)
+    @app.post("/api/v1/consultations/{consultation_id}/answers/undo", responses={200: {"model": ConsultationOut}},
+              openapi_extra=idempotency_header(required=False))
+    def undo(consultation_id: str, request: Request, user=PATIENT):
+        """API-29 (Idempotency-Key accepted): an undo sent twice with one key undoes once."""
+        return mutate(consultation_id, user, lambda snap, state: cons.undo(snap, state) and None,
+                      idempotency_key(request, required=False), ["undo"])
 
-    @app.get("/api/v1/consultations/{consultation_id}/result")
-    def result(consultation_id: str, request: Request):
-        user = current_user(request)
+    @app.get("/api/v1/consultations/{consultation_id}/result", responses={200: {"model": ResultOut}})
+    def result(consultation_id: str, user=PATIENT):
         row, state = load_consultation(user, consultation_id)
         if row["status"] in ("IN_PROGRESS", "ABANDONED"):
             fail("E-CONS-005" if row["status"] == "ABANDONED" else "E-CONS-006", 409, "no result yet")
@@ -507,17 +846,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {**view, "consultationId": consultation_id, "status": row["status"], "startedAt": row["started_at"],
                 "completedAt": row["completed_at"], "profileName": name}
 
-    @app.post("/api/v1/consultations/{consultation_id}/acknowledgement")
-    def acknowledgement(consultation_id: str, request: Request):
-        user = current_user(request)
-        row, state = load_consultation(user, consultation_id)
-        cons.acknowledge(state)
-        save_consultation(consultation_id, state, row["version"])
-        return {"status": "COMPLETED"}
+    @app.post("/api/v1/consultations/{consultation_id}/acknowledgement",
+              responses={200: {"model": AcknowledgementOut}})
+    def acknowledgement(consultation_id: str, body: EmptyIn | None = None, user=PATIENT):
+        """API-20: the request is `{}` (or no body)."""
+        for _attempt in range(3):
+            row, state = load_consultation(user, consultation_id)
+            cons.acknowledge(state)
+            if commit(consultation_id, state, row["version"]):
+                return {"status": "COMPLETED"}
+        fail("E-SYS-001", 500)
 
-    @app.get("/api/v1/profiles/{profile_id}/consultations")
-    def history(profile_id: str, request: Request, page: int = 1):
-        user = current_user(request)
+    @app.get("/api/v1/profiles/{profile_id}/consultations", responses={200: {"model": HistoryOut}})
+    def history(profile_id: str, page: int = Query(1, ge=1), user=PATIENT):
+        """API-21: 20 per page."""
         load_profile(user, profile_id)
         expire_old(user)
         rows = api.db.all("SELECT * FROM consultations WHERE profile_id = ? ORDER BY started_at DESC",
@@ -540,9 +882,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ------------------------------------------------------------------ administration (API-22 – API-25)
     # No admin screen (I5-Q7): the command-line tool `python -m app.admin_cli` calls these endpoints.
-    def admin_user(request: Request):
-        return current_user(request, need_disclaimer=False, role="ADMIN")
-
     def rate_limit(user) -> None:
         """API-22 / SRS §9.1: 5 imports per hour per administrator, counted from the audit log (so every server
         process shares it); over the limit → 429 E-SYS-002 with Retry-After."""
@@ -554,10 +893,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             exc.headers = {"Retry-After": str(min(max(wait, 1), 3600))}
             raise exc
 
-    @app.post("/api/v1/admin/clinical-data/imports", status_code=202)
-    async def import_clinical_data(request: Request):
+    @app.post(IMPORTS_PATH, status_code=202, responses={202: {"model": ImportCreatedOut}}, openapi_extra=IMPORT_BODY)
+    async def import_clinical_data(request: Request, admin=ADMIN):
         """API-22: one file per CSV plus manifest.csv. The bundle is checked at once; its report is API-23."""
-        admin = admin_user(request)
         if not request.headers.get("content-type", "").startswith("multipart/form-data"):
             fail("E-DATA-001", 400, "send the bundle as multipart/form-data, one file per CSV")
         # The size must be declared, and the server cuts the body at the declared length: without this, a chunked
@@ -593,23 +931,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not files:
             fail("E-DATA-001", 400, "no file was sent")
         import_id = api.clinical.import_bundle(files, actor_hash(admin))
-        log.info("clinical data import #%s stored", _short_hash(import_id))
+        security_log.info("clinical.import #%s stored", _short_hash(import_id))
         return JSONResponse({"importId": import_id}, status_code=202)
 
-    @app.get("/api/v1/admin/clinical-data/imports/{import_id}")
-    def clinical_import_report(import_id: str, request: Request):
+    @app.get("/api/v1/admin/clinical-data/imports/{import_id}", responses={200: {"model": ImportReportOut}})
+    def clinical_import_report(import_id: str, admin=ADMIN):
         """API-23: VALID or INVALID, every error with file, row and column, and the diff with the active version."""
-        admin_user(request)
         try:
             return api.clinical.report(import_id)
         except UnknownImport:
             fail("E-VAL-001", 400, "unknown importId")
 
-    @app.post("/api/v1/admin/clinical-data/imports/{import_id}/activate")
-    def activate_clinical_data(import_id: str, request: Request):
+    @app.post("/api/v1/admin/clinical-data/imports/{import_id}/activate", responses={200: {"model": ActivationOut}})
+    def activate_clinical_data(import_id: str, admin=ADMIN):
         """API-24: the FR-39 gate, then the switch. New consultations use the new version; in-progress ones keep
         theirs (snap_for)."""
-        admin = admin_user(request)
         try:
             snap, activated_at = api.clinical.activate(import_id, actor_hash(admin))
         except UnknownImport:
@@ -619,7 +955,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             exc = ConsultationError("E-DATA-003", 409, f"{refused.check}: {refused.detail}")
             exc.details = {"failedCheck": refused.check, "problems": refused.details}
             raise exc from None
-        log.info("clinical data %s activated (%s)", snap.version, snap.review_status)
+        security_log.info("clinical.activate version=%s (%s)", snap.version, snap.review_status)
         return {"dataVersion": snap.version, "activatedAt": activated_at}
 
     def _bound(value: str | None, name: str, end_of_day: bool) -> str | None:
@@ -635,13 +971,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             moment += timedelta(days=1) - timedelta(seconds=1)
         return _iso(moment.astimezone(timezone.utc))
 
-    @app.get("/api/v1/admin/audit-log")
-    def audit_log(request: Request, page: int = 1, action: str | None = None,
-                  date_from: str | None = Query(None, alias="from"), date_to: str | None = Query(None, alias="to")):
+    @app.get("/api/v1/admin/audit-log", responses={200: {"model": AuditLogOut}})
+    def audit_log(page: int = Query(1, ge=1), action: str | None = Query(None, max_length=40),
+                  date_from: str | None = Query(None, alias="from"), date_to: str | None = Query(None, alias="to"),
+                  admin=ADMIN):
         """API-25: audit events, newest first, 50 per page. Events hold no personal data (P1, §8.8)."""
-        admin_user(request)
-        if page < 1:
-            fail("E-VAL-001", 400, "page")
         where, params = [], []
         if action:
             where.append("action = ?")

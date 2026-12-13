@@ -29,7 +29,8 @@ def test_promote_gives_the_admin_role_only_to_an_account_without_health_data(cli
     url = f"sqlite:///{tmp_path}/test.db"
     _, body = register(client)
     assert run(admin_cli.promote, body["email"], url)[0] == 0
-    headers = {"Authorization": "Bearer " + client.post("/api/v1/auth/login", json=body).json()["accessToken"]}
+    login = client.post("/api/v1/auth/login", json={"email": body["email"], "password": body["password"]})
+    headers = {"Authorization": "Bearer " + login.json()["accessToken"]}
     assert client.get("/api/v1/admin/audit-log", headers=headers).status_code == 200
     assert run(admin_cli.promote, body["email"], url) == (0, "This account is already an administrator.\n")
 
@@ -45,7 +46,7 @@ def test_promote_gives_the_admin_role_only_to_an_account_without_health_data(cli
 def test_login_prints_a_token_to_export(client):
     _, body = register(client)
     code, text = run(admin_cli.login, TestRemote(client, None), body["email"], body["password"])
-    assert code == 0 and text.startswith("export SAHTI_ADMIN_TOKEN=")
+    assert code == 0 and text.startswith("export SAHTI_ADMIN_TOKEN=") and "valid for 15 minutes" in text
     assert run(admin_cli.login, TestRemote(client, None), body["email"], "wrong-password")[0] == 1
 
 
