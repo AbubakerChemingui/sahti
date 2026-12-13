@@ -6,7 +6,7 @@ created: 2026-11-03
 
 **Decision this enables:** choose the base model to fine-tune for reading own-words descriptions (French + MSA) into question-bank answers — open question OQ-07 ([[SRS — Software Requirements and System Specification]] §19, [[SDD — Architecture Decisions and Quality Scenarios]] ADR-04).
 **Labels:** FACT (with source) · INFERENCE · ASSUMPTION · RECOMMENDATION · [ESTIMATE] (method stated) · [UNKNOWN].
-**Status (2026-12-13):** §5 steps 1–2 done in the repository (`ml/text_reader/`): 300 draft descriptions, test set frozen before any training, keyword-reader baseline measured. Steps 3–7 wait for the training run (`ml/text_reader/bakeoff.ipynb`).
+**Status (2026-12-13):** §5 steps 1–2 done in the repository (`ml/text_reader/`): 300 draft descriptions, test set frozen before any training, keyword-reader baseline measured. Steps 3–6 run on 2026-12-13: mmBERT-base precision 0.922 FR / 0.925 MSA (gap 0.33 points), recall 0.547; XLM-R-base 0.819 / 0.839, recall 0.507. By the decision rule, mmBERT-base, proposed in `docs/decisions/0011-text-reader-base-model.md`; step 7 (ADR-04, OQ-07) waits for the owner's confirmation.
 
 ## 1. What the model must do (FACT, from the project documents)
 | Requirement | Source |

@@ -12,8 +12,8 @@ thresholds and is deployed (ADR-04).
 | 1. Data: 300 labelled descriptions | ✅ Drafted: 150 French and 150 MSA, including 30 MSA descriptions with French words and 20 with typos. **Drafts: they need a native-speaker review** (below) |
 | 2. Split, test set frozen (AI-12) | ✅ Frozen on 2026-12-13, before any training. Test SHA-256 `8e616f9bdd96d7f9a01b75251d0abad251921cb5817260167f79fe11862472f2` |
 | Baseline | ✅ The app's keyword reader, measured on the same test set (below) |
-| 3–5. Train both candidates and measure them | ⏳ Ready to run: [`bakeoff.ipynb`](bakeoff.ipynb) on a free GPU (Colab or Kaggle). Checked end to end here with tiny local models, because this machine cannot download the real ones |
-| 6–7. Decision; ADR-04; close OQ-07 | ⏳ After the run |
+| 3–5. Train both candidates and measure them | ✅ Run on 2026-12-13 on a 4-core CPU (results below; `results/`). [`bakeoff.ipynb`](bakeoff.ipynb) repeats it on a free GPU |
+| 6–7. Decision; ADR-04; close OQ-07 | 🟡 By the rule, **mmBERT-base**. Proposed in [ADR 0011](../../docs/decisions/0011-text-reader-base-model.md), waiting for the owner's confirmation |
 
 ## Files
 
@@ -151,6 +151,26 @@ candidates on 4 cores. `--learning-rates 3e-5 --seeds 1,2` halves that, but it i
   and training again.
 - Then run `python -m ml.text_reader.baseline` and `python -m ml.text_reader.build_notebook`. The tests fail
   until the baseline result and the notebook match the data.
+
+## Results (test set, mean of 3 seeds)
+
+| Candidate | Precision FR | Precision MSA | Gap (points) | Recall | Size (MB, 32-bit) | CPU ms / description |
+|---|---|---|---|---|---|---|
+| **mmBERT-base** (learning rate 6e-5) | **0.922** | **0.925** | **0.33** | 0.547 | 1,228 | 37.8 |
+| XLM-R-base (learning rate 3e-5) | 0.819 | 0.839 | 2.03 | 0.507 | 1,112 | 26.0 |
+| keyword reader (app today, for comparison) | 0.953 | 0.890 | 6.32 | 0.625 | 0 | 0.1 |
+
+- **Decision rule:** only mmBERT-base is eligible (precision ≥ 0.90 in both languages, gap ≤ 5 points), so it is the
+  winner. It does **not** meet the recall target of 0.70, and neither does any other reader here.
+- Per seed, mmBERT-base scored 0.931 / 0.905, 0.902 / 0.925 and 0.932 / 0.944 (FR / MSA), so every seed passed.
+  XLM-R-base was below 0.90 in every seed.
+- CPU time: 4 threads, median of 100 test descriptions, tokenising included. Both are far below the 3 s timeout.
+- `python -m ml.text_reader.rethreshold` re-scores the saved probabilities with higher threshold floors. Raising
+  the floor buys precision with recall: for mmBERT-base, 0.95 gives 0.970 / 0.980 at recall 0.415. This is
+  exploratory, because it reads the test set at several floors (`results/rethreshold.json`).
+- **Reading:** with 160 training descriptions, the fine-tuned reader is about as precise as the keyword reader
+  and recalls less. Recall should grow with the ≥ 1,000 descriptions of §10.4. These numbers choose the base
+  model; they do not show the reader is ready.
 
 ## Keyword reader on the test set (baseline)
 

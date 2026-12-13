@@ -1,0 +1,73 @@
+{
+ "testSha256": "8e616f9bdd96d7f9a01b75251d0abad251921cb5817260167f79fe11862472f2",
+ "decision": {
+  "winner": "mmbert-base",
+  "eligible": [
+   "mmbert-base"
+  ],
+  "notEligible": {
+   "xlmr-base": [
+    "fr precision 0.819 is below 0.9",
+    "ar precision 0.839 is below 0.9"
+   ]
+  },
+  "winnerMeetsRecall": false
+ },
+ "rows": [
+  {
+   "candidate": "mmbert-base",
+   "kind": "model",
+   "model": "jhu-clsp/mmBERT-base",
+   "fr": 0.9218090041260774,
+   "ar": 0.9250743280594027,
+   "precision": 0.922972020471331,
+   "recall": 0.5470430107526881,
+   "recallFr": 0.564516129032258,
+   "recallAr": 0.5295698924731183,
+   "gapPoints": 0.33,
+   "meanRunGapPoints": 2.0,
+   "runs": 3,
+   "sizeMb": 1227.9,
+   "cpuMedianMs": 37.8,
+   "chosenLearningRate": 6e-05
+  },
+  {
+   "candidate": "xlmr-base",
+   "kind": "model",
+   "model": "FacebookAI/xlm-roberta-base",
+   "fr": 0.8188932077820966,
+   "ar": 0.839212228101117,
+   "precision": 0.8286198633013159,
+   "recall": 0.5067204301075269,
+   "recallFr": 0.510752688172043,
+   "recallAr": 0.5026881720430108,
+   "gapPoints": 2.03,
+   "meanRunGapPoints": 2.03,
+   "runs": 3,
+   "sizeMb": 1112.3,
+   "cpuMedianMs": 26.0,
+   "chosenLearningRate": 3e-05
+  },
+  {
+   "candidate": "keyword-reader",
+   "kind": "baseline",
+   "model": "rule-based keyword reader, clinical data demo_v1",
+   "fr": 0.9534883720930233,
+   "ar": 0.8902439024390244,
+   "precision": 0.9226190476190477,
+   "recall": 0.625,
+   "recallFr": 0.6612903225806451,
+   "recallAr": 0.5887096774193549,
+   "gapPoints": 6.32,
+   "sizeMb": 0.0,
+   "cpuMedianMs": 0.136,
+   "chosenLearningRate": null
+  }
+ ],
+ "resultsFromAnotherTestSet": [],
+ "thresholds": {
+  "precisionMin": 0.9,
+  "gapMaxPoints": 5.0,
+  "recallMin": 0.7
+ }
+}
