@@ -94,6 +94,13 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- **Own-words reader: wrong yes/no proposals around negations** (FR-41, AI-CAP-00; `backend/app/engine/reader.py`). Every proposal is confirmed by the user, so when the reader is unsure it now proposes nothing instead of the opposite answer.
+  - « ليست » and « لست » are negations, like « ليس »: « ليست لدي حمى » now gives fever NO (it gave YES).
+  - A negation *after* the keyword (« avaler ne me fait pas mal », « البلع لا يؤلمني », « j'avale sans problème ») gives no proposal; it gave YES. It is not turned into NO, because what is negated is not always the symptom (« une toux qui ne passe pas »).
+  - "Can't stop" means yes: « je n'arrête pas d'éternuer », « لا أتوقف عن العطس », « la diarrhée ne s'arrête pas », « الإسهال لا يتوقف » give YES (the first two gave NO).
+  - "Can hardly / can no longer": « لا أكاد أستطيع البلع », « je n'arrive presque plus à avaler », « je ne peux pas avaler » give no proposal (they gave NO). Being unable to swallow does not say whether swallowing hurts.
+  - « لكن » ("but") ends a clause, like « mais », so « ليس لدي حمى لكن حلقي يؤلمني » no longer gives sore throat NO.
+  - On the 300 bake-off descriptions (`ml/text_reader`): 29 → 6 wrong proposals; one correct proposal is lost (a headache followed by an unrelated « لم » with no punctuation). Keyword reader on the frozen test set: precision FR 0.953 → 0.976, MSA 0.890 → 0.975, recall 0.625 → 0.653.
 - **A danger sign could be stored without its notice** (FR-18, TC-SAFE-FAIL). If the danger check found a sign but could not compute its level, the failure guidance was saved with the sign and no level, so no notice and no 190/198 were shown. The codes and the level are now stored together. A sign found whose level cannot be computed is kept as EMERGENCY, the most protective notice.
 - **Writing a log event could fail a step that was already saved** (NFR-OBS-01). The step then answered 500, and own words or an acknowledgement could not be sent again. An error while writing an event is now logged (type and place only) and the reply goes out.
 - **Metrics:** a failed danger check was counted as a denied danger word. In an UNCERTAIN result, a prescription message was counted under the most likely illness instead of the illness whose pattern matched.
