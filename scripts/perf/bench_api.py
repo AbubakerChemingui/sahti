@@ -47,7 +47,7 @@ def _client():
     os.environ.setdefault("SAHTI_CONSULTATIONS_PER_HOUR", "100000")
     os.environ.setdefault("SAHTI_AUTH_REQUESTS_PER_MINUTE", "100000")
     # Request and event logs stay on (their cost is part of every request) but are written to nowhere.
-    logging.basicConfig(stream=open(os.devnull, "w"), level=logging.INFO, force=True)
+    logging.basicConfig(stream=open(os.devnull, "w"), level=logging.INFO, force=True)  # noqa: SIM115 — lives as long as the run
     logging.getLogger("httpx").setLevel(logging.WARNING)
     from fastapi.testclient import TestClient
 

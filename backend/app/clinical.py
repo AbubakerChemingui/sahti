@@ -8,13 +8,14 @@ code) or from the administrator's import (API-22), stored in the database. Both 
 """
 from __future__ import annotations
 
+import contextlib
 import csv
 import hashlib
 import io
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Optional
+from collections.abc import Callable
 
 BUNDLE_DIR = Path(__file__).resolve().parent.parent / "clinical_data"
 DEFAULT_BUNDLE = "demo_v1"
@@ -29,7 +30,7 @@ class BundleError(ValueError):
     joins the issues. ``row`` counts like a spreadsheet: the header is row 1.
     """
 
-    def __init__(self, message: str, errors: Optional[list] = None, column: Optional[str] = None):
+    def __init__(self, message: str, errors: list | None = None, column: str | None = None):
         super().__init__(message)
         self.column = column
         self.errors = errors if errors is not None else [
@@ -42,8 +43,8 @@ class Question:
     text: dict  # {"fr": ..., "ar": ...}
     label: dict
     answer_type: str  # YES_NO_UNSURE | NUMBER
-    min: Optional[float] = None
-    max: Optional[float] = None
+    min: float | None = None
+    max: float | None = None
     unit: str = ""
 
 
@@ -190,7 +191,7 @@ def _need_source(row: dict, what: str) -> None:
                           column="source")
 
 
-def _check_rule(snap: "Snapshot", r: dict, subject_types: set) -> None:
+def _check_rule(snap: Snapshot, r: dict, subject_types: set) -> None:
     """§8.7 rule 2: a contraindication or remedy rule must name things that exist and that the engine can apply."""
     code, stype, subject = r["code"], r["subjectType"], r["subjectCode"]
     if stype not in subject_types:
@@ -215,7 +216,7 @@ def _check_rule(snap: "Snapshot", r: dict, subject_types: set) -> None:
     _need_source(r, "rule")
 
 
-def _check_danger_sign(snap: "Snapshot", r: dict) -> None:
+def _check_danger_sign(snap: Snapshot, r: dict) -> None:
     """§8.7 rule 6: a danger sign the checker cannot evaluate would never fire, so it is refused."""
     code, question = r["code"], snap.questions.get(r["questionCode"])
     if question is None:
@@ -384,7 +385,7 @@ class _Loader:
                 continue  # blank line
             if len(values) != len(header):
                 self.add(name, number, None, f"{len(values)} values, the header has {len(header)}")
-            row = dict(zip(header, values + [""] * (len(header) - len(values))))
+            row = dict(zip(header, values + [""] * (len(header) - len(values)), strict=False))  # extra values: reported above
             for column, value in row.items():
                 if value[:1] in _FORMULA_START:
                     self.add(name, number, column, f"cell starts with {value[:1]!r}: refused as a spreadsheet formula")
@@ -395,7 +396,7 @@ class _Loader:
             rows.append((number, row))
         return rows
 
-    def each(self, name: str, handle: Callable[[dict], None], rows: Optional[list] = None) -> None:
+    def each(self, name: str, handle: Callable[[dict], None], rows: list | None = None) -> None:
         for number, row in (self.tables[name] if rows is None else rows):
             self.at(name, number, handle, row)
 
@@ -446,7 +447,7 @@ def _settings(ld: _Loader, snap: Snapshot) -> None:
     def setting(r):
         snap.settings[r["key"]] = r["value"]
     ld.each("settings.csv", setting)
-    numbers = dict((r["key"], n) for n, r in ld.tables["settings.csv"])
+    numbers = {r["key"]: n for n, r in ld.tables["settings.csv"]}
     for key, (low, high, low_ok) in SETTINGS.items():
         if key not in snap.settings:
             ld.add("settings.csv", None, "key", f"setting {key} is missing")
@@ -499,10 +500,8 @@ def _screening(ld: _Loader, snap: Snapshot) -> None:
     """screening_questions.csv: per illness (or ALL), the questions in their `order` (FR-47)."""
     ordered = []
     for number, r in ld.tables["screening_questions.csv"]:
-        try:
+        with contextlib.suppress(BundleError):   # reported by _check_screening_row below
             ordered.append((_int(r, "order"), number, r))
-        except BundleError:
-            pass  # reported by _check_screening_row below
     ld.each("screening_questions.csv", lambda r: _check_screening_row(snap, r))
     for _, _number, r in sorted(ordered, key=lambda x: (x[0], x[1])):
         if r["questionCode"] in snap.questions:

@@ -58,7 +58,7 @@ def _v1_size():
 
 def _answer_sets(snap, count=60, seed=5):
     rng = random.Random(seed)
-    screened = {q: NO for q in snap.screening.get("ALL", [])}
+    screened = dict.fromkeys(snap.screening.get("ALL", []), NO)
     codes = [q for q in snap.likelihoods if q not in screened]
     sets = []
     for _ in range(count):
@@ -94,6 +94,6 @@ def test_log_tables_follow_a_changed_question_bank():
     snap = _demo()
     classifier.probabilities(snap, {})
     question = next(iter(snap.likelihoods))
-    snap.likelihoods = {**snap.likelihoods, question: {c: 0.5 for c in snap.likelihoods[question]}}
+    snap.likelihoods = {**snap.likelihoods, question: dict.fromkeys(snap.likelihoods[question], 0.5)}
     answers = {question: YES}
     assert classifier.probabilities(snap, answers) == reference_probabilities(snap, answers)

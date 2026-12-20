@@ -220,7 +220,7 @@ def test_numbers_must_be_finite(client, ready):
         assert_invalid(raw_post(client, "/api/v1/profiles", text, headers), "weightKg")
     q = ready["step"]["question"]["code"]
     for bad in ("NaN", "Infinity", "1" + "0" * 400):
-        text = '{"questionCode": "%s", "value": %s}' % (q, bad)
+        text = f'{{"questionCode": "{q}", "value": {bad}}}'
         assert_invalid(raw_post(client, answer_path(ready), text, {**headers, **key()}), "value")
     assert answers_so_far(client, ready) == []
 

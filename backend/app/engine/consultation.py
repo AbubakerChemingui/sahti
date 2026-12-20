@@ -271,7 +271,8 @@ def _finish(snap: Snapshot, state: dict) -> None:
     result = classifier.classify(snap, state["answers"])
     lang, profile, age = state["language"], state["profile"], state["ageMonths"]
     if result["outOfScope"]:
-        return _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
+        _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
+        return
     if result["confidence"] < snap.setting("uncertainThreshold"):
         group = classifier.still_likely(result["probabilities"], snap.setting("stillLikelyMass"))
         result_type = "UNCERTAIN"
@@ -279,7 +280,8 @@ def _finish(snap: Snapshot, state: dict) -> None:
         group = [result["illness"]]
         result_type = "ILLNESS"
     if any(rules.outside_limits(snap, ill, age, profile["sex"]) for ill in group):  # FR-46
-        return _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
+        _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
+        return
     recommendation = rules.recommend(snap, group, profile, age, state["answers"], lang)
     state["result"] = {"resultType": result_type, "classification": result, "group": group,
                        "recommendation": recommendation}

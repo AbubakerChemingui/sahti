@@ -23,7 +23,6 @@ import re
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 
 from app import clinical
 from app.clinical import BundleError, Snapshot
@@ -36,7 +35,7 @@ VERSION_NAME = re.compile(r"^v(\d+)$")
 class ActivationRefused(Exception):
     """FR-39: the version cannot be activated; nothing was changed (E-DATA-003)."""
 
-    def __init__(self, check: str, detail: str, details: Optional[list] = None):
+    def __init__(self, check: str, detail: str, details: list | None = None):
         super().__init__(detail)
         self.check, self.detail, self.details = check, detail, details or []
 
@@ -54,9 +53,9 @@ def _publishable(review_status: str, public_deployment: bool) -> bool:
     return review_status == "VALIDATED" or not public_deployment
 
 
-def write_audit(tx, actor_type: str, actor_hash: Optional[str], action: str, entity_type: Optional[str] = None,
-                entity_ref: Optional[str] = None, summary: Optional[dict] = None,
-                created_at: Optional[str] = None) -> None:
+def write_audit(tx, actor_type: str, actor_hash: str | None, action: str, entity_type: str | None = None,
+                entity_ref: str | None = None, summary: dict | None = None,
+                created_at: str | None = None) -> None:
     """FR-40 / SEC-14: one AuditEvent. Called inside the caller's transaction, so a failure here rolls the action
     back. The summary holds codes, counts and hashes only — never personal data (P1, §8.8). `created_at` lets the
     API pass its own clock."""

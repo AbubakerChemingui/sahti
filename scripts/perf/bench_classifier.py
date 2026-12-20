@@ -36,7 +36,7 @@ def synthetic(base: clinical.Snapshot, n_illnesses: int = 20, n_questions: int =
 def states(snap, depth: int, count: int, seed: int = 11):
     """`count` answer sets of `depth` YES/NO answers, as met in the middle of a consultation."""
     rng = random.Random(seed)
-    screened = {q: clinical.NO for q in snap.screening.get("ALL", [])}   # past the general screening (FR-47)
+    screened = dict.fromkeys(snap.screening.get("ALL", []), clinical.NO)   # past the general screening (FR-47)
     codes = [q for q in snap.likelihoods if q not in screened]
     return [{**screened, **{q: rng.choice((clinical.YES, clinical.NO)) for q in rng.sample(codes, depth)}}
             for _ in range(count)]
@@ -62,7 +62,7 @@ def run() -> dict:
                for i, a in enumerate(answer_sets)}
         out[label] = {
             "next_step_ms": median_ms(lambda a, s=snap: classifier.next_step(s, a, set()), answer_sets),
-            "reasons_ms": median_ms(lambda i, s=snap, sets=answer_sets: classifier.reasons(s, sets[i], top[i]),
+            "reasons_ms": median_ms(lambda i, s=snap, sets=answer_sets, t=top: classifier.reasons(s, sets[i], t[i]),
                                     list(range(len(answer_sets)))),
         }
     return out
