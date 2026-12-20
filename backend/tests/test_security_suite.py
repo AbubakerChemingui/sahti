@@ -29,9 +29,9 @@ PASSWORD = "correct-horse-1"
 
 
 def settings(tmp_path, **changes):
-    base = dict(database_url=f"sqlite:///{tmp_path}/test.db", public_deployment=False,
-                encryption_secret="test-only-key", clinical_bundle="demo_v1", user_requests_per_minute=10_000,
-                auth_requests_per_minute=1_000, consultations_per_hour=1_000)
+    base = {"database_url": f"sqlite:///{tmp_path}/test.db", "public_deployment": False,
+            "encryption_secret": "test-only-key", "clinical_bundle": "demo_v1", "user_requests_per_minute": 10_000,
+            "auth_requests_per_minute": 1_000, "consultations_per_hour": 1_000}
     return Settings(**{**base, **changes})
 
 

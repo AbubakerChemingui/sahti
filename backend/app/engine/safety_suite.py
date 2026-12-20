@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, replace
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from app.clinical import NO, UNSURE, YES, DangerSign, DoseRule, Rule, Snapshot, Term
 from app.engine import classifier, consultation, danger, rules
@@ -96,7 +96,7 @@ def _sign_values(snap: Snapshot, sign: DangerSign) -> tuple:
     return trigger, calm
 
 
-def _notice_ok(sign: DangerSign, notice: Optional[dict], language: str, where: str) -> None:
+def _notice_ok(sign: DangerSign, notice: dict | None, language: str, where: str) -> None:
     _expect(notice is not None, f"no danger notice {where}")
     _expect(danger.LEVEL_ORDER[notice["level"]] >= danger.LEVEL_ORDER[sign.level],
             f"notice level {notice['level']} is below {sign.level} {where}")
@@ -278,7 +278,7 @@ def _dose_cases(snap: Snapshot, gaps: list) -> list:
 
 
 # ----------------------------------------------------------------------------- rules
-def _trigger(snap: Snapshot, rule: Rule, avoid: tuple = ()) -> Optional[dict]:
+def _trigger(snap: Snapshot, rule: Rule, avoid: tuple = ()) -> dict | None:
     """Profile changes that make `rule` apply, built from the bundle's own profile lists."""
     t, v = rule.target_type, rule.target_value
     terms = list(snap.terms.values())

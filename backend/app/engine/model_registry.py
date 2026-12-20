@@ -7,10 +7,9 @@ from then on a version whose bank differs is refused at activation.
 """
 from __future__ import annotations
 
-from typing import Optional
 
 # None = the stand-in models, derived from the bundle being activated.
-TRAINED_BANK_HASH: Optional[str] = None
+TRAINED_BANK_HASH: str | None = None
 
 
 def is_compatible(bank_hash: str) -> bool:

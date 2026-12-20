@@ -198,7 +198,7 @@ def dose_gaps(bands: list[dict]) -> list[tuple[int, int, float, float]]:
     w_cuts = sorted({CHILD_WEIGHT[0], ADULT_WEIGHT[0], CHILD_WEIGHT[1] + 0.1, ADULT_WEIGHT[1] + 0.1}
                     | {float(b["minWeightKg"]) for b in bands} | {round(float(b["maxWeightKg"]) + 0.1, 1) for b in bands})
     gaps = []
-    for a0, a1 in zip(age_cuts, age_cuts[1:]):
+    for a0, a1 in zip(age_cuts, age_cuts[1:], strict=False):
         if a0 < lo_age or a0 > NO_LIMIT_MONTHS:
             continue
         wmin, wmax = CHILD_WEIGHT if a0 < ADULT_MONTHS else ADULT_WEIGHT
@@ -494,7 +494,7 @@ def build(bundle: Path, out: Path) -> Path:
 
     ws = wb.create_sheet("Contre-indications")
     rows = [[r["code"], subject_text(r["subjectType"], r["subjectCode"]),
-             target_text.get(r["targetType"], lambda v: r["targetType"])(r["targetValue"]),
+             target_text.get(r["targetType"], lambda v, t=r["targetType"]: t)(r["targetValue"]),
              r["reasonFr"], r["reasonAr"]] for r in d["contraindication_rules"]]
     table(ws, [("Code", 7), ("Médicament(s) bloqué(s)", 40), ("…si le patient", 32), ("Raison affichée", 40),
                ("Raison en arabe", 34)], rows, draft_note,
@@ -541,7 +541,7 @@ def build(bundle: Path, out: Path) -> Path:
     rules_by_rem: dict[str, list] = {}
     for r in d["remedy_rules"]:
         rules_by_rem.setdefault(r["subjectCode"], []).append(
-            f"{r['code']} : bloqué si {target_text.get(r['targetType'], lambda v: r['targetType'])(r['targetValue']).lower()} — {r['reasonFr']}")
+            f"{r['code']} : bloqué si {target_text.get(r['targetType'], lambda v, t=r['targetType']: t)(r['targetValue']).lower()} — {r['reasonFr']}")
     rows = [[rem["code"], rem["labelFr"], rem["instructionsFr"], ", ".join(rems_by_ill.get(rem["code"], [])) or "—",
              "\n".join(rules_by_rem.get(rem["code"], [])) or "Aucune restriction", rem["labelAr"], rem["instructionsAr"]]
             for rem in remedies.values()]

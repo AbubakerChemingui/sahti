@@ -38,7 +38,7 @@ class Settings:
     auth_requests_per_minute: int = 10  # per IP address, on register, login and refresh
     consultations_per_hour: int = 10    # per user (SEC-12)
 
-    def check(self) -> "Settings":
+    def check(self) -> Settings:
         """SEC-07: a public deployment must bring its own secrets; the demo values are refused."""
         if self.public_deployment:
             if "change-me" in self.jwt_secret or len(self.jwt_secret) < 12:
@@ -48,7 +48,7 @@ class Settings:
         return self
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         _load_dotenv()
         return cls(
             database_url=os.getenv("SAHTI_DATABASE_URL", "sqlite:///./sahti.db"),

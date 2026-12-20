@@ -48,12 +48,15 @@ def _substance_use(value) -> list | None:
     return list(value)
 
 
-def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
-    """Return the cleaned profile (API field names) or raise E-VAL-001 / E-VAL-002."""
-    relation = relation or _choice(body, "relation", ("SELF", "CHILD"))
+def _full_name(body: dict) -> str:
     name = str(body.get("fullName", "")).strip()
     if not _NAME.match(name):
         raise _bad("fullName", "2–80 letters, spaces, hyphens or apostrophes")
+    return name
+
+
+def _date_of_birth(body: dict, relation: str) -> tuple[date, int]:
+    """The date of birth and the age in whole years; SELF 18–120, CHILD under 18 (§8.5)."""
     try:
         born = date.fromisoformat(str(body.get("dateOfBirth")))
     except ValueError:
@@ -65,25 +68,70 @@ def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
         raise _bad("dateOfBirth", "your own profile must be 18–120 years old", "E-VAL-002")
     if relation == "CHILD" and years >= 18:
         raise _bad("dateOfBirth", "a child profile must be under 18", "E-VAL-002")
-    sex = _choice(body, "sex", ("F", "M"))
+    return born, years
 
+
+def _weight(body: dict, relation: str) -> float:
     try:
         weight = float(body.get("weightKg"))
     except (TypeError, ValueError):
         raise _bad("weightKg", "a number is required (FR-09)") from None
-    weight = check_weight(weight, relation)
-    height = body.get("heightCm")
-    if height not in (None, ""):
-        try:
-            height = float(height)
-        except (TypeError, ValueError):
-            raise _bad("heightCm", "must be a number") from None
-        low, high = (50, 200) if relation == "CHILD" else (120, 230)
-        if not low <= height <= high:
-            raise _bad("heightCm", f"must be {low}–{high} cm", "E-VAL-002")
-    else:
-        height = None
+    return check_weight(weight, relation)
 
+
+def _height(body: dict, relation: str) -> float | None:
+    """Optional: CHILD 50–200 cm, adult 120–230 cm (§8.5)."""
+    height = body.get("heightCm")
+    if height in (None, ""):
+        return None
+    try:
+        height = float(height)
+    except (TypeError, ValueError):
+        raise _bad("heightCm", "must be a number") from None
+    low, high = (50, 200) if relation == "CHILD" else (120, 230)
+    if not low <= height <= high:
+        raise _bad("heightCm", f"must be {low}–{high} cm", "E-VAL-002")
+    return height
+
+
+def _list_item(field: str, kind: str, item: dict | None, snap: Snapshot) -> dict:
+    """One allergy, condition or medicine: a code of the right kind from the active data, or free text (FR-10)."""
+    code, text = (item or {}).get("termCode"), str((item or {}).get("freeText") or "").strip()
+    if bool(code) == bool(text):
+        raise _bad(field, "each item needs exactly one of termCode or freeText")
+    if code:
+        term = snap.terms.get(code)
+        if term is None or term.kind != kind:
+            raise _bad(field, f"unknown {kind.lower()} code {code}")
+        return {"termCode": code}
+    if len(text) > 100:
+        raise _bad(field, "free text must be 1–100 characters")
+    return {"freeText": text}
+
+
+def _health_list(body: dict, field: str, kind: str, snap: Snapshot) -> tuple[list, bool]:
+    """A list of at most 30 items and its "none" flag, which cannot be set when items are listed (FR-10, FR-11)."""
+    items = body.get(field) or []
+    if not isinstance(items, list) or len(items) > 30:
+        raise _bad(field, "must be a list of at most 30 items")
+    cleaned = [_list_item(field, kind, item, snap) for item in items]
+    none_flag = bool(body.get(field + "None", False))
+    if none_flag and cleaned:
+        raise _bad(field + "None", "cannot be true when items are listed")
+    return cleaned, none_flag
+
+
+def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
+    """Return the cleaned profile (API field names) or raise E-VAL-001 / E-VAL-002.
+
+    Fields are checked in a fixed order, so the first problem reported does not depend on the request.
+    """
+    relation = relation or _choice(body, "relation", ("SELF", "CHILD"))
+    name = _full_name(body)
+    born, years = _date_of_birth(body, relation)
+    sex = _choice(body, "sex", ("F", "M"))
+    weight = _weight(body, relation)
+    height = _height(body, relation)
     clean = {
         "relation": relation, "fullName": name, "dateOfBirth": born.isoformat(), "sex": sex,
         "weightKg": weight, "weightUncertain": bool(body.get("weightUncertain", False)), "heightCm": height,
@@ -94,29 +142,8 @@ def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
     if sex == "F" and 12 <= years <= 55:  # FR-12: required iff F and 12–55
         clean["pregnancyStatus"] = _choice(body, "pregnancyStatus", ("YES", "NO", "NOT_SURE"))
         clean["breastfeedingStatus"] = _choice(body, "breastfeedingStatus", ("YES", "NO", "NOT_SURE"))
-
     for field, kind in LIST_KINDS.items():
-        items = body.get(field) or []
-        if not isinstance(items, list) or len(items) > 30:
-            raise _bad(field, "must be a list of at most 30 items")
-        cleaned = []
-        for item in items:
-            code, text = (item or {}).get("termCode"), str((item or {}).get("freeText") or "").strip()
-            if bool(code) == bool(text):
-                raise _bad(field, "each item needs exactly one of termCode or freeText")
-            if code:
-                term = snap.terms.get(code)
-                if term is None or term.kind != kind:
-                    raise _bad(field, f"unknown {kind.lower()} code {code}")
-                cleaned.append({"termCode": code})
-            else:
-                if len(text) > 100:
-                    raise _bad(field, "free text must be 1–100 characters")
-                cleaned.append({"freeText": text})
-        none_flag = bool(body.get(field + "None", False))
-        if none_flag and cleaned:
-            raise _bad(field + "None", "cannot be true when items are listed")
-        clean[field], clean[field + "None"] = cleaned, none_flag
+        clean[field], clean[field + "None"] = _health_list(body, field, kind, snap)
     return clean
 
 

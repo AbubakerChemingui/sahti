@@ -64,6 +64,16 @@ jobs:
         if: ${{ hashFiles('requirements.txt') != '' }}
         run: coverage run --branch -m pytest
 
+      # Course requirement: coverage >= 60 %. The backend is at about 94 %; the gate is 90 % so a drop is caught early.
+      - name: Coverage gate on the whole backend
+        if: ${{ hashFiles('requirements.txt') != '' }}
+        run: coverage report --include='backend/app/*' --fail-under=90
+
+      # Performance smoke test (docs/refactor-optimization-report.md): question selection at v1 size.
+      - name: Classifier benchmark
+        if: ${{ hashFiles('requirements.txt') != '' }}
+        run: python scripts/perf/bench_classifier.py
+
       # NFR-16a: rules engine, danger-sign checker and the activation safety suite keep >= 95 % branch coverage.
       - name: Coverage gate on the safety modules
         if: ${{ hashFiles('requirements.txt') != '' }}

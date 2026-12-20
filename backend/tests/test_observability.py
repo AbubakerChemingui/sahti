@@ -78,14 +78,14 @@ def test_tc_obs_01_every_consultation_step_writes_one_event_with_its_trace_and_n
     answered = len(events(caplog, "consultation.step")) - before
 
     started_events = events(caplog, "consultation.started")
-    assert len(started_events) == 1 and FIFTEEN_ONE <= set(started_events[0].fields)
+    assert len(started_events) == 1 and set(started_events[0].fields) >= FIFTEEN_ONE
     assert started_events[0].fields["uncodedItems"] == 1 and started_events[0].fields["language"] == "fr"
     assert started_events[0].fields["traceId"] == started.headers["X-Trace-Id"]
     steps = events(caplog, "consultation.step")
     assert [s.fields["step"] for s in steps[:5]] == ["own_words", "answer", "confirm", "answer", "undo"]
     assert len(steps) == 5 + answered   # one per step; the replayed answer wrote none
-    for s, reply in zip(steps, replies):
-        assert FIFTEEN_ONE <= set(s.fields) and s.fields["traceId"] == reply.headers["X-Trace-Id"]
+    for s, reply in zip(steps, replies, strict=False):
+        assert set(s.fields) >= FIFTEEN_ONE and s.fields["traceId"] == reply.headers["X-Trace-Id"]
     assert steps[0].fields["dangerWords"] == 1 and steps[1].fields["dangerConfirmation"] == "denied"
     assert steps[2].fields["confirmed"] == len(items) and steps[2].fields["rejected"] == 0
     [completed] = events(caplog, "consultation.completed")
