@@ -1,0 +1,23 @@
+flowchart LR
+  s2["SCR-02 Sign-up (first screen)<br/>18+ · consent · disclaimer<br/>language at the bottom"] --> s5a["SCR-05 My profile<br/>(first setup)"]
+  s2 -- "I already have an account" --> s3["SCR-03 Login"]
+  s5a --> s4["SCR-04 Home<br/>(+ expired-consultation message)"]
+  s3 --> s4
+  s4 --> s5["SCR-05 Add / edit profile"]
+  s4 --> s15["SCR-15 Before we start<br/>pregnancy · child weight + 'sure?' ·<br/>new medicines?"]
+  s15 -- "new medicines: yes" --> s5
+  s15 --> s13["SCR-13 Describe how you feel"]
+  s4 -- "age < 2" --> s7r["SCR-07 Referral<br/>(age, out of scope, failure)"]
+  s13 --> s14["SCR-14 Confirm what we understood"]
+  s13 -- skip --> s6["SCR-06 Question<br/>(back = undo last answer)"]
+  s13 -- "danger word" --> s6
+  s14 --> s6
+  s6 --> s6
+  s6 -- "danger sign" --> s7d["SCR-07 Danger notice<br/>URGENT: see a doctor<br/>EMERGENCY: dangerous · 190 · 198"]
+  s7d -- "I understand → continue,<br/>red banner stays" --> s6
+  s6 --> s8["SCR-08 Result<br/>danger notice on top if any ·<br/>remedies first"]
+  s6 -- "out of scope / failure" --> s7r
+  s8 --> s4
+  s7r --> s4
+  s4 --> s9["SCR-09 History"] --> s10["SCR-10 Consultation detail"]
+  s4 --> s11["SCR-11 Settings"]

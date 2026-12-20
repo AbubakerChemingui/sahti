@@ -1,0 +1,37 @@
+%% Deployment view (SDD §2.4) — where each component runs.
+%% Left: the course demo as built (MVP, ADR 0004). Right: the v1 pilot target.
+flowchart LR
+  subgraph demo["Course demo — one laptop (as built)"]
+    direction TB
+    browser["Web browser<br/>backend/web (HTML · CSS · JS)"]
+    subgraph uv["Uvicorn — 1 worker process"]
+      fapi["FastAPI app<br/>backend/app/main.py"]
+      eng["Domain core<br/>danger.py · rules.py · safety_suite.py"]
+      aist["AI stand-ins<br/>reader.py (keywords) · classifier.py (Bayes)"]
+    end
+    sqlite[("sahti.db<br/>SQLite file")]
+    bundle[("clinical_data/demo_v1<br/>CSV bundle — DRAFT")]
+    cli["admin_cli.py<br/>(terminal)"]
+    browser -- "HTTP JSON /api/v1" --> fapi
+    cli -- "HTTP JSON admin API" --> fapi
+    fapi --> eng
+    fapi --> aist
+    fapi --> sqlite
+    bundle -. "import + activate" .-> fapi
+  end
+
+  subgraph pilot["v1 pilot target (not built yet)"]
+    direction TB
+    phone["Android phone<br/>Flutter app"]
+    tls["TLS-terminating host / reverse proxy<br/>HTTPS only, HSTS (NFR-07, SEC-06)"]
+    subgraph workers["N Uvicorn workers"]
+      fapi2["FastAPI app + domain core"]
+      models["Model runtime<br/>fine-tuned encoder · trained classifier<br/>(versions pinned per consultation)"]
+    end
+    pg[("PostgreSQL")]
+    gpu["Free cloud GPU<br/>(training only, weights copied in)"]
+    phone -- "HTTPS JSON /api/v1" --> tls --> fapi2
+    fapi2 --> models
+    fapi2 --> pg
+    gpu -. "trained weights" .-> models
+  end

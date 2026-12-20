@@ -1015,7 +1015,7 @@ Full findings and evidence: [[SDD — Design Review 1]].
 ## 9. Appendices
 
 ### 9.1 Diagram files
-PNG exports in the vault folder `Sahti/Design/`: `d1_components`, `d2_domain`, `d3_services`, `d4_clinical`, `d5_seq_consult`, `d6_seq_ownwords`, `d7_seq_data`, `d8_er`, `d9_screens`. The v1 services diagram before review issues RV-01/RV-02 is kept as `d3_services_v1` to show the change.
+Mermaid sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them in [`docs/diagrams/`](../diagrams/) (index: [`docs/diagrams/README.md`](../diagrams/README.md)): `d0_use_cases` (added for the final submission), `d1_components`, `d2_domain`, `d3_services`, `d4_clinical`, `d5_seq_consult`, `d6_seq_ownwords`, `d7_seq_data`, `d8_er`, `d9_screens`, `d10_deployment` (added for the final submission). Render them with `scripts/render_diagrams.sh`. The v1 services diagram before review issues RV-01/RV-02 (`d3_services_v1`) stays in the vault folder `Sahti/Design/` to show the change.
 
 ### 9.2 Lab 5 checklist
 | Item | Where |

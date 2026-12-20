@@ -1,0 +1,36 @@
+sequenceDiagram
+  autonumber
+  actor Ad as Administrator
+  participant API as API layer
+  participant C as Clinical data service
+  participant Val as Bundle validator
+  participant S as Safety suite runner
+  participant P as SnapshotProvider
+  participant A as Audit log
+  Ad->>API: POST /admin/clinical-data/imports (CSV bundle)
+  API->>C: import(bundle)
+  C->>Val: validate (format, references, FR+AR texts, OTC links, non-overlapping bands, sources)
+  alt invalid
+    Val-->>C: errors per row
+    C-->>API: status INVALID + report
+  else valid
+    Val-->>C: OK
+    C->>C: store version v as IMPORTED + diff summary
+    C->>A: DataImported event
+    C-->>API: status VALID + diff
+    Ad->>API: POST /imports/{id}/activate
+    API->>C: activate(v)
+    Note over C: gate checks, in order (FR-39):<br/>1. v is DRAFT and publicDeployment = true → refuse<br/>2. S.coverage(v): every item has its minimum safety cases<br/>3. ModelRegistry.isCompatible(question-bank hash of v)
+    C->>S: coverage(v), then run(v)
+    alt any gate check or safety case fails
+      S-->>C: failures / missing cases
+      C->>A: ActivationRefused event (reason only)
+      C-->>API: 409 E-DATA-003 + failed check
+    else all checks pass, suite 100 %
+      S-->>C: pass
+      C->>C: atomic switch: v ACTIVE, previous RETIRED
+      Note over P: demo: one worker reloads at once ·<br/>pilot onward: every worker sees the new version<br/>number within 5 s (refreshIfChanged, deferred — I5-Q7)
+      C->>A: DataActivated event
+      C-->>API: active version v
+    end
+  end

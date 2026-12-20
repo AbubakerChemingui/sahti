@@ -1,0 +1,98 @@
+classDiagram
+  direction LR
+  class User {
+    +UUID id
+    +String email
+    +Language language
+    +Role role
+    +register()
+    +deleteAccount()
+  }
+  class Consent {
+    +String textVersion
+    +DateTime grantedAt
+    +DateTime withdrawnAt
+    +isActive() bool
+  }
+  class PatientProfile {
+    +UUID id
+    +Relation relation
+    +String fullName
+    +Date dateOfBirth
+    +Sex sex
+    +decimal weightKg
+    +int heightCm
+    +SmokingStatus smoking
+    +AlcoholUse alcohol
+    +SubstanceUse substances
+    +PregnancyStatus pregnancy
+    +int version
+    +ageOn(date) Age
+    +isEligible(date) bool
+    +snapshot() ProfileSnapshot
+  }
+  class ProfileItem {
+    +ItemKind kind
+    +String termCode
+    +String freeText
+    +isCoded() bool
+  }
+  class Consultation {
+    +UUID id
+    +ConsultationStatus status
+    +PendingStep pendingStep
+    +DangerLevel dangerLevel
+    +int dataVersion
+    +String modelVersion
+    +String ownWordsText
+    +int version
+    +recordAnswer(answer)
+    +undoLastAnswer()
+    +raiseDanger(level, codes)
+    +complete(result)
+    +acknowledge()
+    +abandon()
+  }
+  class ConsultationAnswer {
+    +int seq
+    +String questionCode
+    +AnswerValue value
+    +AnswerSource source
+  }
+  class Result {
+    <<value object>>
+    +ResultType type
+    +String illnessCode
+    +int confidence
+    +Map probabilities
+    +List reasons
+    +bool prescriptionMayBeNeeded
+  }
+  class Recommendation {
+    <<value object>>
+    +List~RemedyItem~ remedies
+    +List~MedicineItem~ medicines
+    +List~Exclusion~ exclusions
+    +String followUp
+    +bool noSafeMedicine
+  }
+  class MedicineItem {
+    +String medicineCode
+    +String doseText
+    +int timesPerDay
+    +List~Moment~ moments
+    +int maxDays
+  }
+  class Exclusion {
+    +String itemCode
+    +String reasonCode
+  }
+  User "1" --> "0..*" Consent : gives
+  User "1" --> "1..*" PatientProfile : owns
+  PatientProfile "1" *-- "0..*" ProfileItem
+  PatientProfile "1" --> "0..*" Consultation
+  Consultation "1" *-- "0..*" ConsultationAnswer
+  Consultation "1" *-- "0..1" Result
+  Result "1" *-- "0..1" Recommendation
+  Recommendation "1" *-- "0..*" MedicineItem
+  Recommendation "1" *-- "0..*" Exclusion

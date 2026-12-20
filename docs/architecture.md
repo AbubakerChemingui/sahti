@@ -89,6 +89,12 @@ flowchart LR
   ui -. "tel: link" .-> dialer
 ```
 
+**Use cases.** Four actors and the seven use cases of [RE §10](reference/RE.md): ![Use-case diagram](diagrams/d0_use_cases.png)
+
+**Deployment.** Where each part runs: the course demo as built (one laptop, one worker, SQLite, AI stand-ins) and the v1 pilot target (phone, TLS host, several workers, PostgreSQL, model runtime): ![Deployment view](diagrams/d10_deployment.png)
+
+Every diagram's source text and PNG are listed in [`diagrams/README.md`](diagrams/README.md).
+
 ## 3. Key modules
 
 | Module (planned package) | Responsibility | Requirements | Lives in |
@@ -274,7 +280,7 @@ sequenceDiagram
   O-->>App: step (+ danger notice if dangerLevel ≠ NONE)
 ```
 
-Other diagrams (classes, clinical data, data update, screen flow): PNG files in [`docs/diagrams/`](diagrams/) and Mermaid sources in [reference/SDD.md](reference/SDD.md).
+Other diagrams (classes, clinical data, data update, screen flow): PNG files and their Mermaid sources in [`docs/diagrams/`](diagrams/README.md).
 
 ## 6. The AI-assisted component
 

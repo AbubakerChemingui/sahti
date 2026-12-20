@@ -1,0 +1,72 @@
+flowchart LR
+  user([Adult user / parent])
+  admin([Administrator — command-line tool])
+  subgraph phone["Android phone (client)"]
+    ui["Screens SCR-02 – SCR-15"]
+    vm["View models"]
+    client["API client + current-question cache"]
+    ui --> vm --> client
+  end
+  subgraph backend["Sahti backend — modular monolith"]
+    api["API layer<br/>auth check · validation · rate limits"]
+    subgraph app["Application services"]
+      auth["Auth & consent service"]
+      prof["Profile service"]
+      cons["Consultation orchestrator"]
+      hist["History service"]
+      clin["Clinical data service<br/>import · bundle validator ·<br/>activation gate (DRAFT, coverage,<br/>model compatibility, safety suite)"]
+    end
+    subgraph domain["Domain core (deterministic, no AI)"]
+      danger["Danger-sign checker<br/>signs · danger words · age"]
+      rules["Rules engine<br/>safety filters · dose bands · remedies"]
+      snap["Clinical data snapshot<br/>(active version)"]
+    end
+    subgraph ai["AI"]
+      red["Redaction service"]
+      tri["Triage service<br/>convert · screening gate · next · classify"]
+      conv["Fine-tuned text converter"]
+      clf["Trained illness classifier"]
+      base["Rule-based baseline<br/>(evaluation only)"]
+    end
+    subgraph infra["Infrastructure"]
+      repo["Repositories + field encryption"]
+      audit["Audit log"]
+      obs["Logs · basic metrics"]
+      jobs["Scheduled jobs<br/>expiry · retention · token purge"]
+    end
+    db[("SQLite (demo)<br/>PostgreSQL (pilot)")]
+    model[("Model runtime + registry<br/>(versions pinned per consultation)")]
+  end
+  email[["Email service (free tier)"]]
+  dialer[["Phone dialer — 190"]]
+
+  user --> ui
+  admin --> api
+  client -- "HTTPS JSON /api/v1" --> api
+  api --> auth
+  api --> prof
+  api --> cons
+  api --> hist
+  api --> clin
+  cons --> danger
+  cons --> red --> tri
+  cons --> rules
+  tri --> conv --> model
+  tri --> clf --> model
+  tri -.-> base
+  danger --> snap
+  rules --> snap
+  clin --> snap
+  clin -. "bank compatibility" .-> model
+  auth --> repo
+  prof --> repo
+  cons --> repo
+  hist --> repo
+  clin --> repo
+  repo --> db
+  cons --> audit
+  clin --> audit
+  auth --> audit
+  jobs --> repo
+  auth -. "password reset" .-> email
+  ui -. "tel: link" .-> dialer

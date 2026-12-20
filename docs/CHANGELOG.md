@@ -7,6 +7,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **UML sources and two new diagrams** (course checklist: images + source text): every diagram now has its Mermaid source in `docs/diagrams/src/`, rendered by `scripts/render_diagrams.sh`; index in `docs/diagrams/README.md`. New: the **use-case diagram** (`d0_use_cases`, RE §10) and the **deployment view** (`d10_deployment`, SDD §2.4). All PNGs were re-rendered from their sources, so image and text match.
 - **Logs and metrics** (SRS §15.1, §15.2, §15.8, NFR-OBS-01, NFR-OBS-02; [ADR 0010](decisions/0010-logs-and-metrics.md)):
   - every request and every consultation step now writes a structured event with its `traceId`: start, own words, confirm, answer, undo, acknowledge, the result, expiry, and the failure guidance (E-SYS-003);
   - an event holds only listed fields (codes, counts, hashes, versions): never a user id or its hash, an email, a name, an answer or free text; a request replayed from its Idempotency-Key writes none;
