@@ -8,6 +8,8 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ### Added
 - **UML sources and two new diagrams** (course checklist: images + source text): every diagram now has its Mermaid source in `docs/diagrams/src/`, rendered by `scripts/render_diagrams.sh`; index in `docs/diagrams/README.md`. New: the **use-case diagram** (`d0_use_cases`, RE §10) and the **deployment view** (`d10_deployment`, SDD §2.4). All PNGs were re-rendered from their sources, so image and text match.
+- **Refactor & optimization report** ([docs/refactor-optimization-report.md](refactor-optimization-report.md)) with before/after metrics, and two benchmark scripts: `scripts/perf/bench_classifier.py` (question selection at demo and v1 size) and `scripts/perf/bench_api.py` (per-endpoint p50/p95 and peak memory over full consultations). CI runs the classifier benchmark and a 90 % coverage gate on the whole backend.
+- **Stricter lint** ([ADR 0011](decisions/0011-stricter-lint-and-complexity-limit.md)): ruff now also checks B, C4, SIM, UP, PIE, RET and C901 (max 15); the 45 findings are fixed.
 - **Logs and metrics** (SRS §15.1, §15.2, §15.8, NFR-OBS-01, NFR-OBS-02; [ADR 0010](decisions/0010-logs-and-metrics.md)):
   - every request and every consultation step now writes a structured event with its `traceId`: start, own words, confirm, answer, undo, acknowledge, the result, expiry, and the failure guidance (E-SYS-003);
   - an event holds only listed fields (codes, counts, hashes, versions): never a user id or its hash, an email, a name, an answer or free text; a request replayed from its Idempotency-Key writes none;
@@ -122,6 +124,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - 5 of the 9 demo contraindication rules (the chronic-condition rules CR3, CR4, CR6, CR7 and CR9) had no test. They are now covered by the generated cases.
 
 ### Changed
+- **Question selection is 2× faster at v1 size** (FR-16): likelihood logarithms are computed once per clinical snapshot and the current posterior once per step. Results are bit-for-bit identical (`test_classifier_speedup.py`).
+- **Refactored without behaviour change:** `observability.summarize` (complexity 60 → max 9 per function), `profiles.validate` (31 → 9), `clinical.load_files` (34 → ordered per-file stages), `rules.recommend` (33 → 10). Each was compared with the old code on thousands of random inputs (report §2).
+- `events_safely` takes the event function and its arguments instead of a lambda, so a retry loop can never write another attempt's values (bugbear B023).
 - `GET /me` reports the version acknowledged in `disclaimerVersionAcknowledged`. It used to report the current version whenever any acknowledgement existed. Existing accounts get `d-1`, the only version there has been, at start-up.
 - API-07's `consentId` is the id under which the consent is audited. It used to be a random id stored nowhere.
 - Sign-up writes the account, its audit events and its first sign-in in one transaction.
