@@ -5,7 +5,7 @@ Run from the repository root, with the server running:
     python -m app.admin_cli promote someone@example.tn     # direct provisioning of an ADMIN account (SEC-03)
     python -m app.admin_cli login someone@example.tn       # asks the password, prints a 15-minute token to export
     export SAHTI_ADMIN_TOKEN=...
-    python -m app.admin_cli import backend/clinical_data/demo_v1   # API-22, then prints the API-23 report
+    python -m app.admin_cli import backend/clinical_data/demo_v2   # API-22, then prints the API-23 report
     python -m app.admin_cli report <importId>                      # API-23
     python -m app.admin_cli activate <importId>                    # API-24
     python -m app.admin_cli audit [--action ...] [--from ...] [--to ...] [--page N]   # API-25

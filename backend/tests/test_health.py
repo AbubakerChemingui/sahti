@@ -12,7 +12,7 @@ def test_health_returns_ok_without_personal_data():
     body = response.json()
     assert set(body) == {"status", "activeDataVersion", "dataStatus", "modelVersion"}
     assert body["status"] == "ok"
-    assert body["activeDataVersion"] == "demo_v1"
+    assert body["activeDataVersion"] == "demo_v2"
     assert body["dataStatus"] == "DRAFT"
 
 

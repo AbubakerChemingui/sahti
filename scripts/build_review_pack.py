@@ -2,7 +2,7 @@
 
     python scripts/build_review_pack.py [bundle_dir] [output.xlsx]
 
-Defaults: backend/clinical_data/demo_v1 → docs/clinical-review/Sahti_revue_donnees_cliniques.xlsx
+Defaults: backend/clinical_data/demo_v2 → docs/clinical-review/Sahti_revue_donnees_cliniques.xlsx
 
 Why a generated workbook: the reviewer (NFR-23, OQ-01) must see exactly what the app uses, in
 plain French, with a place to write a decision, a correction and a source for every row. Codes
@@ -32,21 +32,21 @@ except ImportError:  # pragma: no cover - dev tool only
     sys.exit("openpyxl is needed: pip install -r requirements-dev.txt")
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BUNDLE = ROOT / "backend" / "clinical_data" / "demo_v1"
+DEFAULT_BUNDLE = ROOT / "backend" / "clinical_data" / "demo_v2"
 DEFAULT_OUT = ROOT / "docs" / "clinical-review" / "Sahti_revue_donnees_cliniques.xlsx"
 
 # The 20 illnesses accepted for v1 (RE §1.1). Order is the stakeholder's estimate; OQ-16 asks the
 # reviewer to confirm it. Only the bundle decides which illnesses the app actually handles.
 SCOPE = [
-    (1, "Rhume", "COLD"), (2, "Grippe", None), (3, "Mal de gorge (angine)", "SORE_THROAT"),
-    (4, "Allergie saisonnière (rhinite allergique)", None), (5, "Toux aiguë", None),
+    (1, "Rhume", "COLD"), (2, "Grippe", "FLU"), (3, "Mal de gorge (angine)", "SORE_THROAT"),
+    (4, "Allergie saisonnière (rhinite allergique)", "ALLERGIC_RHINITIS"), (5, "Toux aiguë", "COUGH"),
     (6, "Céphalée de tension", "TENSION_HEADACHE"), (7, "Brûlures d'estomac / indigestion", "HEARTBURN"),
-    (8, "Diarrhée aiguë", "DIARRHOEA"), (9, "Constipation", None),
-    (10, "Douleurs musculaires et du dos, petites entorses", None), (11, "Règles douloureuses", None),
-    (12, "Sinusite aiguë", None), (13, "Yeux qui grattent (conjonctivite allergique)", None),
-    (14, "Mal des transports / nausées", None), (15, "Aphtes", None),
-    (16, "Piqûres d'insectes", None), (17, "Coups de soleil et petites brûlures", None),
-    (18, "Pied d'athlète / teigne", None), (19, "Acné légère", None), (20, "Pellicules", None),
+    (8, "Diarrhée aiguë", "DIARRHOEA"), (9, "Constipation", "CONSTIPATION"),
+    (10, "Douleurs musculaires et du dos, petites entorses", "MUSCLE_PAIN"), (11, "Règles douloureuses", "PERIOD_PAIN"),
+    (12, "Sinusite aiguë", "SINUSITIS"), (13, "Yeux qui grattent (conjonctivite allergique)", "ALLERGIC_EYES"),
+    (14, "Mal des transports / nausées", "MOTION_SICKNESS"), (15, "Aphtes", "MOUTH_ULCER"),
+    (16, "Piqûres d'insectes", "INSECT_BITE"), (17, "Coups de soleil et petites brûlures", "SUNBURN"),
+    (18, "Pied d'athlète / teigne", "SKIN_FUNGUS"), (19, "Acné légère", "ACNE"), (20, "Pellicules", "DANDRUFF"),
 ]
 
 # Profile weight limits applied by the app (SRS §8.5 defaults, OQ-14); used for the gap check.
@@ -274,6 +274,8 @@ def build(bundle: Path, out: Path) -> Path:
     for r in d["screening_questions"]:
         screened_by.setdefault(r["questionCode"], []).append(ill_label(r["illnessCode"]))
 
+    missing = [(rank, name) for rank, name, code in SCOPE if code not in illnesses]
+
     wb = Workbook()
     digest = bundle_hash(bundle)
     status = manifest.get("reviewStatus", "?")
@@ -294,7 +296,7 @@ def build(bundle: Path, out: Path) -> Path:
          "signes de danger, médicaments sans ordonnance, posologies, contre-indications et remèdes naturels. "
          "Le logiciel applique ces données à la lettre : aucune dose n'est calculée, aucun médicament n'est choisi "
          "par l'intelligence artificielle. Si une donnée est fausse, l'application sera fausse."),
-        ("État actuel", "5 maladies sur 20 ont des données. Elles ont été préparées par le développeur pour une "
+        ("État actuel", f"{len(illnesses)} maladies sur {len(SCOPE)} ont des données. Elles ont été préparées par le développeur pour une "
          "démonstration et n'ont JAMAIS été vérifiées par un professionnel de santé. Votre revue est nécessaire "
          "avant tout usage réel (exigence NFR-23 : une version « VALIDÉE » porte le nom d'un pharmacien ou médecin)."),
         ("Comment remplir", "Seules les cellules JAUNES sont à remplir. Pour chaque ligne : choisissez une Décision "
@@ -306,8 +308,8 @@ def build(bundle: Path, out: Path) -> Path:
          "Ils ne sont PAS utilisés par l'application, qui n'utilise que les tranches de posologie."),
         ("Cellules rouges", "Une règle existe déjà (par ex. un médicament bloqué en cas d'asthme)."),
         ("Ordre conseillé", "1) Posologies  2) Contre-indications (et la matrice)  3) Signes de danger  "
-         "4) Médicaments  5) Remèdes  6) Questions ouvertes  7) le reste. Les 15 maladies sans données : onglet "
-         "« Maladies à compléter »."),
+         "4) Médicaments  5) Remèdes  6) Questions ouvertes  7) le reste."
+         + (f" Les {len(missing)} maladies sans données : onglet « Maladies à compléter »." if missing else "")),
         ("Comment l'app utilise les données", "1) Des questions de dépistage de danger sont posées à tous. "
          "2) Les réponses donnent une probabilité par maladie (onglet « Probabilités »). "
          "3) Si un signe de danger apparaît, un avertissement permanent s'affiche (190 / 198 pour une urgence). "
@@ -358,7 +360,7 @@ def build(bundle: Path, out: Path) -> Path:
         ("Profil — listes", "Allergies, maladies chroniques et médicaments proposés dans le profil, avec noms commerciaux."),
         ("Réglages", "Seuils : confiance minimale, marge de poids incertain…"),
         ("Questions ouvertes", "Questions auxquelles seul un professionnel peut répondre."),
-        ("Maladies à compléter", "Fiche vide pour chacune des 15 maladies sans données."),
+*([("Maladies à compléter", f"Fiche vide pour chacune des {len(missing)} maladies sans données.")] if missing else []),
     ]
     for name, text in sheets_doc:
         ws.cell(row=r, column=1, value=name).font = F_BODY
@@ -683,6 +685,12 @@ def build(bundle: Path, out: Path) -> Path:
         ("FR-14", "Avant 2 ans : jamais de conseil, toujours « consultez un médecin ». D'accord ?"),
         ("FR-43", "Mal de gorge : fièvre ET douleur en avalant ET pas de toux → « une ordonnance peut être nécessaire ». "
                   "Ce critère est-il adapté (score de Centor / McIsaac) ? Sinon lequel ?"),
+        ("AINS", "Mal de gorge : l'ibuprofène est encore proposé. Le site ameli.fr le déconseille pour le rhume, la grippe et la "
+                 "sinusite. Faut-il aussi le retirer pour le mal de gorge ?"),
+        ("Dos", "Douleur musculaire ou du dos : paracétamol et ibuprofène sont proposés. Le NHS déconseille le paracétamol seul "
+                "pour le dos ; ameli.fr le conseille en premier. Que retenir ?"),
+        ("Sans médicament", "Allergie, toux, constipation, mal des transports, piqûre, mycose, acné et pellicules n'ont aucun médicament "
+                            "dans l'app (remèdes et « demandez à un pharmacien »). Lesquels ajouter, avec quelle posologie ?"),
         ("Dose", "Les tranches de posologie suffisent-elles, ou faut-il aussi afficher une dose maximale par 24 h ?"),
         ("Spray", "Spray d'eau salée : la dose « 2 pulvérisations » s'entend-elle dans chaque narine (c'est ce que l'app affiche) ?"),
         ("Âge 12–17", "Enfants de 12 à 17 ans de moins de 40 kg : aucune posologie de paracétamol (ni sirop, ni comprimé). Quelle tranche faut-il ?"),
@@ -697,22 +705,22 @@ def build(bundle: Path, out: Path) -> Path:
         ws.row_dimensions[row].height = max(28, 14 * (len(q) // 85 + 1))
 
     # ---- 16. Maladies à compléter
-    ws = wb.create_sheet("Maladies à compléter")
-    start = title(ws, "Fiche à remplir pour chacune des 15 maladies sans données", draft_note +
-                  " Une ligne par maladie ; plusieurs éléments par cellule (Alt+Entrée pour aller à la ligne).")
-    cols = [("Maladie", 30), ("Symptômes qui la distinguent (questions à poser)", 40),
-            ("Signes de danger → URGENCE 190/198", 32), ("Signes de danger → voir un médecin", 32),
-            ("Durée max. avant médecin (jours)", 12), ("Médicaments sans ordonnance (DCI, forme, dosage)", 36),
-            ("Posologie par âge et poids", 40), ("Contre-indications", 34), ("Remèdes / soins à domicile", 34),
-            ("Quand une ordonnance est nécessaire", 30), ("Âge / sexe concernés", 16), ("Sources", 26)]
-    header(ws, start, cols, review=False)
-    missing = [(rank, name) for rank, name, code in SCOPE if code not in illnesses]
-    for k, (rank, name) in enumerate(missing):
-        row = start + 1 + k
-        body_row(ws, row, [f"{rank}. {name}"] + [None] * (len(cols) - 1))
-        for j in range(2, len(cols) + 1):
-            ws.cell(row=row, column=j).fill = FILL_INPUT
-        ws.row_dimensions[row].height = 60
+    if missing:
+        ws = wb.create_sheet("Maladies à compléter")
+        start = title(ws, f"Fiche à remplir pour chacune des {len(missing)} maladies sans données", draft_note +
+                      " Une ligne par maladie ; plusieurs éléments par cellule (Alt+Entrée pour aller à la ligne).")
+        cols = [("Maladie", 30), ("Symptômes qui la distinguent (questions à poser)", 40),
+                ("Signes de danger → URGENCE 190/198", 32), ("Signes de danger → voir un médecin", 32),
+                ("Durée max. avant médecin (jours)", 12), ("Médicaments sans ordonnance (DCI, forme, dosage)", 36),
+                ("Posologie par âge et poids", 40), ("Contre-indications", 34), ("Remèdes / soins à domicile", 34),
+                ("Quand une ordonnance est nécessaire", 30), ("Âge / sexe concernés", 16), ("Sources", 26)]
+        header(ws, start, cols, review=False)
+        for k, (rank, name) in enumerate(missing):
+            row = start + 1 + k
+            body_row(ws, row, [f"{rank}. {name}"] + [None] * (len(cols) - 1))
+            for j in range(2, len(cols) + 1):
+                ws.cell(row=row, column=j).fill = FILL_INPUT
+            ws.row_dimensions[row].height = 60
 
     for sheet in wb.worksheets:
         sheet.sheet_properties.pageSetUpPr.fitToPage = True

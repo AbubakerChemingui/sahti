@@ -8,7 +8,7 @@ def test_defaults_are_local_demo(monkeypatch):
     settings = Settings.from_env()
     assert settings.database_url.startswith("sqlite")
     assert settings.public_deployment is False
-    assert settings.clinical_bundle == "demo_v1"
+    assert settings.clinical_bundle == "demo_v2"
 
 
 def test_public_deployment_flag(monkeypatch):

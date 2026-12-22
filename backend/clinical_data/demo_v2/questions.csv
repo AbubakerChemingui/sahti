@@ -1,0 +1,67 @@
+code,textFr,textAr,answerType,min,max,unit,labelFr,labelAr
+Q_FEVER,Avez-vous de la fièvre ?,هل لديك حمى؟,YES_NO_UNSURE,,,,Fièvre,حمى
+Q_RUNNY_NOSE,Avez-vous le nez qui coule ou bouché ?,هل لديك سيلان أو انسداد في الأنف؟,YES_NO_UNSURE,,,,Nez qui coule ou bouché,سيلان أو انسداد الأنف
+Q_SNEEZING,Éternuez-vous souvent ?,هل تعطس كثيرًا؟,YES_NO_UNSURE,,,,Éternuements,عطس
+Q_SORE_THROAT,Avez-vous mal à la gorge ?,هل تشعر بألم في الحلق؟,YES_NO_UNSURE,,,,Mal de gorge,ألم في الحلق
+Q_PAIN_SWALLOWING,Avez-vous mal en avalant ?,هل تشعر بألم عند البلع؟,YES_NO_UNSURE,,,,Douleur en avalant,ألم عند البلع
+Q_COUGH,Toussez-vous ?,هل تسعل؟,YES_NO_UNSURE,,,,Toux,سعال
+Q_HEADACHE,Avez-vous mal à la tête ?,هل لديك صداع؟,YES_NO_UNSURE,,,,Mal de tête,صداع
+Q_HEAD_BAND,La douleur serre-t-elle la tête comme un bandeau ?,هل يضغط الألم على الرأس مثل حزام؟,YES_NO_UNSURE,,,,Douleur en bandeau,ألم ضاغط حول الرأس
+Q_LOOSE_STOOLS,Avez-vous des selles liquides plusieurs fois par jour ?,هل لديك براز سائل عدة مرات في اليوم؟,YES_NO_UNSURE,,,,Selles liquides,براز سائل
+Q_STOMACH_CRAMPS,Avez-vous des crampes au ventre ?,هل لديك تقلصات في البطن؟,YES_NO_UNSURE,,,,Crampes au ventre,تقلصات في البطن
+Q_BURNING_AFTER_MEALS,Sentez-vous une brûlure derrière le sternum après les repas ?,هل تشعر بحرقة خلف عظمة الصدر بعد الأكل؟,YES_NO_UNSURE,,,,Brûlure après les repas,حرقة بعد الأكل
+Q_SOUR_TASTE,Avez-vous un goût acide qui remonte dans la bouche ?,هل يصعد طعم حامض إلى فمك؟,YES_NO_UNSURE,,,,Goût acide,طعم حامض
+Q_DURATION_DAYS,Depuis combien de jours avez-vous ces symptômes ?,منذ كم يومًا لديك هذه الأعراض؟,NUMBER,0,60,jours,Durée (jours),المدة (أيام)
+Q_BREATHING_DIFFICULTY,Avez-vous du mal à respirer en ce moment ?,هل تجد صعوبة في التنفس الآن؟,YES_NO_UNSURE,,,,Difficulté à respirer,صعوبة في التنفس
+Q_HIGH_FEVER,Votre fièvre dépasse-t-elle 39 °C ?,هل تتجاوز حرارتك 39 درجة؟,YES_NO_UNSURE,,,,Fièvre au-dessus de 39 °C,حرارة فوق 39 درجة
+Q_STIFF_NECK,Avez-vous la nuque raide (difficile de pencher la tête en avant) ?,هل رقبتك متصلبة (يصعب إنزال الرأس إلى الأمام)؟,YES_NO_UNSURE,,,,Nuque raide,تصلب الرقبة
+Q_SUDDEN_SEVERE_HEADACHE,Le mal de tête est-il apparu brutalement et très fort ?,هل ظهر الصداع فجأة وبشدة كبيرة؟,YES_NO_UNSURE,,,,Mal de tête brutal et très fort,صداع مفاجئ وشديد جدًا
+Q_BLOOD_IN_STOOL,Y a-t-il du sang dans les selles ?,هل يوجد دم في البراز؟,YES_NO_UNSURE,,,,Sang dans les selles,دم في البراز
+Q_DEHYDRATION,Avez-vous très soif et urinez-vous très peu ?,هل تشعر بعطش شديد وتتبول قليلًا جدًا؟,YES_NO_UNSURE,,,,Signes de déshydratation,علامات الجفاف
+Q_CHEST_PAIN_EFFORT,Avez-vous une douleur dans la poitrine pendant un effort ?,هل تشعر بألم في الصدر أثناء المجهود؟,YES_NO_UNSURE,,,,Douleur thoracique à l'effort,ألم في الصدر عند المجهود
+Q_AREA_SKIN,Le problème est-il sur la peau ou le cuir chevelu ?,هل المشكلة في الجلد أو فروة الرأس؟,YES_NO_UNSURE,,,,Problème de peau,مشكلة في الجلد
+Q_AREA_NOSE_THROAT,"Le problème touche-t-il le nez, la gorge ou la toux ?",هل المشكلة في الأنف أو الحلق أو السعال؟,YES_NO_UNSURE,,,,"Nez, gorge ou toux",الأنف أو الحلق أو السعال
+Q_AREA_BELLY,Le problème est-il au ventre ou à la digestion ?,هل المشكلة في البطن أو الهضم؟,YES_NO_UNSURE,,,,Ventre ou digestion,البطن أو الهضم
+Q_BODY_ACHES,Avez-vous des courbatures dans tout le corps ?,هل تشعر بآلام في كامل الجسم؟,YES_NO_UNSURE,,,,Courbatures,آلام في كامل الجسم
+Q_STRONG_FATIGUE,"Êtes-vous très fatigué, au point de rester au lit ?",هل أنت متعب جدًا إلى حد ملازمة الفراش؟,YES_NO_UNSURE,,,,Grande fatigue,تعب شديد
+Q_ITCHY_NOSE,Le nez ou la gorge vous grattent-ils ?,هل تشعر بحكة في الأنف أو الحلق؟,YES_NO_UNSURE,,,,Nez ou gorge qui grattent,حكة في الأنف أو الحلق
+Q_ITCHY_EYES,Vos yeux vous grattent-ils ?,هل تشعر بحكة في العينين؟,YES_NO_UNSURE,,,,Yeux qui grattent,حكة في العينين
+Q_RED_WATERY_EYES,Vos yeux sont-ils rouges ou larmoyants ?,هل عيناك حمراوان أو تدمعان؟,YES_NO_UNSURE,,,,Yeux rouges ou larmoyants,عينان حمراوان أو دامعتان
+Q_HARD_STOOLS,Vos selles sont-elles dures ou difficiles à évacuer ?,هل برازك صلب أو صعب الإخراج؟,YES_NO_UNSURE,,,,Selles dures,براز صلب
+Q_FEWER_STOOLS,Allez-vous à la selle moins souvent que d'habitude ?,هل تتبرز أقل من المعتاد؟,YES_NO_UNSURE,,,,Selles moins fréquentes,تبرز أقل من المعتاد
+Q_LOCAL_PAIN,"Avez-vous mal au dos, à un muscle ou à une articulation ?",هل تشعر بألم في الظهر أو في عضلة أو مفصل؟,YES_NO_UNSURE,,,,Douleur au dos ou à un muscle,ألم في الظهر أو عضلة
+Q_PAIN_ON_MOVING,La douleur augmente-t-elle quand vous bougez ?,هل يزداد الألم عندما تتحرك؟,YES_NO_UNSURE,,,,Douleur en bougeant,ألم عند الحركة
+Q_PERIOD_CRAMPS,Avez-vous mal au bas du ventre pendant vos règles ?,هل تشعرين بألم أسفل البطن أثناء الدورة الشهرية؟,YES_NO_UNSURE,,,,Douleur pendant les règles,ألم أثناء الدورة الشهرية
+Q_FACE_PRESSURE,Sentez-vous une douleur ou une lourdeur sous les yeux ou au front ?,هل تشعر بألم أو ثقل تحت العينين أو في الجبهة؟,YES_NO_UNSURE,,,,Douleur sous les yeux ou au front,ألم تحت العينين أو في الجبهة
+Q_THICK_MUCUS,Ce qui coule du nez est-il épais ou jaune ?,هل إفرازات الأنف سميكة أو صفراء؟,YES_NO_UNSURE,,,,Écoulement épais ou jaune,إفرازات سميكة أو صفراء
+Q_ONE_SIDE_FACE,La douleur du visage est-elle d'un seul côté ?,هل ألم الوجه في جهة واحدة فقط؟,YES_NO_UNSURE,,,,Douleur d'un seul côté du visage,ألم في جهة واحدة من الوجه
+Q_NAUSEA,"Avez-vous envie de vomir, ou avez-vous vomi ?",هل تشعر بالغثيان أو تقيأت؟,YES_NO_UNSURE,,,,Nausées ou vomissements,غثيان أو قيء
+Q_DURING_TRAVEL,"Cela a-t-il commencé pendant un trajet (voiture, bus, bateau) ?",هل بدأ ذلك أثناء السفر (سيارة أو حافلة أو باخرة)؟,YES_NO_UNSURE,,,,Commencé pendant un trajet,بدأ أثناء السفر
+Q_DIZZY,Avez-vous la tête qui tourne ?,هل تشعر بالدوار؟,YES_NO_UNSURE,,,,Tête qui tourne,دوار
+Q_MOUTH_SORE,Avez-vous une petite plaie douloureuse dans la bouche ?,هل لديك جرح صغير مؤلم داخل الفم؟,YES_NO_UNSURE,,,,Petite plaie dans la bouche,جرح صغير في الفم
+Q_MOUTH_FOOD_PAIN,Les aliments acides ou salés vous font-ils mal dans la bouche ?,هل تؤلمك الأطعمة الحامضة أو المالحة داخل الفم؟,YES_NO_UNSURE,,,,Douleur avec les aliments acides ou salés,ألم مع الأطعمة الحامضة أو المالحة
+Q_INSECT,Avez-vous été piqué par un insecte ?,هل لسعتك حشرة؟,YES_NO_UNSURE,,,,Piqûre d'insecte,لسعة حشرة
+Q_ITCHY_BUMP,Avez-vous un bouton gonflé qui gratte ?,هل لديك انتفاخ صغير يسبب الحكة؟,YES_NO_UNSURE,,,,Bouton gonflé qui gratte,انتفاخ يسبب الحكة
+Q_SUN_OR_HEAT,Avez-vous pris un coup de soleil ou touché quelque chose de très chaud ?,هل تعرضت لأشعة الشمس الشديدة أو لمست شيئًا ساخنًا جدًا؟,YES_NO_UNSURE,,,,Soleil ou chaleur,شمس أو حرارة
+Q_RED_HOT_SKIN,Votre peau est-elle rouge et chaude ?,هل جلدك أحمر وساخن؟,YES_NO_UNSURE,,,,Peau rouge et chaude,جلد أحمر وساخن
+Q_TOE_ITCH,La peau gratte-t-elle ou se fend-elle entre les orteils ?,هل تشعر بحكة أو تشقق بين أصابع القدم؟,YES_NO_UNSURE,,,,Peau abîmée entre les orteils,حكة أو تشقق بين أصابع القدم
+Q_RING_PATCH,Avez-vous une plaque ronde et rouge qui gratte ?,هل لديك بقعة مستديرة حمراء تسبب الحكة؟,YES_NO_UNSURE,,,,Plaque ronde et rouge,بقعة مستديرة حمراء
+Q_PIMPLES,Avez-vous des boutons ou des points noirs sur le visage ou le dos ?,هل لديك حبوب أو رؤوس سوداء على الوجه أو الظهر؟,YES_NO_UNSURE,,,,Boutons ou points noirs,حبوب أو رؤوس سوداء
+Q_FLAKES,Avez-vous des petites peaux blanches dans les cheveux ?,هل لديك قشور بيضاء في الشعر؟,YES_NO_UNSURE,,,,Pellicules,قشور بيضاء في الشعر
+Q_ITCHY_SCALP,Votre cuir chevelu est-il sec ou vous gratte-t-il ?,هل فروة رأسك جافة أو تسبب الحكة؟,YES_NO_UNSURE,,,,Cuir chevelu qui gratte,حكة في فروة الرأس
+Q_FACE_TONGUE_SWELLING,"Votre visage, vos lèvres ou votre langue sont-ils gonflés ?",هل وجهك أو شفتاك أو لسانك منتفخة؟,YES_NO_UNSURE,,,,"Visage, lèvres ou langue gonflés",انتفاخ الوجه أو الشفتين أو اللسان
+Q_HIVES_FAINT,"Avez-vous des plaques sur tout le corps, ou un malaise ?",هل لديك طفح في كامل الجسم أو شعور بالإغماء؟,YES_NO_UNSURE,,,,Plaques sur tout le corps ou malaise,طفح عام أو إغماء
+Q_CONFUSED,La personne malade est-elle confuse ou très difficile à réveiller ?,هل المريض مشوش الذهن أو يصعب إيقاظه؟,YES_NO_UNSURE,,,,Confusion,تشوش ذهني
+Q_BLOOD_COUGH,Crachez-vous du sang en toussant ?,هل تبصق دمًا عند السعال؟,YES_NO_UNSURE,,,,Sang en toussant,دم مع السعال
+Q_EYE_SWELLING,Votre visage est-il gonflé autour d'un œil ?,هل وجهك منتفخ حول إحدى العينين؟,YES_NO_UNSURE,,,,Gonflement autour d'un œil,انتفاخ حول العين
+Q_VISION,Avez-vous la vue trouble ou un œil très douloureux ?,هل رؤيتك ضبابية أو تشعر بألم شديد في العين؟,YES_NO_UNSURE,,,,Vue trouble ou œil très douloureux,رؤية ضبابية أو ألم شديد في العين
+Q_LEG_WEAKNESS,Sentez-vous une faiblesse ou un engourdissement dans les jambes ?,هل تشعر بضعف أو تنميل في الساقين؟,YES_NO_UNSURE,,,,Jambes faibles ou engourdies,ضعف أو تنميل في الساقين
+Q_BLADDER,"Avez-vous du mal à uriner, ou à retenir vos urines ou vos selles ?",هل تجد صعوبة في التبول أو في التحكم في البول أو البراز؟,YES_NO_UNSURE,,,,Perte de contrôle des urines ou des selles,صعوبة التحكم في البول أو البراز
+Q_CANNOT_USE_LIMB,La douleur vous empêche-t-elle de marcher ou de bouger le membre ?,هل يمنعك الألم من المشي أو من تحريك الطرف؟,YES_NO_UNSURE,,,,Impossible de marcher ou de bouger,تعذر المشي أو الحركة
+Q_BLOCKED_BOWEL,Vomissez-vous sans pouvoir évacuer de gaz ?,هل تتقيأ دون أن تتمكن من إخراج الغازات؟,YES_NO_UNSURE,,,,Vomissements sans gaz évacués,قيء مع احتباس الغازات
+Q_SEVERE_BELLY_PAIN,Avez-vous un mal de ventre très fort ou qui empire vite ?,هل لديك ألم شديد في البطن أو يزداد بسرعة؟,YES_NO_UNSURE,,,,Mal de ventre très fort,ألم شديد في البطن
+Q_BIG_ULCER,"Avez-vous un aphte de plus de 1 cm, ou plus de 10 aphtes ?",هل لديك قرحة أكبر من 1 سم أو أكثر من 10 قرح؟,YES_NO_UNSURE,,,,Aphte très grand ou très nombreux,قرحة كبيرة أو قرح كثيرة
+Q_SPREADING_REDNESS,"La rougeur s'étend-elle, avec une peau chaude et douloureuse ?",هل يتوسع الاحمرار مع جلد ساخن ومؤلم؟,YES_NO_UNSURE,,,,Rougeur qui s'étend,احمرار يتوسع
+Q_LARGE_BURN,La brûlure est-elle plus grande que dix paumes de main ?,هل الحرق أكبر من مساحة عشر راحات يد؟,YES_NO_UNSURE,,,,Brûlure étendue,حرق واسع
+Q_BLISTERS,La brûlure a-t-elle des cloques ?,هل توجد فقاعات على الحرق؟,YES_NO_UNSURE,,,,Brûlure avec cloques,حرق مع فقاعات
+Q_RED_SCALP,Votre cuir chevelu est-il rouge ou gonflé ?,هل فروة رأسك حمراء أو منتفخة؟,YES_NO_UNSURE,,,,Cuir chevelu rouge ou gonflé,فروة رأس حمراء أو منتفخة

@@ -58,7 +58,7 @@ async function api(method, path, body, token) {
     }
   };
   await page.getByRole('button', { name: 'Confirmer' }).click();
-  await answerAll('07_question', (q) => /^Avez-vous mal à la gorge|^Avez-vous de la fièvre/i.test(q), null);
+  await answerAll('07_question', (q) => /^Avez-vous mal à la gorge|^Avez-vous de la fièvre|^Avez-vous mal en avalant|le nez, la gorge ou la toux/i.test(q), null);
   await shot(page, '08_result', true);
   const resultUrl = page.url();
   await page.goto(BASE + `/#/history/${profile.profileId}`); await shot(page, '09_history');
@@ -79,7 +79,7 @@ async function api(method, path, body, token) {
   let step = c.step;
   while (step.type === 'QUESTION') {
     const code = step.question.code;
-    const value = code === 'Q_DURATION_DAYS' ? 2 : (['Q_SORE_THROAT', 'Q_FEVER'].includes(code) ? 'YES' : 'NO');
+    const value = code === 'Q_DURATION_DAYS' ? 2 : (['Q_SORE_THROAT', 'Q_FEVER', 'Q_PAIN_SWALLOWING', 'Q_AREA_NOSE_THROAT'].includes(code) ? 'YES' : 'NO');
     const r = await fetch(BASE + `/api/v1/consultations/${c.consultationId}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ questionCode: code, value }) });
     step = (await r.json()).step;
   }

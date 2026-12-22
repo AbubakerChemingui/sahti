@@ -18,7 +18,7 @@ from pathlib import Path
 from collections.abc import Callable
 
 BUNDLE_DIR = Path(__file__).resolve().parent.parent / "clinical_data"
-DEFAULT_BUNDLE = "demo_v1"
+DEFAULT_BUNDLE = "demo_v2"
 OUT_OF_SCOPE = "OUT_OF_SCOPE"
 YES, NO, UNSURE = "YES", "NO", "UNSURE"
 

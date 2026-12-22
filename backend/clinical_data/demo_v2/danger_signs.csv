@@ -1,0 +1,25 @@
+code,level,questionCode,operator,value,messageFr,messageAr,source
+DS_BREATHING,EMERGENCY,Q_BREATHING_DIFFICULTY,IN,YES|UNSURE,Difficulté à respirer.,صعوبة في التنفس.,DEMO — not validated
+DS_CHEST_PAIN,EMERGENCY,Q_CHEST_PAIN_EFFORT,IN,YES|UNSURE,Douleur dans la poitrine à l'effort.,ألم في الصدر عند المجهود.,DEMO — not validated
+DS_STIFF_NECK,EMERGENCY,Q_STIFF_NECK,IN,YES|UNSURE,Nuque raide.,تصلب الرقبة.,DEMO — not validated
+DS_SUDDEN_HEADACHE,EMERGENCY,Q_SUDDEN_SEVERE_HEADACHE,IN,YES|UNSURE,Mal de tête brutal et très fort.,صداع مفاجئ وشديد جدًا.,DEMO — not validated
+DS_BLOOD_STOOL,URGENT,Q_BLOOD_IN_STOOL,IN,YES|UNSURE,Sang dans les selles.,دم في البراز.,DEMO — not validated
+DS_DEHYDRATION,URGENT,Q_DEHYDRATION,IN,YES|UNSURE,Signes de déshydratation.,علامات الجفاف.,DEMO — not validated
+DS_HIGH_FEVER,URGENT,Q_HIGH_FEVER,IN,YES,Fièvre au-dessus de 39 °C.,حرارة فوق 39 درجة.,DEMO — not validated
+DS_LONG_DURATION,URGENT,Q_DURATION_DAYS,GT,7,Symptômes depuis plus de 7 jours.,أعراض منذ أكثر من 7 أيام.,DEMO — not validated
+DS_FACE_SWELLING,EMERGENCY,Q_FACE_TONGUE_SWELLING,IN,YES|UNSURE,"Visage, lèvres ou langue gonflés.",انتفاخ الوجه أو الشفتين أو اللسان.,DEMO — not validated; drafted from ameli.fr/assure/sante/urgence/pathologies/oedeme-quincke
+DS_SEVERE_ALLERGY,EMERGENCY,Q_HIVES_FAINT,IN,YES|UNSURE,Plaques sur tout le corps ou malaise.,طفح في كامل الجسم أو إغماء.,DEMO — not validated; drafted from ameli.fr/assure/sante/urgence/morsures-griffures-piqures/piqures-guepes-abeilles-frelons-bourdons
+DS_CONFUSION,EMERGENCY,Q_CONFUSED,IN,YES|UNSURE,Confusion ou somnolence anormale.,تشوش ذهني أو نعاس غير طبيعي.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/toux/calmer-toux-cas-faut-consulter
+DS_BLOOD_COUGH,EMERGENCY,Q_BLOOD_COUGH,IN,YES|UNSURE,Sang craché en toussant.,بصق دم مع السعال.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/toux/calmer-toux-cas-faut-consulter
+DS_EYE_SWELLING,EMERGENCY,Q_EYE_SWELLING,IN,YES|UNSURE,Gonflement autour d'un œil.,انتفاخ حول إحدى العينين.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/sinusite/que-faire-quand-consulter
+DS_VISION,EMERGENCY,Q_VISION,IN,YES|UNSURE,Vue trouble ou œil très douloureux.,رؤية ضبابية أو ألم شديد في العين.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/sinusite/que-faire-quand-consulter
+DS_LEG_WEAKNESS,EMERGENCY,Q_LEG_WEAKNESS,IN,YES|UNSURE,Faiblesse ou engourdissement des jambes.,ضعف أو تنميل في الساقين.,DEMO — not validated; drafted from nhs.uk/conditions/back-pain
+DS_BLADDER,EMERGENCY,Q_BLADDER,IN,YES|UNSURE,Perte de contrôle des urines ou des selles.,صعوبة التحكم في البول أو البراز.,DEMO — not validated; drafted from nhs.uk/conditions/back-pain
+DS_CANNOT_USE_LIMB,URGENT,Q_CANNOT_USE_LIMB,IN,YES|UNSURE,Impossible de marcher ou de bouger le membre.,تعذر المشي أو تحريك الطرف.,DEMO — not validated; drafted from nhs.uk/conditions/sprains-and-strains
+DS_BLOCKED_BOWEL,EMERGENCY,Q_BLOCKED_BOWEL,IN,YES|UNSURE,Vomissements sans pouvoir évacuer de gaz.,قيء مع احتباس الغازات.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/constipation-adulte/que-faire-quand-consulter
+DS_SEVERE_BELLY_PAIN,URGENT,Q_SEVERE_BELLY_PAIN,IN,YES|UNSURE,Mal de ventre très fort.,ألم شديد في البطن.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/constipation-adulte/que-faire-quand-consulter
+DS_BIG_ULCER,URGENT,Q_BIG_ULCER,IN,YES|UNSURE,Aphte très grand ou aphtes très nombreux.,قرحة كبيرة أو قرح كثيرة في الفم.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/aphte/que-faire-quand-consulter
+DS_SPREADING_REDNESS,URGENT,Q_SPREADING_REDNESS,IN,YES|UNSURE,"Rougeur qui s'étend, peau chaude et douloureuse.",احمرار يتوسع مع جلد ساخن ومؤلم.,DEMO — not validated; drafted from 111.wales.nhs.uk/encyclopaedia/a/article/athletesfoot
+DS_LARGE_BURN,URGENT,Q_LARGE_BURN,IN,YES|UNSURE,Brûlure étendue.,حرق واسع.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/coup-soleil/bons-reflexes-consultation-medicale
+DS_BLISTERS,URGENT,Q_BLISTERS,IN,YES|UNSURE,Brûlure avec des cloques.,حرق مع فقاعات.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/ampoules-cloques/que-faire-quand-consulter
+DS_RED_SCALP,URGENT,Q_RED_SCALP,IN,YES|UNSURE,Cuir chevelu rouge ou gonflé.,فروة رأس حمراء أو منتفخة.,DEMO — not validated; drafted from nhs.uk/conditions/dandruff
