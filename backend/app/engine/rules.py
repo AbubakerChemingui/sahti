@@ -114,18 +114,19 @@ def _shared(table: dict, illnesses: list) -> list:
 
 
 def _medicine_exclusion(snap: Snapshot, med, facts: dict, profile: dict, age_months: int, blocking_uncoded: list,
-                        language: str) -> str | None:
-    """The reason this OTC medicine is excluded for the profile, or None if it is allowed (FR-26, FR-27, I6-Q2)."""
+                        language: str) -> dict | None:
+    """Why this OTC medicine is excluded for the profile (reasonCode for the metrics, §15.2, and the reason shown),
+    or None if it is allowed (FR-26, FR-27, I6-Q2)."""
     if blocking_uncoded:
-        return _UNCHECKED_ITEM[language]
+        return {"reasonCode": "UNCODED_ITEM", "reason": _UNCHECKED_ITEM[language]}
     blocked = [r for r in snap.contraindications
                if ((r.subject_type == "MEDICINE" and r.subject == med.code)
                    or (r.subject_type == "MEDICINE_CLASS" and r.subject == med.medicine_class))
                and _rule_blocks(r, facts, profile, age_months)]
     if blocked:
-        return blocked[0].reason[language]
+        return {"reasonCode": blocked[0].code, "reason": blocked[0].reason[language]}
     if set(med.ingredients) & facts["ingredients"]:
-        return _SAME_INGREDIENT[language]
+        return {"reasonCode": "SAME_INGREDIENT", "reason": _SAME_INGREDIENT[language]}
     return None
 
 
@@ -156,7 +157,7 @@ def _medicines(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_
         label = med.label[language]
         reason = _medicine_exclusion(snap, med, facts, profile, age_months, blocking_uncoded, language)
         if reason is not None:
-            exclusions.append({"code": code, "label": label, "reason": reason})
+            exclusions.append({"code": code, "label": label, **reason})
             continue
         item = _medicine_with_dose(snap, med, label, age_months, weight, language)
         if item is not None:
@@ -172,7 +173,8 @@ def _remedies(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_m
         rem = snap.remedies[code]
         blocked = [r for r in snap.remedy_rules if r.subject == code and _rule_blocks(r, facts, profile, age_months)]
         if blocked:
-            exclusions.append({"code": code, "label": rem.label[language], "reason": blocked[0].reason[language]})
+            exclusions.append({"code": code, "label": rem.label[language], "reasonCode": blocked[0].code,
+                               "reason": blocked[0].reason[language]})
             continue
         remedies.append({"code": code, "label": rem.label[language], "instructions": rem.instructions[language]})
     return remedies, exclusions
@@ -195,6 +197,7 @@ def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, a
     return {
         "remedies": remedies,          # remedies always come first (FR-45)
         "medicines": medicines,
+        # each with a reasonCode for the metrics (§15.2), kept out of the reply
         "exclusions": medicine_exclusions + remedy_exclusions,
         "noSafeMedicine": not medicines,
         "prescriptionMayBeNeeded": bool(prescription_illnesses(snap, illnesses, answers)),

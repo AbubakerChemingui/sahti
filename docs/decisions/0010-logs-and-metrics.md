@@ -29,7 +29,7 @@ Before this change the request log line was plain text, and a consultation step 
      - number of questions and stop reason;
      - whether the FR-47 screening set was complete (`screeningComplete`);
      - the illness code and confidence (the classifier output §15.5 allows);
-     - prescription flag and the illnesses whose pattern matched, `noSafeMedicine`, number of exclusions.
+     - prescription flag and the illnesses whose pattern matched, `noSafeMedicine`, and the exclusions as reason codes: the rule's code (`CR1`, `RR1`…), `SAME_INGREDIENT` or `UNCODED_ITEM`. The codes stay out of the API reply, which keeps its reason text.
    - `consultation.abandoned` (expiry) and `consultation.result_failed` (E-SYS-003).
    - A request answered from its Idempotency-Key writes no step event, so nothing is counted twice.
    - Events are written after the step is saved. An error while writing one is logged (type and place only) and
@@ -50,7 +50,6 @@ Before this change the request log line was plain text, and a consultation step 
 - Every step can be followed by its `traceId`. A consultation's events share a `consultationHash`, but nothing links them to an account.
 - Not done yet:
   - **Where the logs, and so the metrics, are kept for 30 days in a pilot**, and how alerts reach someone. That depends on the host (OQ-08). TODO(abubaker).
-  - **Exclusions per reason code (§15.2).** The engine gives a reason text, not a rule code, so only their number is counted.
   - **§15.4 model monitoring, §15.6 quotas and §15.7 per-component timing.** These belong with the trained models (Phase 3) and the hosting (Phase 5).
   - **The §15.8 alerts that need a time window** (5xx rate, latency, drift). They need the monitoring tool of the host.
 - uvicorn's own start and stop lines keep its text format. The metrics report skips any line that is not JSON.

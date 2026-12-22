@@ -31,7 +31,7 @@ FIELDS = frozenset({
     # what the §15.2 metrics need
     "step", "pendingStep", "newSigns", "dangerLevel", "questions", "stopReason", "screeningComplete", "language",
     "illness", "confidence", "prescription", "noSafeMedicine", "excluded", "uncodedItems", "converted", "fallback",
-    "dangerWords", "confirmed", "rejected", "dangerConfirmation", "prescriptionIllnesses",
+    "dangerWords", "confirmed", "rejected", "dangerConfirmation", "prescriptionIllnesses", "exclusionReasons",
 })
 
 
@@ -193,6 +193,7 @@ def _safety_metrics(b: _Buckets) -> dict:
         "prescriptionMessagesPerIllness": dict(Counter(prescription_illnesses)),
         "dangerSignHits": dict(Counter(code for s in b.steps for code in s.get("newSigns", []))),
         "exclusions": sum(c.get("excluded", 0) for c in shown),
+        "exclusionsPerReason": dict(Counter(code for c in shown for code in c.get("exclusionReasons", []))),
         "noSafeMedicineRate": round(no_safe / len(shown), 3) if shown else None,
     }
 

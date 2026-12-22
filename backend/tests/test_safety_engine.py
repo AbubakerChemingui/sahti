@@ -240,6 +240,27 @@ def test_uncoded_medication_blocks_every_medicine_but_keeps_remedies():
     assert rec["remedies"]
 
 
+@pytest.mark.parametrize("illness, prof, code, reason", [
+    ("TENSION_HEADACHE", profile(items=[{"kind": "ALLERGY", "termCode": "ALG_NSAID"}]), "MED_IBU_200", "CR1"),
+    ("COLD", profile(items=[{"kind": "CONDITION", "termCode": "CND_LIVER_DISEASE"}]), "MED_PARA_500", "CR7"),
+    ("COLD", profile(items=[{"kind": "MEDICATION", "termCode": "MDT_PARACETAMOL"}]), "MED_PARA_500", "SAME_INGREDIENT"),
+    ("COLD", profile(items=[{"kind": "MEDICATION", "freeText": "un sirop"}]), "MED_PARA_500", "UNCODED_ITEM"),
+    ("COLD", profile(years=4, weight=16), "REM_STEAM", "RR1"),
+])
+def test_each_exclusion_names_its_reason_code_for_the_metrics(illness, prof, code, reason):
+    """§15.2 "exclusions per reason code": the rule that withheld the item, or why no rule could be checked. The
+    code is internal: the API reply keeps its reason text only."""
+    exclusion = next(e for e in _recommend(illness, prof)["exclusions"] if e["code"] == code)
+    assert exclusion["reasonCode"] == reason and exclusion["reason"]
+
+
+def test_the_result_shown_keeps_the_reason_code_out_of_its_exclusions():
+    state = run(cons.start(SNAP, profile(items=[{"kind": "ALLERGY", "termCode": "ALG_NSAID"}]), "fr"),
+                SYMPTOMS["SORE_THROAT"])
+    exclusions = cons.result_view(SNAP, state)["exclusions"]
+    assert exclusions and all(set(e) == {"code", "label", "reason"} for e in exclusions)
+
+
 def test_child_gets_the_exact_syrup_band():
     prof = profile(years=5, weight=17)
     meds = {m["code"]: m for m in _recommend("COLD", prof)["medicines"]}
