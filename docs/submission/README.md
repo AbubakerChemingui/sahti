@@ -15,7 +15,7 @@ This page maps every item of the course's submission checklist and grading rubri
 | 5 | Refactor & optimization report with metrics | [refactor-optimization-report.md](../refactor-optimization-report.md) | ✅ |
 | 6 | Documentation (README, API, developer) | [README](../../README.md) · [API (OpenAPI 3.1)](../api/openapi.json) · [developer guide](../developer-guide.md) · [user guide](../user-guide.md) · [architecture](../architecture.md) · [setup](../setup.md) · [ADRs](../decisions/) | ✅ |
 | 7 | AI usage log (tools, prompts, direct outputs flagged) | [ai-usage-log.md](../ai-usage-log.md) · [Lab 4 prompt log](../assignments/lab4-ai-first-coding/prompt_log.md) · [interview log](../reference/interview-log.md) | ✅ |
-| 8 | Final presentation slides and recorded demo | Slides: Claude Slides deck (link in the PR description; export to PowerPoint or PDF and add `slides.pdf` here) · Demo: [demo script](defense-prep.md#demo-script-5-minutes) | ⏳ author records the demo |
+| 8 | Final presentation slides and recorded demo | Slides: [Claude Slides deck](https://claude.ai/artifact/4hyx71GAS5U3hKnGcoXtFp) (14 slides with speaker notes, private to the author; Share › Export → PDF, saved here as `slides.pdf`) · Demo: [demo script](defense-prep.md#demo-script-5-minutes) | ⏳ author records the demo |
 | 9 | Signed academic honesty statement | [academic-honesty-statement.md](academic-honesty-statement.md) | ⏳ author signs |
 | — | Ethics & AI usage reflection (1–2 pages) | [ethics-ai-reflection.md](../ethics-ai-reflection.md) | ⏳ author rewrites the draft |
 
