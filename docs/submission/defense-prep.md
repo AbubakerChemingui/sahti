@@ -1,0 +1,72 @@
+# Demo and oral defense — preparation
+
+> Prepared by Claude (AI) from the repository's facts. Rehearse the answers in your own words: the jury checks that **you** understand the project.
+
+## Demo script (5 minutes)
+
+**Setup, before the defense:**
+1. Delete `sahti.db` for a clean start.
+2. Run `python -m uvicorn app.main:app --app-dir backend --port 8001`.
+3. Open http://127.0.0.1:8001/ in a phone-size browser window (DevTools → device toolbar, 412 px wide).
+4. Have the [refactor report](../refactor-optimization-report.md) and a green CI run open in other tabs.
+
+| Time | Show | Say (one line) |
+|---|---|---|
+| 0:00 | The landing page, the DRAFT banner | "Sahti helps adults in Tunisia treat common minor illnesses safely. This data is made up for the demo, and every screen says so." |
+| 0:30 | Sign up: 18+, consent, disclaimer, FR / عربي | "Adults only; a parent answers for a child. Consent comes before any health data is stored." |
+| 1:00 | Create a profile: no allergy, no condition | "Every medicine will be checked against this profile." |
+| 1:30 | **I feel sick** → type *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »* → confirm | "The AI reads my words, but nothing is used until I confirm it. Note that 'je ne tousse pas' is read as a no." |
+| 2:15 | Answer the danger questions → result | "Danger questions always come first. The result is a sore throat, with the confidence and the reasons. Remedies come first, then OTC medicines with the exact dose. The AI didn't choose these: the rules engine did, from data." |
+| 3:15 | New consultation → answer **Oui** to "Avez-vous du mal à respirer ?" | "A danger sign: 190 and 198. The notice stays on every screen and on the result; even 'back' can't remove it." |
+| 4:00 | Settings → العربية → open the home screen | "Fully right-to-left Arabic." |
+| 4:30 | CI page or the report | "397 tests, 94 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
+
+**If something fails live:** stay calm, open the [user guide](../user-guide.md), which has screenshots of every step, and continue from it.
+
+## Likely defense questions
+
+**Architecture and AI**
+
+- **Why doesn't the AI choose the medicine?**
+  A wrong dose can hurt someone, and an AI can produce a plausible but wrong answer. The AI only returns question codes and illness probabilities. A deterministic rules engine picks medicines from exact dose bands by age and weight, from data a pharmacist validates. This holds in the code (`classifier.py` cannot output a medicine) and in the tests (the safety suite runs with the AI stubbed).
+- **What AI is in the demo?**
+  Two stand-ins with the same interfaces as the planned models:
+  - a keyword reader with French negation, for own words;
+  - a naive-Bayes classifier that picks the next question by expected information gain, and stops at 85 % confidence or when no question helps.
+  The fine-tuned encoder (mmBERT vs XLM-R bake-off) and the trained classifier come after the pharmacist-reviewed data exists.
+- **Why a modular monolith, not microservices?**
+  One developer, zero budget, 100 concurrent users: microservices add deployment and monitoring cost for no benefit (SDD §2.1). The layers are still separated, so the domain core can be tested alone.
+- **What happens below 60 % confidence?**
+  The UNCERTAIN path. Sahti takes the smallest set of illnesses that adds up to 90 % probability, and gives only remedies and medicines safe for *all* of them.
+
+**Safety**
+
+- **A danger sign doesn't stop the consultation. Isn't that risky?**
+  It was my decision (`I7-Q4`), against the analyst's advice. Stopping the app leaves a frightened person with nothing. The notice with 190 / 198 stays on every screen, so the person is told clearly and still gets safe advice. The risk is recorded (R-17), the logs count every result shown under a notice, and I'll review it with the pharmacist.
+- **How do you know a refactor didn't break safety?**
+  The tests pass, but I also compared the old and new functions on random inputs. For example, `recommend` was compared on 20 000 random profiles, with identical output (report §2). CI also enforces ≥ 95 % branch coverage on the safety modules.
+- **What if the user types an allergy the app doesn't know?**
+  It's saved, but because Sahti can't check it, no medicine is suggested at all; only safe remedies. Fail closed.
+- **A child's weight is uncertain?**
+  The band for weight − 3 kg is used, so the dose can never be too high.
+
+**Process and quality**
+
+- **Why Kanban and not Scrum?**
+  I'm a team of one. Scrum's roles and ceremonies assume a team. Priorities changed after each review, and the course deadlines were fixed milestones. Small PRs with CI gates give the control a team review would (proposal §6).
+- **How did you use AI to build it, and how did you check it?**
+  - Claude was the analyst, the designer and the main coder. I made every decision, and they're recorded with IDs.
+  - It was checked by tests first; the safety suite gates data activation.
+  - Each PR passes CI, and I tried it in a real browser. That browser run-through caught a real bug: the keyword reader read "je ne tousse pas" as "cough: yes".
+  - Everything is in the [AI usage log](../ai-usage-log.md).
+- **What's your biggest technical debt?**
+  `main.py`: all the routes are closures in one `create_app`. The plan is to split them into APIRouter modules, with the generated OpenAPI file as the safety net (report §5).
+- **What did the optimization actually gain?**
+  Question selection is 2× faster at v1 size (20 illnesses × 80 questions), with bit-for-bit identical results. End to end, a request takes about 13 ms against an 800 ms budget, so the gain is about headroom for v1 and 100 concurrent users. I'm not claiming the demo was slow.
+
+**Ethics and privacy**
+
+- **Where is health data, and who can read it?**
+  Health fields are encrypted per field (AES-256-GCM). Logs hold only hashed ids and codes, never names, emails or answers. No text goes to an outside AI. A user can delete everything.
+- **Is Sahti a medical device?**
+  It is described everywhere as an information tool that does not replace a doctor (NFR-21). Before a real launch, the legal status with Tunisia's Ministry of Health has to be settled; that's in the ethics reflection §5.

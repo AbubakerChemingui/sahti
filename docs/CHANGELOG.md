@@ -7,6 +7,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ## [Unreleased]
 
 ### Added
+- **Final-submission documentation:**
+  - [user guide](user-guide.md) with 14 screenshots taken from the running app (`scripts/capture_user_guide.js`);
+  - [developer guide](developer-guide.md): architecture, setup, style, tests, the CI steps, contributing;
+  - ethics & AI reflection (draft for the author to rewrite); tools and prompt table in the AI usage log;
+  - `docs/submission/`: rubric index, proposal with Kanban rationale and estimates (`proposal.pdf`, built by `scripts/build_proposal_pdf.py`), honesty-statement template, demo script and defense questions.
+  The README gains a system diagram, a documentation map and demo credentials; it no longer says the repo is private.
 - **UML sources and two new diagrams** (course checklist: images + source text): every diagram now has its Mermaid source in `docs/diagrams/src/`, rendered by `scripts/render_diagrams.sh`; index in `docs/diagrams/README.md`. New: the **use-case diagram** (`d0_use_cases`, RE §10) and the **deployment view** (`d10_deployment`, SDD §2.4). All PNGs were re-rendered from their sources, so image and text match.
 - **Refactor & optimization report** ([docs/refactor-optimization-report.md](refactor-optimization-report.md)) with before/after metrics, and two benchmark scripts: `scripts/perf/bench_classifier.py` (question selection at demo and v1 size) and `scripts/perf/bench_api.py` (per-endpoint p50/p95 and peak memory over full consultations). CI runs the classifier benchmark and a 90 % coverage gate on the whole backend.
 - **Stricter lint** ([ADR 0011](decisions/0011-stricter-lint-and-complexity-limit.md)): ruff now also checks B, C4, SIM, UP, PIE, RET and C901 (max 15); the 45 findings are fixed.
