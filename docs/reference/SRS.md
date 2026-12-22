@@ -354,7 +354,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user, parent.
 - **Preconditions:** Active clinical data version exists.
 - **Inputs:** Each item: `{termId}` or `{freeText (1–100 chars)}`.
-- **Processing:** Coded items are checked against the active term list. Free-text items are stored verbatim and flagged `uncoded`. An uncoded item cannot be checked by the rules engine. How the recommendation behaves when a profile has uncoded items: **decided for v1 (`I6-Q2`)** — OQ-15 stays open only for a later, finer rule. Base behaviour: the result screen adds "Some items in your profile could not be checked — show this result to a pharmacist before taking anything", and FR-34 lists the uncoded items. **Rule [Approved `I6-Q2`]:** while the profile has an uncoded MEDICATION or ALLERGY item, no medicine is shown (FR-33 message) and only remedies without any rule of target type MEDICINE, MEDICINE_CLASS or ALLERGY_GROUP are shown. To reduce uncoded items, `Term.synonyms` holds common brand names of each coded medicine [Approved `I6-Q2`].
+- **Processing:** Coded items are checked against the active term list. Free-text items are stored verbatim and flagged `uncoded`. An uncoded item cannot be checked by the rules engine. How the recommendation behaves when a profile has uncoded items: **decided for v1 (`I6-Q2`)** — OQ-15 stays open only for a later, finer rule. Base behaviour: the result screen adds "Some items in your profile could not be checked — show this result to a pharmacist before taking anything", and FR-34 lists the uncoded items. **Rule [Approved `I6-Q2`]:** while the profile has an uncoded MEDICATION, ALLERGY or CONDITION item (CONDITION since `I8-Q1`), no medicine is shown (FR-33 message) and only remedies without any rule of target type MEDICINE, MEDICINE_CLASS or ALLERGY_GROUP are shown. To reduce uncoded items, `Term.synonyms` holds common brand names of each coded medicine [Approved `I6-Q2`].
 - **Outputs:** Saved items.
 - **Business rules:** BR-08.
 - **Alternative flows:** —
@@ -440,7 +440,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** —
 - **Preconditions:** Consultation `IN_PROGRESS`.
 - **Inputs:** Answers so far; classifier probabilities; remaining questions.
-- **Processing:** After each answer, CMP-TRIAGE first applies FR-47 (unanswered required screening questions are asked before anything else and block `CLASSIFY`). Once the screening set is complete, it returns `CLASSIFY` if confidence ≥ stop target, or if no remaining allowed question has expected gain ≥ ε, or if no allowed question remains; otherwise `ASK` the question with the highest expected gain.
+- **Processing:** After each answer, CMP-TRIAGE first applies FR-47 (unanswered required screening questions are asked before anything else and block `CLASSIFY`). Before `CLASSIFY`, it also asks the unanswered questions of any prescription pattern (FR-43) that can still match for the illnesses of the result (`I8-Q3`). Once the screening set is complete, it returns `CLASSIFY` if confidence ≥ stop target, or if no remaining allowed question has expected gain ≥ ε, or if no allowed question remains; otherwise `ASK` the question with the highest expected gain.
 - **Outputs:** Next question, or the result.
 - **Business rules:** —
 - **Alternative flows:** Result below 60 % after stopping → FR-22.
@@ -594,7 +594,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user, parent.
 - **Preconditions:** Result produced (ILLNESS or UNCERTAIN).
 - **Inputs:** Answers; profile age.
-- **Processing:** Evaluate patterns of the illness (or of the still-likely set). Any match → flag `prescriptionMayBeNeeded = true`; the message (E-SAFE-006) is shown at the top of the result. Safe remedies and OTC symptom relief remain visible below it [Proposed].
+- **Processing:** The questions of a pattern that can still match are asked before the result (FR-16, `I8-Q3`). Evaluate patterns of the illness (or of the still-likely set). Any match → flag `prescriptionMayBeNeeded = true`; the message (E-SAFE-006) is shown at the top of the result. Safe remedies and OTC symptom relief remain visible below it [Proposed].
 - **Outputs:** Message on SCR-08.
 - **Business rules:** BR-16.
 - **Alternative flows:** —
@@ -666,7 +666,7 @@ All of FR-24 – FR-34 run inside CMP-RULES, in this fixed order, when the resul
 - **Processing:** For each candidate, evaluate every rule; any match → exclude with the rule's plain-language reason (FR/MSA).
 - **Outputs:** Remaining list; `exclusions[]`.
 - **Business rules:** BR-08.
-- **Alternative flows:** Profile has an uncoded medication or allergy item → no medicine (FR-11, `I6-Q2`).
+- **Alternative flows:** Profile has an uncoded medication, allergy or condition item → no medicine (FR-11, `I6-Q2`, `I8-Q1`).
 - **Exception handling:** Rule evaluation error → `REFERRAL_FAILURE` (BR-15).
 - **Acceptance criteria:** AC-13.
 - **Traceability:** UN-05 · `I1-Q8`, `K3`, `ASM-12` · UC-03 · CMP-RULES · API-19 · SCR-08 · TC-FR-26, TC-SAFE-ALLERGY, TC-SAFE-COND, TC-SAFE-INTER, TC-SAFE-PREG.
@@ -1615,7 +1615,7 @@ Data-driven cases run against CMP-CONS with CMP-TRIAGE replaced by a fixed stub,
 | TC-SAFE-OOS | Out-of-scope classification → no medicines | 10 |
 | TC-SAFE-UNCERTAIN | Confidence 59 / 60 / 61; still-likely sets of 2 and 3 illnesses → only medicines and remedies linked to every illness in the set, all safety-checked | 8 |
 | TC-SAFE-FAIL | Fault injection in each of CMP-TRIAGE, CMP-RULES, CMP-DANGER, CMP-CLIN and in API-19 result assembly → REFERRAL_FAILURE guidance | 5 |
-| TC-SAFE-UNCODED | Profile with uncoded items → notice shown, items listed and no medicine shown when a medication or allergy item is uncoded (`I6-Q2`) | 3 |
+| TC-SAFE-UNCODED | Profile with uncoded items → notice shown, items listed and no medicine shown when a medication, allergy or condition item is uncoded (`I6-Q2`, `I8-Q1`) | 3 |
 | TC-SAFE-DANGERWORD | Each danger-word lexicon entry in FR and MSA (incl. spelling variants and the dialect/Arabizi detection entries, PD-20) → danger confirmation before any conversion; "yes"/"not sure" → danger notice (FR-18), whatever the conversion returns; API-28 or another answer sent while a confirmation is pending → E-CONS-006 | 2 per entry |
 | TC-SAFE-SCREEN | Stub classifier returns ≥ 0.90 right after own-words confirmation: no RESULT before every general and still-likely-illness screening question is answered; a danger answer to a screening question → danger notice shown before the result [EV1, FR-18 v0.4] | 1 per illness + 2 |
 | TC-SAFE-RX | Each prescription-need pattern → E-SAFE-006 message; no prescription medicine named anywhere | 2 per pattern |
@@ -1841,7 +1841,7 @@ TC-USA-01 usability (SUS, time, answer comprehension per language); TC-A11Y-01 a
 | OQ-05 | Danger-sign list and levels | FR-17, FR-18 content; TC-SAFE-DANGER |
 | OQ-13 | ~~Sign-up method~~ — **resolved: email + password** (`I5-Q4`); password reset by email at zero cost still to confirm | FR-01, API-04 |
 | OQ-14 | Allowed weight and height ranges | FR-08 – FR-10, §8.5 |
-| OQ-15 | ~~Behaviour with uncoded items~~ — **decided for v1 (`I6-Q2`)**: no medicine while a medication or allergy item is uncoded; a finer rule may come later | — |
+| OQ-15 | ~~Behaviour with uncoded items~~ — **decided for v1 (`I6-Q2`)**: no medicine while a medication, allergy or condition item is uncoded (condition: `I8-Q1`); a finer rule may come later | — |
 | OQ-16 | Source confirming the frequency order of the 20 illnesses in Tunisia | RE §1.1 |
 | OQ-17 | Substance list for FR-44 and the rules depending on each | FR-44 |
 

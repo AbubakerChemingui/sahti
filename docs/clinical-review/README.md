@@ -28,7 +28,7 @@ regenerate it and he reviews exactly what the app will use.
 - **Paracetamol for 12–17-year-olds under 40 kg:** no band. The syrup stops at 11 years and the tablet starts at 40 kg. The same holds for 2–11-year-olds weighing 40 kg or more, or under 10 kg.
 - **Adults of 30–39.9 kg:** no band for paracetamol, ibuprofen or the antacid (only ORS and the saline spray cover them).
 - **Duration rule:** only one URGENT rule, "more than 7 days", for every illness. SRS §8.7 rule 10 requires one per illness, with N set by the reviewer.
-- **Contraindications:** many empty cells in the matrix. There is no breastfeeding rule and no hypertension rule (a known gap, see `docs/backlog.md` US-07).
+- **Contraindications:** many empty cells in the matrix. Ibuprofen has demo rules for hypertension (CR10) and breastfeeding (CR11), added on 2026-12-22 as a precaution. Ask whether each should block, warn or allow.
 
 ## Suggested meeting plan
 

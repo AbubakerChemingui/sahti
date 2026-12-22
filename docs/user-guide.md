@@ -31,7 +31,7 @@ Sahti checks every medicine against the profile of the person who is ill, so fil
 - **Your own profile:** date of birth, sex, weight, and, for a woman aged 12–55, pregnancy and breastfeeding.
 - **Lifestyle:** smoking and alcohol use.
 - **Health lists:** allergies, chronic illnesses and the medicines you take now. Choose from the list when you can.
-  - You can type an item that is not in the list; it is kept. But if it is an **allergy or a medicine**, Sahti **will not suggest any medicine**, because it cannot check that item against them. Remedies are still shown.
+  - You can type an item that is not in the list; it is kept. But Sahti **will not suggest any medicine** while it is there, because it cannot check medicines against that item. Remedies are still shown.
   - Tick **"None"** when you have none.
 - **A child (2–17):** press **Ajouter un enfant** (Add a child). The child's **weight is required**, because it chooses the dose.
   - The app asks *"Are you sure of this weight?"*. If you are not sure, Sahti uses the dose for a lighter child, so the dose can never be too high.

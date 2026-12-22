@@ -143,7 +143,7 @@ All 24 NFRs are in [RE §7](../reference/RE.md), and how each is tested in [SRS 
 | M1 Requirements and design (Labs 3–5) | → 2026-11-03 | RE, SRS, SDD, 32 design decisions, UML; repo set up (PRs #1 – #3) |
 | M2 Course demo MVP | 2026-11-03 → 11-06 | Runnable web MVP, web redesign, performance (PRs #4 – #12) |
 | M3 Phase 1: data and hardening | 2026-12-12 → 12-13 | Clinical data import and activation, review pack, API hardening, audit, safety suite at SRS minimums, logs and metrics (PRs #14 – #17) |
-| M4 Final submission | 2026-12-20 → | UML sources and use-case diagram, refactor & optimization, documentation, submission package (PRs #18 – #20) |
+| M4 Final submission | 2026-12-20 → | UML sources and use-case diagram, refactor & optimization, documentation, submission package (PRs #18 – #21) |
 
 ## 7. Remaining backlog and estimates
 
@@ -155,7 +155,7 @@ T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL*
 |---|---|---|---|
 | Pharmacist review of the 20-illness data (OQ-02 – OQ-05) | Must | L | Reviewer's availability |
 | Train the illness classifier on the reviewed case set (SRS §10) | Must | L | Reviewed data |
-| Text-reader bake-off and fine-tuning (mmBERT vs XLM-R, OQ-07) | Must | XL | Training data, free GPU |
+| Fine-tune the text reader on ≥ 1,000 descriptions (bake-off done; mmBERT-base proposed, ADR 0012) | Must | XL | Training data, free GPU |
 | Flutter Android app (screens SCR-02 – SCR-15) | Must | XL | Stable API (done) |
 | Split `main.py` into route modules (refactor report §5) | Should | M | — |
 | Usability test with 5 users aged 40+ (NFR-11) | Should | M | Flutter app |
@@ -166,7 +166,7 @@ T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL*
 | Risk | Mitigation |
 |---|---|
 | Clinical data not validated in time | DRAFT label everywhere; DRAFT is refused in a public deployment; review pack ready |
-| A model is too weak or too large for free hosting | Stand-ins with the same interfaces; a bake-off before any choice; size budget of 2 GB (ADR AR-2) |
+| A model is too weak or too large for free hosting | Stand-ins with the same interfaces; base model compared in a bake-off (ADR 0012); size budget of 2 GB (ADR AR-2) |
 | A danger sign under a continued consultation (R-17, owner decision `I7-Q4`) | Persistent notice; results under a notice are counted in the metrics; to be reviewed with the pharmacist |
 | Solo developer: a single point of failure | Everything documented (ADRs, AI_CONTEXT, developer guide); CI gates instead of a second reviewer |
 

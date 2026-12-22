@@ -6,6 +6,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Safety (review of 2026-12-22, `test_safety_gaps.py`)
+- **Ibuprofen was offered with high blood pressure and while breastfeeding** (US-07, FR-26, `I8-Q2`). Two DEMO rules, CR10 and CR11, now withhold it. A pharmacist must confirm them.
+- **"A prescription may be needed" was almost never reached** (US-12, FR-43, FR-16, `I8-Q3`). The stop rule ended the consultation before the pattern's questions were asked. They are now asked first. In 4,000 simulated consultations the message appeared 425 times instead of 17, for 0.4 more questions on average (1.8 for a sore throat).
+- **Common words for chest pain and trouble breathing raised no danger question** (FR-42, `I8-Q4`), such as « douleur à la poitrine ». Eleven phrases added to the DEMO list, French and Arabic.
+- **An illness typed as free text did not withhold medicines** (FR-11, `I8-Q1`), although the profile screen said it did. It now does, like an unknown medicine or allergy.
+
 ### Added
 - **Final-submission documentation:**
   - [user guide](user-guide.md) with 14 screenshots taken from the running app (`scripts/capture_user_guide.js`);

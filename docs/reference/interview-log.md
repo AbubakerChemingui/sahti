@@ -181,4 +181,15 @@ Walk-throughs with [[Prompt — Owner Review (Walk-through)]] (first-time user, 
 
 Answers judged fine as designed (no change): sign-up email (people in his family have one), question wording for a child ("هل لديك حمى؟" is fine), "I feel sick" label, creating a child profile first, result layout with Western digits, history list, connection-lost message.
 
+## Round 8 — App review — 2026-12-22
+
+Claude reviewed the running app and reported four safety gaps. The owner's answer: "fix the four red problems". The wording below is the analyst's.
+
+| ID | Item | Answer | Status |
+|---|---|---|---|
+| I8-Q1 | A chronic illness typed as free text ("insuffisance cardiaque") did not withhold medicines, while an unknown medicine or allergy did (`I6-Q2`). The profile screen already said that any free-text item does | **Fix it:** no medicine while any profile item is uncoded, illnesses included. Remedies stay | ✅ Decided; extends `I6-Q2`. The clinical reviewer to confirm whether it is too strict |
+| I8-Q2 | High blood pressure and breastfeeding had no rule, so ibuprofen was still offered (US-07) | **Fix it:** two DEMO rules withhold it (CR10, CR11) | ✅ Demo data only; the clinical reviewer decides the real rules |
+| I8-Q3 | The stop rule could end a consultation before the questions of a prescription pattern were asked | **Fix it:** ask them first (FR-43, FR-16) | ✅ Decided |
+| I8-Q4 | Common ways of writing chest pain and trouble breathing were not danger words | **Fix it:** phrases added to the DEMO list | ✅ Demo data only; the clinical reviewer completes the list (OQ-05) |
+
 Back to [[Sahti — Home]].

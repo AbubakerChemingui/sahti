@@ -148,3 +148,5 @@ coverage run --branch -m pytest && coverage report --include='backend/app/*'
 python scripts/perf/bench_classifier.py               # next_step at demo and v1 size
 python scripts/perf/bench_api.py --runs 50            # per-endpoint p50/p95 and peak memory
 ```
+
+The numbers in this report are those of the refactor itself. Later changes added tests (480 on 2026-12-22).

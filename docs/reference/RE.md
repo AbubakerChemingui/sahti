@@ -511,7 +511,7 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | OQ-12 | What is the current text of Tunisian data-protection law, and is registration with INPDP required? | NFR-22 |
 | OQ-13 | ~~Sign-up method~~ — **resolved: email + password** (`I5-Q4`). Remaining: free password-reset email service. | FR-01 |
 | OQ-14 | Allowed weight and height ranges for children and adults? | FR-08 – FR-10 |
-| OQ-15 | How must recommendations behave when the profile contains free-text (uncoded) items the rules cannot check? **Decided for v1 (`I6-Q2`):** no medicine is shown while a medication or allergy item is uncoded; brand names are stored as synonyms of coded terms. | FR-11, FR-26, FR-27 |
+| OQ-15 | How must recommendations behave when the profile contains free-text (uncoded) items the rules cannot check? **Decided for v1 (`I6-Q2`):** no medicine is shown while a medication or allergy item is uncoded (since `I8-Q1`, an illness too); brand names are stored as synonyms of coded terms. | FR-11, FR-26, FR-27 |
 | OQ-16 | Which source confirms the frequency order of the 20 illnesses in Tunisia? | §1.1 |
 | OQ-17 | Which substances does the substance-use question list, and which medicine rules depend on each? | FR-44 |
 
@@ -549,7 +549,7 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | R-13 | Substance-use data leaks and harms the user legally | Low | Severe | Optional, "prefer not to say", encrypted, used only for safety checks (FR-44) |
 | R-14 | The AI is confident after a few own-words answers and a danger sign is never asked about (EV1 P1) | High [INFERENCE (EV1): synthetic training data inflates confidence, R-10] | Severe | Mandatory screening (FR-47); production counter of results with incomplete screening = 0 (SRS §15.2) |
 | R-15 | A stored profile is out of date (a child's weight from last year, a new medicine not added) (EV1 P3) | High [INFERENCE: non-technical users rarely edit profiles] | Severe | Re-confirm a child's weight and ask "any new medicines?" at each consultation start [Approved `I6-Q1`] |
-| R-16 | A medicine typed as a brand name stays uncoded, so the duplicate and interaction checks cannot run (EV1 P4) | High [INFERENCE] | Severe | Brand names as synonyms of coded terms; no medicine shown while a medication or allergy item is uncoded [Approved `I6-Q2`]; OQ-15 closed for v1 |
+| R-16 | A medicine typed as a brand name stays uncoded, so the duplicate and interaction checks cannot run (EV1 P4) | High [INFERENCE] | Severe | Brand names as synonyms of coded terms; no medicine shown while an illness, medication or allergy item is uncoded [Approved `I6-Q2`]; OQ-15 closed for v1 |
 | R-17 | A user with a danger sign reads the result's medicines, treats himself and delays care; the app gives medicine advice for a possibly serious case (legal and safety exposure) — consequence of `I7-Q4` | Medium [INFERENCE] | Severe | Notice on every screen and on the result; 190 and 198; counter of results under a danger notice (SRS §15.2); decision recorded as the owner's choice against the analyst's advice; to be re-examined with the clinical reviewer (OQ-01) |
 
 ---

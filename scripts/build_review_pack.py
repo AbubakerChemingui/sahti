@@ -678,7 +678,7 @@ def build(bundle: Path, out: Path) -> Path:
                  "consultation CONTINUE et le résultat montre quand même médicaments et remèdes. L'analyste conseillait d'arrêter "
                  "la consultation. Votre avis : continuer, ou arrêter et seulement orienter ?"),
         ("I7-Q1", "Poids de l'enfant incertain : l'app utilise la tranche du poids − 3 kg. Est-ce une marge sûre et suffisante ?"),
-        ("I6-Q2", "Un médicament ou une allergie tapé en texte libre (non reconnu) bloque tous les médicaments ; seuls les remèdes "
+        ("I6-Q2", "Un médicament, une allergie ou une maladie tapé en texte libre (non reconnu) bloque tous les médicaments ; seuls les remèdes "
                   "sans règle restent. Trop strict, ou correct ?"),
         ("FR-14", "Avant 2 ans : jamais de conseil, toujours « consultez un médecin ». D'accord ?"),
         ("FR-43", "Mal de gorge : fièvre ET douleur en avalant ET pas de toux → « une ordonnance peut être nécessaire ». "

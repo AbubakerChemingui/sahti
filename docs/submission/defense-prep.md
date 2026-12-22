@@ -19,7 +19,7 @@
 | 2:15 | Answer the danger questions → result | "Danger questions always come first. The result is a sore throat, with the confidence and the reasons. Remedies come first, then OTC medicines with the exact dose. The AI didn't choose these: the rules engine did, from data." |
 | 3:15 | New consultation → answer **Oui** to "Avez-vous du mal à respirer ?" | "A danger sign: 190 and 198. The notice stays on every screen and on the result; even 'back' can't remove it." |
 | 4:00 | Settings → العربية → open the home screen | "Fully right-to-left Arabic." |
-| 4:30 | CI page or the report | "397 tests, 94 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
+| 4:30 | CI page or the report | "480 tests, 94 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
 
 **If something fails live:** stay calm, open the [user guide](../user-guide.md), which has screenshots of every step, and continue from it.
 
@@ -33,7 +33,7 @@
   Two stand-ins with the same interfaces as the planned models:
   - a keyword reader with French negation, for own words;
   - a naive-Bayes classifier that picks the next question by expected information gain, and stops at 85 % confidence or when no question helps.
-  The fine-tuned encoder (mmBERT vs XLM-R bake-off) and the trained classifier come after the pharmacist-reviewed data exists.
+  Two encoders, mmBERT-base and XLM-R-base, were fine-tuned and compared on a frozen test set of draft descriptions. mmBERT-base won (precision 0.92 in French and in Arabic, recall 0.55), but the keyword reader still finds more (recall 0.65). So the app keeps the keyword reader until there are at least 1,000 descriptions to train on (ADR 0012). The trained classifier comes after the pharmacist-reviewed data exists.
 - **Why a modular monolith, not microservices?**
   One developer, zero budget, 100 concurrent users: microservices add deployment and monitoring cost for no benefit (SDD §2.1). The layers are still separated, so the domain core can be tested alone.
 - **What happens below 60 % confidence?**
@@ -45,7 +45,7 @@
   It was my decision (`I7-Q4`), against the analyst's advice. Stopping the app leaves a frightened person with nothing. The notice with 190 / 198 stays on every screen, so the person is told clearly and still gets safe advice. The risk is recorded (R-17), the logs count every result shown under a notice, and I'll review it with the pharmacist.
 - **How do you know a refactor didn't break safety?**
   The tests pass, but I also compared the old and new functions on random inputs. For example, `recommend` was compared on 20 000 random profiles, with identical output (report §2). CI also enforces ≥ 95 % branch coverage on the safety modules.
-- **What if the user types an allergy the app doesn't know?**
+- **What if the user types an allergy, an illness or a medicine the app doesn't know?**
   It's saved, but because Sahti can't check it, no medicine is suggested at all; only safe remedies. Fail closed.
 - **A child's weight is uncertain?**
   The band for weight − 3 kg is used, so the dose can never be too high.
