@@ -118,6 +118,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- Browser test of the profile form: it now waits for the home screen after each save. On a slow machine it typed into the previous form and failed.
 - **Error messages showed English in a French or Arabic app** (US-10, §14.2). After a refused field, the web client added the server's technical detail in brackets, for example « Vérifiez ce champ. (weightKg: Input should be a valid number) ». It now names the field in the user's language: « Vérifiez ce champ. (Poids (kg)) », or in Arabic « يرجى التحقق من هذا الحقل. (الوزن (كغ)) ». A field the user does not fill in is left out.
 - **The README folder tree** was out of date, and `scripts/update-structure.sh` would have added ignored local files (`.coverage`, caches, `node_modules`, a local database). The script now lists the files git tracks, and the tree is current.
 - **Own-words reader: wrong yes/no proposals around negations** (FR-41, AI-CAP-00; `backend/app/engine/reader.py`). Every proposal is confirmed by the user, so when the reader is unsure it now proposes nothing instead of the opposite answer.

@@ -4,6 +4,9 @@ const { api, register, signedIn } = require("./helpers");
 
 test.use({ viewport: { width: 1200, height: 900 } });
 
+/** After a save the client goes home. Without this wait, a slow server leaves the old form on screen to be filled. */
+const homeShows = (page, name) => expect(page.locator(".person", { hasText: name })).toBeVisible();
+
 /** Clicks the form's submit button and returns the API reply it caused. */
 async function submit(page, method) {
   const reply = page.waitForResponse((r) => r.url().includes("/api/v1/profiles") && r.request().method() === method);
@@ -33,6 +36,7 @@ test("own and child profiles are created and edited from the form", async ({ pag
     await page.fill("#weight", "62");
     await page.fill("#height", "165");
     expect((await submit(page, "POST")).status).toBe(201);
+    await homeShows(page, "Amel Trabelsi");
   });
 
   let child;
@@ -51,6 +55,7 @@ test("own and child profiles are created and edited from the form", async ({ pag
     const stored = await api(request, "GET", `/profiles/${child}`, null, account.accessToken);
     expect(stored).toMatchObject({ weightKg: 21.5, weightUncertain: true, allergies: [{ freeText: "fraises" }],
       substanceUse: null });
+    await homeShows(page, "Yassine Test");
   });
 
   await test.step("an edit is saved as version 2", async () => {
