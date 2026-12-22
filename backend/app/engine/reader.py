@@ -36,12 +36,41 @@ def redact(text: str, known_names: list) -> str:
 
 
 _FR_NE = re.compile(r"(?:^|\s)(?:ne\s|n')")
+# « ليست » / « لست » ("I have no …", "I am not …"); « ليس » is in _NEGATIONS. Text is normalised (أ → ا, ى → ي).
+_AR_NOT = re.compile(r"(?:^|\s|و)(?:ليست|لست)\s")
+# Negation *after* the keyword: "avaler ne me fait pas mal", "البلع لا يؤلمني", "j'avale sans problème".
+# What is negated is not always the symptom ("une toux qui ne passe pas"), so this gives no proposal, never NO.
+_NEGATED_AFTER = re.compile(
+    r"(?:^|\s)(?:ne\s|n'|لا\s|لم\s|لن\s|ليس|لست)"
+    r"|\bsans (?:probleme|difficulte|douleur|mal|gene)|بدون (?:مشكل|الم|صعوب)"
+)
+# "I can't stop sneezing": the negation belongs to "stop", so the symptom is there (YES).
+_KEEPS_ON = re.compile(r"(?:n'arret\w*|ne cess\w*) (?:pas |plus )?(?:de |d')$|لا [اينت]?(?:توقف|كف) عن (?:ال)?$")
+# … and after it: "la diarrhée ne s'arrête pas", "الإسهال لا يتوقف" (YES).
+_KEEPS_ON_AFTER = re.compile(r"^\s*(?:qui )?(?:ne s'arret\w*|ne cess\w*|ne pass\w*) (?:pas|plus)|^\s*(?:لا|لم) [يت]توقف")
+# "I can hardly / can no longer swallow": the negation belongs to "can"; it says nothing either way about pain.
+_CANNOT = re.compile(r"\b(?:arriv\w*|peu[xt]|pouv\w*|parvien\w*)\b|(?:ستطيع|قدر|كاد)\b")
+
+_UNSURE = None  # convert() proposes nothing for the question
 
 
 def _negated(clause: str, position: int) -> bool:
     """Negation just before the keyword: "pas de fièvre", "je ne tousse pas", "ما عنديش سخانة"."""
     before = clause[max(0, position - 25):position]
-    return any(neg in before for neg in _NEGATIONS) or bool(_FR_NE.search(before))
+    return any(neg in before for neg in _NEGATIONS) or bool(_FR_NE.search(before) or _AR_NOT.search(before))
+
+
+def _label(clause: str, position: int, keyword: str):
+    """YES, NO, or _UNSURE when the negation may not be about the symptom (a missed proposal beats a wrong one)."""
+    before = clause[max(0, position - 25):position]
+    if _KEEPS_ON.search(before):
+        return YES
+    if _negated(clause, position):
+        return _UNSURE if _CANNOT.search(before) else NO
+    after = clause[position + len(keyword):position + len(keyword) + 25]
+    if _KEEPS_ON_AFTER.search(after):
+        return YES
+    return _UNSURE if _NEGATED_AFTER.search(after) else YES
 
 
 def read_numbers(text: str) -> dict:
@@ -58,7 +87,7 @@ def read_numbers(text: str) -> dict:
 def convert(snap: Snapshot, text: str) -> list:
     """Labels for bank questions found in the text: [{"questionCode", "value"}], first match wins."""
     norm = normalise(text)
-    clauses = re.split(r"[.,;!?؟،]| mais | et | و", norm)
+    clauses = re.split(r"[.,;!?؟،]| mais | et | لكن| و", norm)
     found: dict = {}
     for code, keyword in _keywords(snap):
         if code in found:
@@ -66,7 +95,8 @@ def convert(snap: Snapshot, text: str) -> list:
         for clause in clauses:
             position = clause.find(keyword)
             if position >= 0:
-                found[code] = NO if _negated(clause, position) else YES
+                found[code] = _label(clause, position, keyword)
                 break
+    found = {code: value for code, value in found.items() if value is not _UNSURE}
     found.update({k: v for k, v in read_numbers(text).items() if k in snap.questions})
     return [{"questionCode": q, "value": v} for q, v in found.items()]

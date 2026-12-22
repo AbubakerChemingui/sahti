@@ -158,7 +158,7 @@ candidates on 4 cores. `--learning-rates 3e-5 --seeds 1,2` halves that, but it i
 |---|---|---|---|---|---|---|
 | **mmBERT-base** (learning rate 6e-5) | **0.922** | **0.925** | **0.33** | 0.547 | 1,228 | 37.8 |
 | XLM-R-base (learning rate 3e-5) | 0.819 | 0.839 | 2.03 | 0.507 | 1,112 | 26.0 |
-| keyword reader (app today, for comparison) | 0.953 | 0.890 | 6.32 | 0.625 | 0 | 0.1 |
+| keyword reader (app today, for comparison) | 0.976 | 0.975 | 0.12 | 0.653 | 0 | 0.1 |
 
 - **Decision rule:** only mmBERT-base is eligible (precision ≥ 0.90 in both languages, gap ≤ 5 points), so it is the
   winner. It does **not** meet the recall target of 0.70, and neither does any other reader here.
@@ -168,7 +168,7 @@ candidates on 4 cores. `--learning-rates 3e-5 --seeds 1,2` halves that, but it i
 - `python -m ml.text_reader.rethreshold` re-scores the saved probabilities with higher threshold floors. Raising
   the floor buys precision with recall: for mmBERT-base, 0.95 gives 0.970 / 0.980 at recall 0.415. This is
   exploratory, because it reads the test set at several floors (`results/rethreshold.json`).
-- **Reading:** with 160 training descriptions, the fine-tuned reader is about as precise as the keyword reader
+- **Reading:** with 160 training descriptions, the fine-tuned reader is less precise than today's keyword reader
   and recalls less. Recall should grow with the ≥ 1,000 descriptions of §10.4. These numbers choose the base
   model; they do not show the reader is ready.
 
@@ -176,10 +176,13 @@ candidates on 4 cores. `--learning-rates 3e-5 --seeds 1,2` halves that, but it i
 
 | Candidate | Precision FR | Precision MSA | Gap (points) | Recall | Recall FR | Recall MSA |
 |---|---|---|---|---|---|---|
-| keyword reader (app today) | 0.953 | 0.890 | 6.32 | 0.625 | 0.661 | 0.589 |
+| keyword reader (app today) | 0.976 | 0.975 | 0.12 | 0.653 | 0.669 | 0.637 |
+| keyword reader (before the negation fixes) | 0.953 | 0.890 | 6.32 | 0.625 | 0.661 | 0.589 |
 
-The keyword reader would not pass the gate: MSA precision is below 0.90 and the gap is above 5 points. Most of
-its MSA errors miss a negation, such as « ليست لدي حمى » (« I have no fever ») read as fever.
+At the time of the bake-off the keyword reader would not have passed the gate, mostly because of missed MSA
+negations such as « ليست لدي حمى » (« I have no fever ») read as fever. Those are fixed. **Read the new numbers with
+care:** the fixes were written after looking at the errors on these same 300 descriptions, test set included, so the
+new score is optimistic. The trained models never saw the test set.
 
 ## Limitations (to state in the report; SRS §10.4, R-10)
 

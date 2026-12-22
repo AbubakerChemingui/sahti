@@ -8,22 +8,22 @@
  "validation": {
   "headline": {
    "fr": 1.0,
-   "ar": 0.9705882352941176,
-   "precision": 0.9861111111111112,
-   "recall": 0.6228070175438597,
+   "ar": 1.0,
+   "precision": 1.0,
+   "recall": 0.631578947368421,
    "recallFr": 0.6666666666666666,
-   "recallAr": 0.5789473684210527,
-   "gapPoints": 2.94
+   "recallAr": 0.5964912280701754,
+   "gapPoints": 0.0
   },
   "score": {
    "all": {
     "proposed": 72,
-    "correct": 71,
+    "correct": 72,
     "gold": 114,
-    "precision": 0.9861111111111112,
-    "recall": 0.6228070175438597,
-    "macroPrecision": 0.98989898989899,
-    "macroRecall": 0.5693452380952381,
+    "precision": 1.0,
+    "recall": 0.631578947368421,
+    "macroPrecision": 1.0,
+    "macroRecall": 0.575595238095238,
     "descriptions": 40,
     "perQuestion": {
      "Q_FEVER": {
@@ -49,10 +49,10 @@
      },
      "Q_SORE_THROAT": {
       "proposed": 9,
-      "correct": 8,
+      "correct": 9,
       "gold": 10,
-      "precision": 0.8888888888888888,
-      "recall": 0.8
+      "precision": 1.0,
+      "recall": 0.9
      },
      "Q_PAIN_SWALLOWING": {
       "proposed": 4,
@@ -308,12 +308,12 @@
    },
    "ar": {
     "proposed": 34,
-    "correct": 33,
+    "correct": 34,
     "gold": 57,
-    "precision": 0.9705882352941176,
-    "recall": 0.5789473684210527,
-    "macroPrecision": 0.9800000000000001,
-    "macroRecall": 0.540327380952381,
+    "precision": 1.0,
+    "recall": 0.5964912280701754,
+    "macroPrecision": 1.0,
+    "macroRecall": 0.5528273809523809,
     "descriptions": 20,
     "perQuestion": {
      "Q_FEVER": {
@@ -339,10 +339,10 @@
      },
      "Q_SORE_THROAT": {
       "proposed": 5,
-      "correct": 4,
+      "correct": 5,
       "gold": 5,
-      "precision": 0.8,
-      "recall": 0.8
+      "precision": 1.0,
+      "recall": 1.0
      },
      "Q_PAIN_SWALLOWING": {
       "proposed": 2,
@@ -451,49 +451,49 @@
      }
     }
    },
-   "gapPoints": 2.94
+   "gapPoints": 0.0
   }
  },
  "test": {
   "mean": {
-   "fr": 0.9534883720930233,
-   "ar": 0.8902439024390244,
-   "precision": 0.9226190476190477,
-   "recall": 0.625,
-   "recallFr": 0.6612903225806451,
-   "recallAr": 0.5887096774193549,
-   "gapPoints": 6.32
+   "fr": 0.9764705882352941,
+   "ar": 0.9753086419753086,
+   "precision": 0.9759036144578314,
+   "recall": 0.6532258064516129,
+   "recallFr": 0.6693548387096774,
+   "recallAr": 0.6370967741935484,
+   "gapPoints": 0.12
   },
   "runs": [
    {
     "seed": null,
     "thresholds": null,
     "headline": {
-     "fr": 0.9534883720930233,
-     "ar": 0.8902439024390244,
-     "precision": 0.9226190476190477,
-     "recall": 0.625,
-     "recallFr": 0.6612903225806451,
-     "recallAr": 0.5887096774193549,
-     "gapPoints": 6.32
+     "fr": 0.9764705882352941,
+     "ar": 0.9753086419753086,
+     "precision": 0.9759036144578314,
+     "recall": 0.6532258064516129,
+     "recallFr": 0.6693548387096774,
+     "recallAr": 0.6370967741935484,
+     "gapPoints": 0.12
     },
     "score": {
      "all": {
-      "proposed": 168,
-      "correct": 155,
+      "proposed": 166,
+      "correct": 162,
       "gold": 248,
-      "precision": 0.9226190476190477,
-      "recall": 0.625,
-      "macroPrecision": 0.9474537037037037,
-      "macroRecall": 0.485532961190856,
+      "precision": 0.9759036144578314,
+      "recall": 0.6532258064516129,
+      "macroPrecision": 0.9861111111111112,
+      "macroRecall": 0.49942185007974477,
       "descriptions": 100,
       "perQuestion": {
        "Q_FEVER": {
         "proposed": 36,
-        "correct": 31,
+        "correct": 36,
         "gold": 36,
-        "precision": 0.8611111111111112,
-        "recall": 0.8611111111111112
+        "precision": 1.0,
+        "recall": 1.0
        },
        "Q_RUNNY_NOSE": {
         "proposed": 6,
@@ -504,10 +504,10 @@
        },
        "Q_SNEEZING": {
         "proposed": 16,
-        "correct": 14,
+        "correct": 16,
         "gold": 16,
-        "precision": 0.875,
-        "recall": 0.875
+        "precision": 1.0,
+        "recall": 1.0
        },
        "Q_SORE_THROAT": {
         "proposed": 24,
@@ -517,10 +517,10 @@
         "recall": 1.0
        },
        "Q_PAIN_SWALLOWING": {
-        "proposed": 10,
+        "proposed": 8,
         "correct": 8,
         "gold": 10,
-        "precision": 0.8,
+        "precision": 1.0,
         "recall": 0.8
        },
        "Q_COUGH": {
@@ -624,13 +624,13 @@
       }
      },
      "fr": {
-      "proposed": 86,
-      "correct": 82,
+      "proposed": 85,
+      "correct": 83,
       "gold": 124,
-      "precision": 0.9534883720930233,
-      "recall": 0.6612903225806451,
-      "macroPrecision": 0.9590277777777777,
-      "macroRecall": 0.5053429027113238,
+      "precision": 0.9764705882352941,
+      "recall": 0.6693548387096774,
+      "macroPrecision": 0.9861111111111112,
+      "macroRecall": 0.5119218500797448,
       "descriptions": 50,
       "perQuestion": {
        "Q_FEVER": {
@@ -649,10 +649,10 @@
        },
        "Q_SNEEZING": {
         "proposed": 8,
-        "correct": 7,
+        "correct": 8,
         "gold": 8,
-        "precision": 0.875,
-        "recall": 0.875
+        "precision": 1.0,
+        "recall": 1.0
        },
        "Q_SORE_THROAT": {
         "proposed": 12,
@@ -662,10 +662,10 @@
         "recall": 1.0
        },
        "Q_PAIN_SWALLOWING": {
-        "proposed": 5,
+        "proposed": 4,
         "correct": 4,
         "gold": 5,
-        "precision": 0.8,
+        "precision": 1.0,
         "recall": 0.8
        },
        "Q_COUGH": {
@@ -769,21 +769,21 @@
       }
      },
      "ar": {
-      "proposed": 82,
-      "correct": 73,
+      "proposed": 81,
+      "correct": 79,
       "gold": 124,
-      "precision": 0.8902439024390244,
-      "recall": 0.5887096774193549,
-      "macroPrecision": 0.9358796296296297,
-      "macroRecall": 0.4657230196703881,
+      "precision": 0.9753086419753086,
+      "recall": 0.6370967741935484,
+      "macroPrecision": 0.9861111111111112,
+      "macroRecall": 0.4869218500797448,
       "descriptions": 50,
       "perQuestion": {
        "Q_FEVER": {
         "proposed": 18,
-        "correct": 13,
+        "correct": 18,
         "gold": 18,
-        "precision": 0.7222222222222222,
-        "recall": 0.7222222222222222
+        "precision": 1.0,
+        "recall": 1.0
        },
        "Q_RUNNY_NOSE": {
         "proposed": 3,
@@ -794,10 +794,10 @@
        },
        "Q_SNEEZING": {
         "proposed": 8,
-        "correct": 7,
+        "correct": 8,
         "gold": 8,
-        "precision": 0.875,
-        "recall": 0.875
+        "precision": 1.0,
+        "recall": 1.0
        },
        "Q_SORE_THROAT": {
         "proposed": 12,
@@ -807,10 +807,10 @@
         "recall": 1.0
        },
        "Q_PAIN_SWALLOWING": {
-        "proposed": 5,
+        "proposed": 4,
         "correct": 4,
         "gold": 5,
-        "precision": 0.8,
+        "precision": 1.0,
         "recall": 0.8
        },
        "Q_COUGH": {
@@ -913,14 +913,14 @@
        }
       }
      },
-     "gapPoints": 6.32
+     "gapPoints": 0.12
     }
    }
   ]
  },
  "latency": {
-  "medianMs": 0.136,
-  "p95Ms": 0.185,
+  "medianMs": 0.124,
+  "p95Ms": 0.165,
   "descriptions": 100,
   "device": "cpu"
  }

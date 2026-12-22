@@ -23,7 +23,10 @@ Test set, mean of 3 seeds, CPU run on 2026-12-13:
 |---|---|---|---|---|---|---|
 | mmBERT-base | 0.922 | 0.925 | 0.33 points | 0.547 | 1.23 GB | 38 ms |
 | XLM-R-base | 0.819 | 0.839 | 2.03 points | 0.507 | 1.11 GB | 26 ms |
-| keyword reader (today) | 0.953 | 0.890 | 6.32 points | 0.625 | – | 0.1 ms |
+| keyword reader (at the bake-off) | 0.953 | 0.890 | 6.32 points | 0.625 | – | 0.1 ms |
+| keyword reader (after the negation fixes) | 0.976 | 0.975 | 0.12 points | 0.653 | – | 0.1 ms |
+
+The negation fixes were written after looking at the errors on these descriptions, so the last row is optimistic.
 
 Only mmBERT-base is eligible, and it passed in each of the 3 seeds. XLM-R-base failed precision in every seed.
 

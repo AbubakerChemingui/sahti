@@ -204,7 +204,7 @@ def test_the_comparison_shows_the_baseline_but_only_models_can_win(tmp_path):
     assert summary["decision"]["winner"] == "tiny"
     assert [r["candidate"] for r in summary["rows"]] == ["tiny", "keyword-reader"]
     assert summary["resultsFromAnotherTestSet"] == ["tiny"]
-    assert "| keyword-reader | 0.953 | 0.890 | 6.32 |" in compare.table(summary)
+    assert "| keyword-reader | 0.976 | 0.975 | 0.12 |" in compare.table(summary)
     assert compare.verdict(summary)[0] == "WARNING: scored on another test set: tiny"
 
 

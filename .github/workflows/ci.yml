@@ -64,6 +64,11 @@ jobs:
         if: ${{ hashFiles('requirements.txt') != '' }}
         run: coverage run --branch -m pytest
 
+      # Outside pytest.ini's testpaths, so the step above does not run them (from PR #13).
+      - name: Lab 4 assignment tests
+        if: ${{ hashFiles('requirements.txt') != '' }}
+        run: pytest docs/assignments/lab4-ai-first-coding
+
       # Course requirement: coverage >= 60 %. The backend is at about 94 %; the gate is 90 % so a drop is caught early.
       - name: Coverage gate on the whole backend
         if: ${{ hashFiles('requirements.txt') != '' }}

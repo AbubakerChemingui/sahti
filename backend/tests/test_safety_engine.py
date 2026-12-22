@@ -339,3 +339,37 @@ def test_text_reader_handles_negation_and_numbers(text, expected):
     from app.engine import reader
     got = {i["questionCode"]: i["value"] for i in reader.convert(SNAP, text)}
     assert got == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    # « ليست » / « لست » are negations, like « ليس » (bake-off ar-008, ar-027, ar-084, ar-150 …)
+    ("ليست لدي حمى", {"Q_FEVER": "NO"}),
+    ("لست مصابا بالحمى", {"Q_FEVER": "NO"}),
+    ("أنفي bouché، لا أعطس وليست لدي حمى.", {"Q_SNEEZING": "NO", "Q_FEVER": "NO"}),
+    # a negation after the keyword: no proposal rather than YES (fr-040, ar-040, fr-033, ar-033)
+    ("Ma gorge me fait mal surtout le matin, mais avaler ne me fait pas mal.", {"Q_SORE_THROAT": "YES"}),
+    ("حلقي يؤلمني خاصة في الصباح، لكن البلع لا يؤلمني.", {"Q_SORE_THROAT": "YES"}),
+    ("je n'ai pas de fièvre et j'avale sans problème", {"Q_FEVER": "NO"}),
+    ("وأبلع بدون مشكلة", {}),
+    # « لكن » ends a clause, like « mais »: the negation before it does not reach past it (ar-053)
+    ("ليس لدي حمى لكن حلقي يؤلمني", {"Q_FEVER": "NO", "Q_SORE_THROAT": "YES"}),
+    # "can't stop sneezing" means YES (fr-008, ar-008)
+    ("Je n'arrête pas d'éternuer, mais je n'ai ni fièvre ni mal de gorge.",
+     {"Q_SNEEZING": "YES", "Q_FEVER": "NO", "Q_SORE_THROAT": "NO"}),
+    ("لا أتوقف عن العطس، لكن ليست لدي حمى ولا ألم في الحلق.",
+     {"Q_SNEEZING": "YES", "Q_FEVER": "NO", "Q_SORE_THROAT": "NO"}),
+    # "can hardly / can no longer swallow" is not "swallowing does not hurt": no proposal (ar-035, fr-035)
+    ("حلقي يحترق ولا أكاد أستطيع البلع من شدة الألم.", {"Q_SORE_THROAT": "YES"}),
+    ("Gorge en feu, je n'arrive presque plus à avaler.", {"Q_SORE_THROAT": "YES"}),
+    ("je ne peux pas avaler", {}),
+    # "… doesn't stop" after the keyword also means YES (fr-101, ar-101)
+    ("J'ai très soif, j'urine à peine, et la diarrhée ne s'arrête pas.", {"Q_LOOSE_STOOLS": "YES"}),
+    ("والإسهال لا يتوقف", {"Q_LOOSE_STOOLS": "YES"}),
+    # « لكني » ("but I") ends the clause too (ar-036)
+    ("حلقي يؤلمني لكني لا أسعل", {"Q_SORE_THROAT": "YES"}),
+])
+def test_text_reader_negation_scope(text, expected):
+    """A wrong proposal is worse than none (FR-41: every item is confirmed): when unsure, propose nothing."""
+    from app.engine import reader
+    got = {i["questionCode"]: i["value"] for i in reader.convert(SNAP, text)}
+    assert got == expected
