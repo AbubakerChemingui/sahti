@@ -1,0 +1,130 @@
+# Sahti — User guide
+
+> **Demo version.** The medical data in this version is **made up for the course demo and has not been checked by a pharmacist**. Every screen says so in a black banner at the top. Do not use it to treat a real illness.
+
+Sahti helps an adult in Tunisia deal with a common minor illness, for themselves or for their child (2–17 years). You describe how you feel; Sahti asks a few questions, suggests the likely illness, and shows **natural remedies first**, then **over-the-counter medicines with the exact dose for your profile**. Whenever something looks serious, unclear or outside what Sahti covers, it tells you to see a doctor.
+
+The app is in **French** or **Modern Standard Arabic** (right-to-left). The screenshots below are the French version on a phone-sized screen.
+
+**Contents:** [1. Create your account](#1-create-your-account) · [2. Your profile and your children's](#2-your-profile-and-your-childrens) · [3. Run a consultation](#3-run-a-consultation) · [4. Danger notices](#4-danger-notices) · [5. Read the result](#5-read-the-result) · [6. History](#6-history) · [7. Settings, language and deleting your account](#7-settings-language-and-deleting-your-account) · [8. What Sahti will never do](#8-what-sahti-will-never-do) · [9. Questions](#9-questions)
+
+---
+
+## 1. Create your account
+
+1. Open the app. Choose **FR** or **عربي** at the top; you can change it later.
+2. Press **Créer mon compte** (Create my account).
+3. Enter an email and a password of at least 8 characters.
+4. Confirm that you are **18 or older**. Sahti is for adults; a parent uses it for a child.
+5. Read and accept the **consent** (your health information is stored, encrypted, so the advice fits you) and the **disclaimer** (Sahti does not replace a doctor).
+
+| Landing page | Sign-up |
+|---|---|
+| ![Landing page](images/user-guide/01_landing.jpg) | ![Sign-up form](images/user-guide/02_signup.jpg) |
+
+*Demo:* no email is sent, so any address works (for example `you@example.tn`). Next time, press **Se connecter** (Log in).
+
+## 2. Your profile and your children's
+
+Sahti checks every medicine against the profile of the person who is ill, so fill it in carefully.
+
+- **Your own profile:** date of birth, sex, weight, and, for a woman aged 12–55, pregnancy and breastfeeding.
+- **Lifestyle:** smoking and alcohol use.
+- **Health lists:** allergies, chronic illnesses and the medicines you take now. Choose from the list when you can.
+  - You can type an item that is not in the list; it is kept. But if it is an **allergy or a medicine**, Sahti **will not suggest any medicine**, because it cannot check that item against them. Remedies are still shown.
+  - Tick **"None"** when you have none.
+- **A child (2–17):** press **Ajouter un enfant** (Add a child). The child's **weight is required**, because it chooses the dose.
+  - The app asks *"Are you sure of this weight?"*. If you are not sure, Sahti uses the dose for a lighter child, so the dose can never be too high.
+- **A baby under 2** can be saved, but Sahti always says to see a doctor: babies are too fragile for self-care advice.
+
+The home screen asks **"Qui ne se sent pas bien ?"** (Who is not feeling well?). Each person has three buttons: **Je me sens malade** (I feel sick), **Historique** (History) and **Modifier** (Edit).
+
+![Home screen](images/user-guide/03_home.jpg)
+
+## 3. Run a consultation
+
+1. On the home screen, press **Je me sens malade** under the person who is ill.
+2. **Before we start.** Sahti re-checks anything that may have changed, such as pregnancy or weight. Answer honestly; *"Je ne sais pas"* (I don't know) is treated as "yes" for safety.
+3. **Describe how you feel, in your own words** (optional). Write a sentence such as *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »*. Don't write names, addresses or phone numbers; Sahti removes them anyway. Or press **Passer — posez-moi des questions** (Skip — ask me questions).
+4. **Check what Sahti understood.** Untick anything that is wrong. Only the answers you leave ticked are used.
+5. **Answer the questions**, one at a time: **Oui / Non / Je ne sais pas**, or a number such as days. The first questions check for **danger signs**. You can go back one question at any time.
+6. Sahti stops when it is confident enough, and shows the result.
+
+| Before we start | Your own words | "Did we understand?" | A question |
+|---|---|---|---|
+| ![Before we start](images/user-guide/04_before_start.jpg) | ![Own words](images/user-guide/05_own_words.jpg) | ![Confirm](images/user-guide/06_confirm_understood.jpg) | ![Question](images/user-guide/07_question.jpg) |
+
+If you lose the connection, your answers are saved: open **History** and continue. A consultation left unfinished for **24 hours** expires, and the app tells you once.
+
+## 4. Danger notices
+
+If an answer shows a danger sign, a notice appears at once:
+
+- **URGENT — "Consultez un médecin"** (see a doctor soon).
+- **EMERGENCY — "Cette situation est dangereuse"** with two call buttons: **190 (SAMU)** and **198 (Civil protection)**.
+
+Press **Je continue** (I continue) to go on. The notice **stays at the top of every screen and on the result**; going back does not remove it. Sahti still shows advice, so you are not left with nothing, but **the notice comes first: call or see a doctor.**
+
+| The notice | The result, with the notice above it |
+|---|---|
+| ![Emergency notice](images/user-guide/11_danger_notice.jpg) | ![Result under a danger notice](images/user-guide/12_result_with_notice.jpg) |
+
+## 5. Read the result
+
+From top to bottom:
+
+1. **Cause probable** (likely cause), **Sahti's confidence level** (for example 86 %) and **Pourquoi** (why): the answers that weighed most.
+2. **Natural remedies, to try first** (rest, drinking, honey and lemon…). A remedy that is not safe for this person is not shown, for example steam for a young child.
+3. **Over-the-counter medicines.** Each one shows:
+   - the **exact dose** (for example "2 comprimés");
+   - **how many times a day** and **when**: morning, noon, evening or night, before or after meals;
+   - the **minimum hours between two doses** and the **maximum number of days**.
+4. **Excluded medicines**, with the reason. For example: *"you already take this active ingredient"*, an allergy, a chronic illness, or pregnancy.
+5. **Suivi** (follow-up): when to see a doctor if you are not better.
+
+Other results you may see:
+
+- **Uncertain** (confidence below 60 %): Sahti only suggests what is safe for *every* illness it still considers likely.
+- **Out of scope**, or a child **under 2**: "see a doctor", with no medicine.
+- **"A prescription may be needed"**: see a doctor. Sahti never names a prescription medicine.
+- **"No safe medicine"**: ask a pharmacist; only safe remedies are shown.
+
+| Result (French) | Result (Arabic) |
+|---|---|
+| ![Result](images/user-guide/08_result.jpg) | ![Result in Arabic](images/user-guide/13_result_arabic.jpg) |
+
+## 6. History
+
+Press **Historique** under a person to see their past consultations, newest first. Press **Ouvrir** (Open) to read one again. Past results are read-only. A result is kept in the language it was given in, even if you change the app's language later.
+
+![History](images/user-guide/09_history.jpg)
+
+## 7. Settings, language and deleting your account
+
+Open the **gear icon** at the top.
+
+- **Langue** (language): Français or العربية. In Arabic the whole app is right-to-left; numbers stay as 0–9.
+- **Supprimer mon compte** (delete my account): enter your password to confirm. Your account, every profile and every consultation are deleted for good.
+
+| Settings | Home in Arabic |
+|---|---|
+| ![Settings](images/user-guide/10_settings.jpg) | ![Home in Arabic](images/user-guide/14_home_arabic.jpg) |
+
+## 8. What Sahti will never do
+
+- Name or dose a **prescription medicine**, including antibiotics.
+- **Calculate** a dose. Every dose comes from a checked table by age and weight.
+- Let the AI choose a medicine. The AI only reads your words and asks questions; a fixed rules engine checks every medicine against your profile.
+- Hide a danger notice once it has been shown.
+- Send your text or health data to an outside AI service.
+
+## 9. Questions
+
+- **Is my data private?** Health information is encrypted in the database, and logs never contain your name, email or answers. You can delete everything at any time (§7).
+- **Can I trust the doses?** Not in this demo: the data is made up and marked DRAFT. In the real version, a pharmacist validates every dose and rule before it is switched on.
+- **Can I use Sahti for a baby?** No. Under 2 years, always see a doctor.
+- **Darija, English, voice?** Not in this version.
+
+---
+
+*For developers:* how to run the app is in the [README](../README.md); the screenshots were taken with `scripts/capture_user_guide.js`.
