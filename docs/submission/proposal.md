@@ -124,14 +124,14 @@ All 24 NFRs are in [RE §7](../reference/RE.md), and how each is tested in [SRS 
 | **Team size** | One person, product owner and developer | Scrum's roles (PO, Scrum Master, team), sprint planning and the daily stand-up assume 3–9 people. Alone, they are ceremony without a purpose |
 | **Deadlines** | Fixed course dates: labs due 2026-11-04, then Phase 1 and the final submission | Kanban has no fixed sprint length; work is pulled toward each deadline as a milestone |
 | **Changing priorities** | Reviews keep changing the plan: the independent AI evaluation (round 6), the owner review (round 7), the pharmacist review | Kanban lets a new top item enter at once, without waiting for a sprint to end |
-| **Risk** | Safety-critical logic (medicines, doses, danger signs) | Small items, each merged only through a PR with green CI and the safety suite; a WIP limit keeps unfinished safety work from piling up |
+| **Risk** | Safety-critical logic (medicines, doses, danger signs) | Small items, each merged only through a PR with green CI and the safety suite |
 
 **Scrum was considered and rejected for now.** The course recommends Scrum with 2-week sprints *for small teams*; Sahti is a team of one. If teammates join (pilot phase), Sahti moves to Scrum with 2-week sprints, with the backlog below as the product backlog.
 
 **How it was applied:**
 
 - **The board:** the [backlog](../backlog.md) is the list of items; GitHub PRs are the work in progress.
-- **Columns:** Backlog → In progress (WIP limit 2) → In review (PR open, CI running) → Done (merged, documented).
+- **Columns:** Backlog → In progress → In review (PR open, CI running) → Done (merged, documented).
 - **Definition of done:**
   - tests written (test-first for safety code) and CI green: lint, safety suite, coverage gates, browser tests;
   - `CHANGELOG` updated, and an ADR for a notable decision;
