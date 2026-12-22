@@ -116,7 +116,7 @@ def _shared(table: dict, illnesses: list) -> list:
 def _medicine_exclusion(snap: Snapshot, med, facts: dict, profile: dict, age_months: int, blocking_uncoded: list,
                         language: str) -> dict | None:
     """Why this OTC medicine is excluded for the profile (reasonCode for the metrics, §15.2, and the reason shown),
-    or None if it is allowed (FR-26, FR-27, I6-Q2)."""
+    or None if it is allowed (FR-26, FR-27, I6-Q2, I8-Q1)."""
     if blocking_uncoded:
         return {"reasonCode": "UNCODED_ITEM", "reason": _UNCHECKED_ITEM[language]}
     blocked = [r for r in snap.contraindications
@@ -144,8 +144,8 @@ def _medicine_with_dose(snap: Snapshot, med, label: str, age_months: int, weight
 def _medicines(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_months: int, weight: float,
                language: str) -> tuple[list, list]:
     """OTC medicines allowed for every illness of the group, with doses, and the excluded ones with a reason."""
-    # A medication or allergy typed as free text can't be checked → no medicine (I6-Q2).
-    blocking_uncoded = [i for i in facts["uncoded"] if i.get("kind") in ("MEDICATION", "ALLERGY")]
+    # A medication, allergy or illness typed as free text can't be checked → no medicine (I6-Q2, I8-Q1).
+    blocking_uncoded = facts["uncoded"]
     candidate_codes = set(snap.illness_medicines.get(illnesses[0], []))
     for ill in illnesses[1:]:
         candidate_codes &= set(snap.illness_medicines.get(ill, []))

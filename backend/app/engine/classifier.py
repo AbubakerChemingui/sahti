@@ -88,11 +88,35 @@ def missing_screening(snap: Snapshot, answers: dict, probs: dict) -> list:
     return [q for q in required if q not in answers]
 
 
+def result_group(snap: Snapshot, probs: dict) -> list:
+    """The illnesses a result reached now would be about: none when out of scope, the likely one, or below the
+    uncertain threshold the still-likely set (FR-19, FR-20, FR-22)."""
+    if max(probs, key=probs.get) == OUT_OF_SCOPE:
+        return []
+    top = max((c for c in probs if c != OUT_OF_SCOPE), key=probs.get)
+    if round(probs[top] * 100) < snap.setting("uncertainThreshold"):
+        return still_likely(probs, snap.setting("stillLikelyMass"))
+    return [top]
+
+
+def missing_pattern_questions(snap: Snapshot, answers: dict, probs: dict) -> list:
+    """FR-43: the unanswered questions of every prescription pattern that can still match, for the illnesses of the
+    result. Without them the stop rule could end the consultation before the pattern is known, and the message "a
+    prescription may be needed" would be missed. One answer that rules a pattern out ends its questions."""
+    group = result_group(snap, probs)
+    missing = []
+    for _code, illness, conditions in snap.prescription_patterns:
+        if illness in group and all(answers.get(q, v) == v for q, v in conditions.items()):
+            missing += [q for q in conditions if q not in answers and q not in missing]
+    return missing
+
+
 def next_step(snap: Snapshot, answers: dict, asked: set) -> dict:
     """Return {"action": "ASK", "question": code} or {"action": "CLASSIFY", "stopReason": ...}.
 
     Order (FR-47, FR-16): general screening first; then expected-gain questions until the stop rule;
-    then the screening questions of every still-likely illness; only then CLASSIFY.
+    then the screening questions of every still-likely illness; then the questions a prescription pattern still
+    needs (FR-43); only then CLASSIFY.
     """
     probs = probabilities(snap, answers)
     general = [q for q in snap.screening.get("ALL", []) if q not in answers]
@@ -114,7 +138,7 @@ def next_step(snap: Snapshot, answers: dict, asked: set) -> dict:
         else:
             return {"action": "ASK", "question": best}
 
-    missing = missing_screening(snap, answers, probs)
+    missing = missing_screening(snap, answers, probs) or missing_pattern_questions(snap, answers, probs)
     if missing:
         return {"action": "ASK", "question": missing[0]}
     return {"action": "CLASSIFY", "stopReason": stop_reason}

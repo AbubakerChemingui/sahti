@@ -273,12 +273,8 @@ def _finish(snap: Snapshot, state: dict) -> None:
     if result["outOfScope"]:
         _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
         return
-    if result["confidence"] < snap.setting("uncertainThreshold"):
-        group = classifier.still_likely(result["probabilities"], snap.setting("stillLikelyMass"))
-        result_type = "UNCERTAIN"
-    else:
-        group = [result["illness"]]
-        result_type = "ILLNESS"
+    uncertain = result["confidence"] < snap.setting("uncertainThreshold")
+    group, result_type = classifier.result_group(snap, result["probabilities"]), "UNCERTAIN" if uncertain else "ILLNESS"
     if any(rules.outside_limits(snap, ill, age, profile["sex"]) for ill in group):  # FR-46
         _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
         return
