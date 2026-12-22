@@ -16,7 +16,7 @@
 | 0:30 | Sign up: 18+, consent, disclaimer, FR / عربي | "Adults only; a parent answers for a child. Consent comes before any health data is stored." |
 | 1:00 | Create a profile: no allergy, no condition | "Every medicine will be checked against this profile." |
 | 1:30 | **I feel sick** → type *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »* → confirm | "The AI reads my words, but nothing is used until I confirm it. Note that 'je ne tousse pas' is read as a no." |
-| 2:15 | Answer the danger questions → result | "Danger questions always come first. The result is a sore throat, with the confidence and the reasons. Remedies come first, then OTC medicines with the exact dose. The AI didn't choose these: the rules engine did, from data." |
+| 2:15 | Answer the danger questions → result | "Danger questions always come first. The result is a sore throat, with the confidence and the reasons. Remedies come first, then OTC medicines with the exact dose. The AI didn't choose these: the rules engine did, from data." Answer **Oui** to « Avez-vous mal en avalant ? » to also show the "a doctor may need to prescribe" message. |
 | 3:15 | New consultation → answer **Oui** to "Avez-vous du mal à respirer ?" | "A danger sign: 190 and 198. The notice stays on every screen and on the result; even 'back' can't remove it." |
 | 4:00 | Settings → العربية → open the home screen | "Fully right-to-left Arabic." |
 | 4:30 | CI page or the report | "480 tests, 94 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |

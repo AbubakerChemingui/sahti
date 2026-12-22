@@ -73,7 +73,7 @@ Press **Je continue** (I continue) to go on. The notice **stays at the top of ev
 
 From top to bottom:
 
-1. **Cause probable** (likely cause), **Sahti's confidence level** (for example 86 %) and **Pourquoi** (why): the answers that weighed most.
+1. **Cause probable** (likely cause), **Sahti's confidence level** (for example 85 %) and **Pourquoi** (why): the answers that weighed most.
 2. **Natural remedies, to try first** (rest, drinking, honey and lemon…). A remedy that is not safe for this person is not shown, for example steam for a young child.
 3. **Over-the-counter medicines.** Each one shows:
    - the **exact dose** (for example "2 comprimés");
