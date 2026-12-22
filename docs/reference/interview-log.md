@@ -192,4 +192,14 @@ Claude reviewed the running app and reported four safety gaps. The owner's answe
 | I8-Q3 | The stop rule could end a consultation before the questions of a prescription pattern were asked | **Fix it:** ask them first (FR-43, FR-16) | ✅ Decided |
 | I8-Q4 | Common ways of writing chest pain and trouble breathing were not danger words | **Fix it:** phrases added to the DEMO list | ✅ Demo data only; the clinical reviewer completes the list (OQ-05) |
 
+## Round 9 — 20 illnesses — 2026-12-22
+
+The owner: "i dont want the app to cover only 5 illnesses". The list was already accepted (`I3-Q9`). The wording below is the analyst's.
+
+| ID | Item | Answer | Status |
+|---|---|---|---|
+| I9-Q1 | Cover the 20 illnesses of RE §1.1 instead of 5 | **Yes.** New DRAFT data version `demo_v2`. Its 15 new illnesses are drafted from public health pages, with no new medicine, dose or contraindication | ✅ Decided. The content is unvalidated until the clinical reviewer signs it (NFR-23) |
+| I9-Q2 | PD-18 does not say what happens when "out of scope" holds more than 10 %: the still-likely set can then never reach 90 %, so every illness was in it, with all its danger questions | *Analyst's choice:* 90 % of the probability **the illnesses hold together** | 🟡 Implemented; owner to confirm |
+| I9-Q3 | A man was asked about period pain | *Analyst's choice:* a question that only concerns illnesses of the other sex is not asked and counts as "no". Age limits still never filter anything, so a girl under the limit is asked and referred (FR-46) | 🟡 Implemented; owner to confirm |
+
 Back to [[Sahti — Home]].

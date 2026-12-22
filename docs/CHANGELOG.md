@@ -6,6 +6,15 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Added
+- **The app covers the 20 illnesses of RE §1.1** instead of 5 (`I9-Q1`, [ADR 0013](decisions/0013-twenty-illnesses-draft-data.md)): new DRAFT data version `demo_v2`, now the default. The 15 new illnesses are drafted from ameli.fr and NHS pages ([sources](clinical-review/sources-demo-v2.md)) and are **not validated**. No new medicine, dose or contraindication.
+- The review workbook covers `demo_v2`, with three new questions for the pharmacist.
+
+### Changed
+- "Still likely" illnesses (PD-18) cover 90 % of the probability the illnesses hold together, without "out of scope" (`I9-Q2`). Before, one uncertain answer could make every illness "likely", with all its danger questions.
+- When nothing was excluded, the result says "Sahti has no medicine to suggest here" instead of "no safe medicine for this profile", which wrongly blamed the profile.
+- A question that only concerns the other sex is not asked (`I9-Q3`): a man is not asked about period pain.
+
 ### Safety (review of 2026-12-22, `test_safety_gaps.py`)
 - **Ibuprofen was offered with high blood pressure and while breastfeeding** (US-07, FR-26, `I8-Q2`). Two DEMO rules, CR10 and CR11, now withhold it. A pharmacist must confirm them.
 - **"A prescription may be needed" was almost never reached** (US-12, FR-43, FR-16, `I8-Q3`). The stop rule ended the consultation before the pattern's questions were asked. They are now asked first. In 4,000 simulated consultations the message appeared 425 times instead of 17, for 0.4 more questions on average (1.8 for a sore throat).

@@ -8,7 +8,7 @@ Everything a developer needs to work on Sahti's backend and web client: architec
 | set up from scratch, troubleshoot | [setup.md](setup.md) |
 | understand the system | [architecture.md](architecture.md), then [reference/SDD.md](reference/SDD.md) |
 | see the diagrams | [diagrams/README.md](diagrams/README.md) |
-| know why something is the way it is | [decisions/](decisions/) (ADR 0001 – 0012) |
+| know why something is the way it is | [decisions/](decisions/) (ADR 0001 – 0013) |
 | call the API | [api/openapi.json](api/openapi.json) or http://127.0.0.1:8001/docs |
 | know what a requirement says | [reference/SRS.md](reference/SRS.md) (FR / NFR / AI / BR / SEC IDs) |
 | open a PR | [CONTRIBUTING.md](../CONTRIBUTING.md) |
@@ -76,7 +76,7 @@ Environment variables are listed in [`.env.example`](../.env.example). The defau
 
 | Command | What it runs |
 |---|---|
-| `pytest` | All 480 backend tests (about 20 s) |
+| `pytest` | All 552 backend tests (about 20 s) |
 | `pytest backend/tests/test_safety_*.py backend/tests/test_clinical_data.py` | The **safety suite** (TC-SAFE-*), with the AI replaced by a stub |
 | `coverage run --branch -m pytest && coverage report --include='backend/app/*'` | Coverage (about 94 %) |
 | `cd e2e && npm ci && npx playwright test` | Browser tests of the web client in Chromium against a live server ([e2e/README.md](../e2e/README.md)) |

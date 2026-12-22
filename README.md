@@ -4,7 +4,7 @@
 
 **Team:** Abubaker ([@AbubakerChemingui](https://github.com/AbubakerChemingui)) — solo project: product owner and developer
 **Course:** CS 488 — AI-First Software Engineering, MUST University
-**Status:** 🚧 MVP ready for the course demo. It runs as a web app with **DRAFT demo data for 5 illnesses — not for real use**. The Flutter app, the trained models and the full set of 20 illnesses come next ([backlog](docs/backlog.md)).
+**Status:** 🚧 MVP ready for the course demo. It runs as a web app with **DRAFT demo data for 20 common illnesses — not for real use**. The Flutter app, the trained models and pharmacist-reviewed data come next ([backlog](docs/backlog.md)).
 
 ---
 
@@ -133,7 +133,7 @@ python -m app.admin_cli promote admin@example.tn
 python -m app.admin_cli login admin@example.tn
 export SAHTI_ADMIN_TOKEN=...
 # 3. Upload a bundle folder. The tool prints VALID or every error with its file, row and column, plus what changed.
-python -m app.admin_cli import backend/clinical_data/demo_v1
+python -m app.admin_cli import backend/clinical_data/demo_v2
 # 4. Activate it. It is refused (E-DATA-003) for DRAFT data in a public deployment, for an item without safety
 #    cases, for a question bank the models don't fit, or for any failing safety case.
 python -m app.admin_cli activate <importId>

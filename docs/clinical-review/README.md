@@ -7,7 +7,7 @@ regenerate it and he reviews exactly what the app will use.
 | File | What it is | Who reads it |
 |---|---|---|
 | `Sahti_note_pharmacien.pdf` | 4-page briefing in French: what Sahti is, how the data is used, what is asked of him, the decisions that need his judgement, his role and the sign-off. Includes screenshots of the real app. | Give it to him **first**, before the meeting. |
-| `Sahti_revue_donnees_cliniques.xlsx` | The review workbook, in French: every row of `demo_v1` in plain words, with yellow cells for his decision, correction, source and comment. | Work through it with him. |
+| `Sahti_revue_donnees_cliniques.xlsx` | The review workbook, in French: every row of `demo_v2` in plain words, with yellow cells for his decision, correction, source and comment. | Work through it with him. |
 | `note/note_pharmacien.html` | Source of the PDF (edit this, then reprint). | You |
 
 ## The workbook
@@ -21,7 +21,7 @@ regenerate it and he reviews exactly what the app will use.
 | Contre-indications, Matrice CI | Each blocking rule, then a medicine × situation grid: red = already blocked, yellow = he decides |
 | Remèdes, Signes de danger, Mots de danger, Questions, Probabilités, Ordonnance, Profil — listes, Réglages | The rest of the bundle |
 | Questions ouvertes | 19 questions only a professional can answer (OQ-02 – OQ-17, R-17, I7-Q1, I6-Q2, …) |
-| Maladies à compléter | One blank line for each of the 15 illnesses that have no data yet |
+| Maladies à compléter | One blank line per illness without data. Not generated for `demo_v2`, which covers all 20 |
 
 ### Gaps the generator already found in the demo data (worth raising first)
 
@@ -35,11 +35,11 @@ regenerate it and he reviews exactly what the app will use.
 1. Send the PDF a few days before.
 2. **First session:** go through Posologies, Trous de posologie, Contre-indications and Matrice CI, then Signes de danger, then the "Questions ouvertes" tab.
 3. Ask him which **sources** to cite (DPM list, SmPC/notices sold in Tunisia). Every row needs a real `source` before a bundle can be VALIDATED (§8.7 rule 7).
-4. Agree how he wants to work on the 15 missing illnesses. Either he fills in "Maladies à compléter", or he names the sources and you draft each illness for him to check. Never invent the content yourself (AI_CONTEXT §5).
+4. Go through the 15 illnesses added on 2026-12-22. They are drafts taken from the pages listed in [sources-demo-v2.md](sources-demo-v2.md); he checks each one and replaces the source by one he accepts. The probabilities have no source at all: they are estimates that make the demo work.
 
 ## After he returns the workbook
 
-1. Copy `backend/clinical_data/demo_v1` to a new bundle (for example `v1_0`) and apply each "À corriger" / "À supprimer" row in the CSVs, with his source in the `source` column.
+1. Copy `backend/clinical_data/demo_v2` to a new bundle (for example `v1_0`) and apply each "À corriger" / "À supprimer" row in the CSVs, with his source in the `source` column.
 2. Add or adjust the TC-SAFE cases for every changed band, rule or danger sign *before* activating (NFR-16).
 3. Run `pytest`, then regenerate the pack for the new bundle:
    ```bash
@@ -59,7 +59,7 @@ regenerate it and he reviews exactly what the app will use.
 
 ```bash
 pip install -r requirements-dev.txt                 # openpyxl
-python scripts/build_review_pack.py                 # → Sahti_revue_donnees_cliniques.xlsx (demo_v1)
+python scripts/build_review_pack.py                 # → Sahti_revue_donnees_cliniques.xlsx (demo_v2)
 node scripts/print_review_note.js                   # → Sahti_note_pharmacien.pdf (needs Playwright + Chromium)
 ```
 
