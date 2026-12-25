@@ -95,74 +95,113 @@ def prescription_illnesses(snap: Snapshot, illnesses: list, answers: dict) -> li
                                             for _, p_ill, cond in snap.prescription_patterns)]
 
 
-def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, answers: dict,
-              language: str) -> dict:
-    """Remedies and medicines allowed for EVERY illness in `illnesses` (one illness, or the still-likely set)."""
-    facts = _profile_facts(profile, snap)
+_UNCHECKED_ITEM = {"fr": "Un élément de votre profil n'a pas pu être vérifié.", "ar": "تعذر التحقق من عنصر في ملفك."}
+_SAME_INGREDIENT = {"fr": "Vous prenez déjà ce principe actif.", "ar": "أنت تتناول هذه المادة الفعالة بالفعل."}
+
+
+def _dose_weight(snap: Snapshot, profile: dict, age_months: int) -> tuple[float, bool]:
+    """The weight that chooses the dose band, and whether the uncertain-weight margin was used."""
     weight = float(profile["weightKg"])
     uncertain_weight = age_months < 216 and profile.get("weightUncertain")
     if uncertain_weight:  # I7-Q1: use the band of the lower weight so the dose cannot be too high
         weight -= snap.setting("uncertainWeightMarginKg")
+    return weight, uncertain_weight
 
-    # A medication or allergy typed as free text can't be checked → no medicine (I6-Q2).
-    blocking_uncoded = [i for i in facts["uncoded"] if i.get("kind") in ("MEDICATION", "ALLERGY")]
 
+def _shared(table: dict, illnesses: list) -> list:
+    """Codes linked to the first illness that every other illness of the group also has, in the first's order."""
+    return [c for c in table.get(illnesses[0], []) if all(c in table.get(i, []) for i in illnesses[1:])]
+
+
+def _medicine_exclusion(snap: Snapshot, med, facts: dict, profile: dict, age_months: int, blocking_uncoded: list,
+                        language: str) -> dict | None:
+    """Why this OTC medicine is excluded for the profile (reasonCode for the metrics, §15.2, and the reason shown),
+    or None if it is allowed (FR-26, FR-27, I6-Q2, I8-Q1)."""
+    if blocking_uncoded:
+        return {"reasonCode": "UNCODED_ITEM", "reason": _UNCHECKED_ITEM[language]}
+    blocked = [r for r in snap.contraindications
+               if ((r.subject_type == "MEDICINE" and r.subject == med.code)
+                   or (r.subject_type == "MEDICINE_CLASS" and r.subject == med.medicine_class))
+               and _rule_blocks(r, facts, profile, age_months)]
+    if blocked:
+        return {"reasonCode": blocked[0].code, "reason": blocked[0].reason[language]}
+    if set(med.ingredients) & facts["ingredients"]:
+        return {"reasonCode": "SAME_INGREDIENT", "reason": _SAME_INGREDIENT[language]}
+    return None
+
+
+def _medicine_with_dose(snap: Snapshot, med, label: str, age_months: int, weight: float, language: str) -> dict | None:
+    """The medicine with its exact dose band (FR-28), or None when no single band fits this age and weight."""
+    bands = [r for r in snap.dose_rules if r.medicine == med.code and r.matches(age_months, weight)]
+    if len(bands) != 1:
+        return None  # no band for this age/weight (or a data error, prevented at import) → not shown
+    band = bands[0]
+    return {"code": med.code, "label": label, **render_dose(band, language),
+            "timesPerDay": band.times_per_day, "moments": list(band.moments),
+            "meal": band.meal, "minHoursBetween": band.min_hours_between, "maxDays": band.max_days}
+
+
+def _medicines(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_months: int, weight: float,
+               language: str) -> tuple[list, list]:
+    """OTC medicines allowed for every illness of the group, with doses, and the excluded ones with a reason."""
+    # A medication, allergy or illness typed as free text can't be checked → no medicine (I6-Q2, I8-Q1).
+    blocking_uncoded = facts["uncoded"]
     candidate_codes = set(snap.illness_medicines.get(illnesses[0], []))
     for ill in illnesses[1:]:
         candidate_codes &= set(snap.illness_medicines.get(ill, []))
-
     medicines, exclusions = [], []
     for code in sorted(candidate_codes):
         med = snap.medicines[code]
-        label = med.label[language]
         if not med.otc:
             continue
-        if blocking_uncoded:
-            exclusions.append({"code": code, "label": label, "reason": {
-                "fr": "Un élément de votre profil n'a pas pu être vérifié.",
-                "ar": "تعذر التحقق من عنصر في ملفك."}[language]})
+        label = med.label[language]
+        reason = _medicine_exclusion(snap, med, facts, profile, age_months, blocking_uncoded, language)
+        if reason is not None:
+            exclusions.append({"code": code, "label": label, **reason})
             continue
-        blocked = [r for r in snap.contraindications
-                   if ((r.subject_type == "MEDICINE" and r.subject == code)
-                       or (r.subject_type == "MEDICINE_CLASS" and r.subject == med.medicine_class))
-                   and _rule_blocks(r, facts, profile, age_months)]
-        if blocked:
-            exclusions.append({"code": code, "label": label, "reason": blocked[0].reason[language]})
-            continue
-        if set(med.ingredients) & facts["ingredients"]:
-            exclusions.append({"code": code, "label": label, "reason": {
-                "fr": "Vous prenez déjà ce principe actif.", "ar": "أنت تتناول هذه المادة الفعالة بالفعل."}[language]})
-            continue
-        bands = [r for r in snap.dose_rules if r.medicine == code and r.matches(age_months, weight)]
-        if len(bands) != 1:
-            continue  # no band for this age/weight (or a data error, prevented at import) → not shown
-        band = bands[0]
-        medicines.append({"code": code, "label": label, **render_dose(band, language),
-                          "timesPerDay": band.times_per_day, "moments": list(band.moments),
-                          "meal": band.meal, "minHoursBetween": band.min_hours_between, "maxDays": band.max_days})
+        item = _medicine_with_dose(snap, med, label, age_months, weight, language)
+        if item is not None:
+            medicines.append(item)
+    return medicines, exclusions
 
-    remedy_codes = [c for c in snap.illness_remedies.get(illnesses[0], [])
-                    if all(c in snap.illness_remedies.get(i, []) for i in illnesses[1:])]
-    remedies = []
-    for code in remedy_codes:
+
+def _remedies(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_months: int,
+              language: str) -> tuple[list, list]:
+    """Natural remedies allowed for every illness of the group, and the excluded ones with a reason (FR-31, FR-32)."""
+    remedies, exclusions = [], []
+    for code in _shared(snap.illness_remedies, illnesses):
         rem = snap.remedies[code]
         blocked = [r for r in snap.remedy_rules if r.subject == code and _rule_blocks(r, facts, profile, age_months)]
         if blocked:
-            exclusions.append({"code": code, "label": rem.label[language], "reason": blocked[0].reason[language]})
+            exclusions.append({"code": code, "label": rem.label[language], "reasonCode": blocked[0].code,
+                               "reason": blocked[0].reason[language]})
             continue
         remedies.append({"code": code, "label": rem.label[language], "instructions": rem.instructions[language]})
+    return remedies, exclusions
 
-    prescription = bool(prescription_illnesses(snap, illnesses, answers))
+
+def _follow_up(snap: Snapshot, illnesses: list, medicines: list, language: str) -> str:
+    """See a doctor after the shortest medicine course, or the illness's follow-up days without medicine."""
     days = min([m["maxDays"] for m in medicines] or [min(snap.illnesses[i].follow_up_days for i in illnesses)])
-    follow_up = {"fr": f"Si cela ne va pas mieux après {days} jours, ou si cela s'aggrave, consultez un médecin.",
-                 "ar": f"إذا لم تتحسن بعد {days} أيام، أو إذا ساءت الحالة، استشر طبيبًا."}[language]
+    return {"fr": f"Si cela ne va pas mieux après {days} jours, ou si cela s'aggrave, consultez un médecin.",
+            "ar": f"إذا لم تتحسن بعد {days} أيام، أو إذا ساءت الحالة، استشر طبيبًا."}[language]
+
+
+def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, answers: dict,
+              language: str) -> dict:
+    """Remedies and medicines allowed for EVERY illness in `illnesses` (one illness, or the still-likely set)."""
+    facts = _profile_facts(profile, snap)
+    weight, uncertain_weight = _dose_weight(snap, profile, age_months)
+    medicines, medicine_exclusions = _medicines(snap, illnesses, facts, profile, age_months, weight, language)
+    remedies, remedy_exclusions = _remedies(snap, illnesses, facts, profile, age_months, language)
     return {
         "remedies": remedies,          # remedies always come first (FR-45)
         "medicines": medicines,
-        "exclusions": exclusions,
+        # each with a reasonCode for the metrics (§15.2), kept out of the reply
+        "exclusions": medicine_exclusions + remedy_exclusions,
         "noSafeMedicine": not medicines,
-        "prescriptionMayBeNeeded": prescription,
-        "followUp": follow_up,
+        "prescriptionMayBeNeeded": bool(prescription_illnesses(snap, illnesses, answers)),
+        "followUp": _follow_up(snap, illnesses, medicines, language),
         "uncheckedProfileItems": [i.get("freeText") for i in facts["uncoded"]],
         "weightUncertainUsed": bool(uncertain_weight),
     }

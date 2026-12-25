@@ -50,9 +50,8 @@ def validated(text):
 
 
 def upload(client, headers, files):
-    response = client.post(IMPORTS, headers=headers,
-                           files=[("files", (name, data, "text/csv")) for name, data in files.items()])
-    return response
+    return client.post(IMPORTS, headers=headers,
+                       files=[("files", (name, data, "text/csv")) for name, data in files.items()])
 
 
 def import_ok(client, headers, files):

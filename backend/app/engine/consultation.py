@@ -271,15 +271,13 @@ def _finish(snap: Snapshot, state: dict) -> None:
     result = classifier.classify(snap, state["answers"])
     lang, profile, age = state["language"], state["profile"], state["ageMonths"]
     if result["outOfScope"]:
-        return _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
-    if result["confidence"] < snap.setting("uncertainThreshold"):
-        group = classifier.still_likely(result["probabilities"], snap.setting("stillLikelyMass"))
-        result_type = "UNCERTAIN"
-    else:
-        group = [result["illness"]]
-        result_type = "ILLNESS"
+        _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
+        return
+    uncertain = result["confidence"] < snap.setting("uncertainThreshold")
+    group, result_type = classifier.result_group(snap, result["probabilities"]), "UNCERTAIN" if uncertain else "ILLNESS"
     if any(rules.outside_limits(snap, ill, age, profile["sex"]) for ill in group):  # FR-46
-        return _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
+        _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
+        return
     recommendation = rules.recommend(snap, group, profile, age, state["answers"], lang)
     state["result"] = {"resultType": result_type, "classification": result, "group": group,
                        "recommendation": recommendation}
@@ -362,7 +360,8 @@ def result_view(snap: Snapshot, state: dict) -> dict:
             "stillLikely": [{"code": c, "label": snap.illnesses[c].label[lang]} for c in res["group"]],
             "confidence": cls["confidence"],
             "reasons": [_answer_label(snap, q, state["answers"][q], lang) for q in cls["reasons"]],
-            "remedies": rec["remedies"], "medicines": rec["medicines"], "exclusions": rec["exclusions"],
+            "remedies": rec["remedies"], "medicines": rec["medicines"],
+            "exclusions": [{k: v for k, v in e.items() if k != "reasonCode"} for e in rec["exclusions"]],
             "noSafeMedicine": rec["noSafeMedicine"], "followUp": rec["followUp"],
             "prescriptionMayBeNeeded": rec["prescriptionMayBeNeeded"],
             "uncheckedProfileItems": rec["uncheckedProfileItems"],

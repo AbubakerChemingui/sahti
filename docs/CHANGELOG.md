@@ -6,7 +6,31 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Safety (review of 2026-12-22, `test_safety_gaps.py`)
+- **Ibuprofen was offered with high blood pressure and while breastfeeding** (US-07, FR-26, `I8-Q2`). Two DEMO rules, CR10 and CR11, now withhold it. A pharmacist must confirm them.
+- **"A prescription may be needed" was almost never reached** (US-12, FR-43, FR-16, `I8-Q3`). The stop rule ended the consultation before the pattern's questions were asked. They are now asked first. In 4,000 simulated consultations the message appeared 425 times instead of 17, for 0.4 more questions on average (1.8 for a sore throat).
+- **Common words for chest pain and trouble breathing raised no danger question** (FR-42, `I8-Q4`), such as « douleur à la poitrine ». Eleven phrases added to the DEMO list, French and Arabic.
+- **An illness typed as free text did not withhold medicines** (FR-11, `I8-Q1`), although the profile screen said it did. It now does, like an unknown medicine or allergy.
+
 ### Added
+- **Final-submission documentation:**
+  - [user guide](user-guide.md) with 14 screenshots taken from the running app (`scripts/capture_user_guide.js`);
+  - [developer guide](developer-guide.md): architecture, setup, style, tests, the CI steps, contributing;
+  - ethics & AI reflection (draft for the author to rewrite); tools and prompt table in the AI usage log;
+  - `docs/submission/`: rubric index, proposal with Kanban rationale and estimates (`proposal.pdf`, built by `scripts/build_proposal_pdf.py`), honesty-statement template, demo script and defense questions.
+  The README gains a system diagram, a documentation map and demo credentials; it no longer says the repo is private.
+- **UML sources and two new diagrams** (course checklist: images + source text): every diagram now has its Mermaid source in `docs/diagrams/src/`, rendered by `scripts/render_diagrams.sh`; index in `docs/diagrams/README.md`. New: the **use-case diagram** (`d0_use_cases`, RE §10) and the **deployment view** (`d10_deployment`, SDD §2.4). All PNGs were re-rendered from their sources, so image and text match.
+- **Refactor & optimization report** ([docs/refactor-optimization-report.md](refactor-optimization-report.md)) with before/after metrics, and two benchmark scripts: `scripts/perf/bench_classifier.py` (question selection at demo and v1 size) and `scripts/perf/bench_api.py` (per-endpoint p50/p95 and peak memory over full consultations). CI runs the classifier benchmark and a 90 % coverage gate on the whole backend.
+- **Stricter lint** ([ADR 0011](decisions/0011-stricter-lint-and-complexity-limit.md)): ruff now also checks B, C4, SIM, UP, PIE, RET and C901 (max 15); the 45 findings are fixed.
+- **Text reader bake-off kit** (OQ-07, SRS §10.0, AI-12; `ml/text_reader/`, plan in the model-selection note §5). Nothing in the app changes:
+  - 300 labelled descriptions (150 French, 150 MSA, 30 MSA with French words, 20 with typos), written as pairs of the same scenario, with a labelling guide. They are SYNTHETIC drafts that need a native-speaker review (DQ-03);
+  - a split by pair (160 train, 40 validation, 100 test). The test set was frozen before any training, and its hash is checked by the tests;
+  - precision and recall per question and per language, the FR–MSA gap, thresholds raised from 0.70 until validation precision reaches 0.90, and the decision rule;
+  - the app's keyword reader as a baseline on the same test set: precision 0.953 French, 0.890 MSA (gap 6.3 points), recall 0.625;
+  - `bakeoff.ipynb`, a self-contained notebook that fine-tunes mmBERT-base and XLM-R-base on a free Colab or Kaggle GPU and applies the decision rule;
+  - **the bake-off result** (CPU run, mean of 3 seeds, frozen test set): mmBERT-base precision 0.922 French and 0.925 MSA (gap 0.33 points), recall 0.547; XLM-R-base 0.819 and 0.839, recall 0.507. By the rule, mmBERT-base is chosen; [ADR 0012](decisions/0012-text-reader-base-model.md) proposes it, for the owner to confirm. No reader meets the recall target of 0.70 yet;
+  - `rethreshold.py` re-scores the saved probabilities with higher threshold floors (exploratory).
+- **Exclusions per reason code** (§15.2): each item the rules withhold now carries an internal code for the metrics: the rule's own code (`CR1`, `RR1`…), `SAME_INGREDIENT` or `UNCODED_ITEM`. The result event lists the codes, and `scripts/metrics_report.py` counts them (`exclusionsPerReason`). The API reply is unchanged: it keeps the reason text only.
 - **Logs and metrics** (SRS §15.1, §15.2, §15.8, NFR-OBS-01, NFR-OBS-02; [ADR 0010](decisions/0010-logs-and-metrics.md)):
   - every request and every consultation step now writes a structured event with its `traceId`: start, own words, confirm, answer, undo, acknowledge, the result, expiry, and the failure guidance (E-SYS-003);
   - an event holds only listed fields (codes, counts, hashes, versions): never a user id or its hash, an email, a name, an answer or free text; a request replayed from its Idempotency-Key writes none;
@@ -94,6 +118,16 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **`X-Trace-Id` on every response** (SRS §9.1, NFR-OBS-01). The same id is in the error body and the request log line; it used to be a new random id in the error body only.
 
 ### Fixed
+- Browser test of the profile form: it now waits for the home screen after each save. On a slow machine it typed into the previous form and failed.
+- **Error messages showed English in a French or Arabic app** (US-10, §14.2). After a refused field, the web client added the server's technical detail in brackets, for example « Vérifiez ce champ. (weightKg: Input should be a valid number) ». It now names the field in the user's language: « Vérifiez ce champ. (Poids (kg)) », or in Arabic « يرجى التحقق من هذا الحقل. (الوزن (كغ)) ». A field the user does not fill in is left out.
+- **The README folder tree** was out of date, and `scripts/update-structure.sh` would have added ignored local files (`.coverage`, caches, `node_modules`, a local database). The script now lists the files git tracks, and the tree is current.
+- **Own-words reader: wrong yes/no proposals around negations** (FR-41, AI-CAP-00; `backend/app/engine/reader.py`). Every proposal is confirmed by the user, so when the reader is unsure it now proposes nothing instead of the opposite answer.
+  - « ليست » and « لست » are negations, like « ليس »: « ليست لدي حمى » now gives fever NO (it gave YES).
+  - A negation *after* the keyword (« avaler ne me fait pas mal », « البلع لا يؤلمني », « j'avale sans problème ») gives no proposal; it gave YES. It is not turned into NO, because what is negated is not always the symptom (« une toux qui ne passe pas »).
+  - "Can't stop" means yes: « je n'arrête pas d'éternuer », « لا أتوقف عن العطس », « la diarrhée ne s'arrête pas », « الإسهال لا يتوقف » give YES (the first two gave NO).
+  - "Can hardly / can no longer": « لا أكاد أستطيع البلع », « je n'arrive presque plus à avaler », « je ne peux pas avaler » give no proposal (they gave NO). Being unable to swallow does not say whether swallowing hurts.
+  - « لكن » ("but") ends a clause, like « mais », so « ليس لدي حمى لكن حلقي يؤلمني » no longer gives sore throat NO.
+  - On the 300 bake-off descriptions (`ml/text_reader`): 29 → 6 wrong proposals; one correct proposal is lost (a headache followed by an unrelated « لم » with no punctuation). Keyword reader on the frozen test set: precision FR 0.953 → 0.976, MSA 0.890 → 0.975, recall 0.625 → 0.653.
 - **A danger sign could be stored without its notice** (FR-18, TC-SAFE-FAIL). If the danger check found a sign but could not compute its level, the failure guidance was saved with the sign and no level, so no notice and no 190/198 were shown. The codes and the level are now stored together. A sign found whose level cannot be computed is kept as EMERGENCY, the most protective notice.
 - **Writing a log event could fail a step that was already saved** (NFR-OBS-01). The step then answered 500, and own words or an acknowledgement could not be sent again. An error while writing an event is now logged (type and place only) and the reply goes out.
 - **Metrics:** a failed danger check was counted as a denied danger word. In an UNCERTAIN result, a prescription message was counted under the most likely illness instead of the illness whose pattern matched.
@@ -121,6 +155,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - 5 of the 9 demo contraindication rules (the chronic-condition rules CR3, CR4, CR6, CR7 and CR9) had no test. They are now covered by the generated cases.
 
 ### Changed
+- **Question selection is 2× faster at v1 size** (FR-16): likelihood logarithms are computed once per clinical snapshot and the current posterior once per step. Results are bit-for-bit identical (`test_classifier_speedup.py`).
+- **Refactored without behaviour change:** `observability.summarize` (complexity 60 → max 9 per function), `profiles.validate` (31 → 9), `clinical.load_files` (34 → ordered per-file stages), `rules.recommend` (33 → 10). Each was compared with the old code on thousands of random inputs (report §2).
+- `events_safely` takes the event function and its arguments instead of a lambda, so a retry loop can never write another attempt's values (bugbear B023).
 - `GET /me` reports the version acknowledged in `disclaimerVersionAcknowledged`. It used to report the current version whenever any acknowledgement existed. Existing accounts get `d-1`, the only version there has been, at start-up.
 - API-07's `consentId` is the id under which the consent is audited. It used to be a random id stored nowhere.
 - Sign-up writes the account, its audit events and its first sign-in in one transaction.

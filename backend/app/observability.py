@@ -31,7 +31,7 @@ FIELDS = frozenset({
     # what the §15.2 metrics need
     "step", "pendingStep", "newSigns", "dangerLevel", "questions", "stopReason", "screeningComplete", "language",
     "illness", "confidence", "prescription", "noSafeMedicine", "excluded", "uncodedItems", "converted", "fallback",
-    "dangerWords", "confirmed", "rejected", "dangerConfirmation", "prescriptionIllnesses",
+    "dangerWords", "confirmed", "rejected", "dangerConfirmation", "prescriptionIllnesses", "exclusionReasons",
 })
 
 
@@ -103,74 +103,127 @@ def _percentile(values: list, share: float):
     return ordered[max(0, math.ceil(share * len(ordered)) - 1)]
 
 
-def summarize(events: list) -> dict:
-    """The §15.2 metrics, and the §15.8 alerts that fire on any single occurrence."""
-    requests, latency, starts, completed, steps, failures = Counter(), defaultdict(list), [], [], [], 0
-    logins_failed = 0
-    for e in events:
+class _Buckets:
+    """The log events sorted by kind, read once (summarize)."""
+
+    def __init__(self, events: list):
+        self.events = events
+        self.requests, self.latency = Counter(), defaultdict(list)
+        self.starts, self.completed, self.steps = [], [], []
+        self.failures = self.logins_failed = 0
+        for e in events:
+            self._add(e)
+        self.shown = [c for c in self.completed if c.get("resultType") in ("ILLNESS", "UNCERTAIN")]
+        self.statuses = Counter(status for (_, status), n in self.requests.items() for _ in range(n))
+
+    def _add(self, e: dict) -> None:
         kind = e.get("event")
         if kind == "request":
             endpoint = _ID.sub("{id}", e.get("endpoint", ""))
-            requests[(endpoint, e.get("status"))] += 1
-            latency[endpoint].append(e.get("latencyMs", 0))
-        elif kind == "consultation.started":
-            starts.append(e)
-        elif kind == "consultation.completed":
-            completed.append(e)
-        elif kind == "consultation.step":
-            steps.append(e)
+            self.requests[(endpoint, e.get("status"))] += 1
+            self.latency[endpoint].append(e.get("latencyMs", 0))
+        elif kind in _CONSULTATION_LISTS:
+            getattr(self, _CONSULTATION_LISTS[kind]).append(e)
         elif kind == "consultation.result_failed":
-            failures += 1
+            self.failures += 1
         elif e.get("logger") == "sahti.security" and str(e.get("message", "")).startswith("login.failure"):
-            logins_failed += 1
-    by_consultation = defaultdict(list)
-    for s in steps:
-        by_consultation[s.get("consultationHash")].append(s)
-    shown = [c for c in completed if c.get("resultType") in ("ILLNESS", "UNCERTAIN")]
-    questions = [c.get("questions", 0) for c in completed]
-    undo = [sum(1 for s in group if s.get("step") == "undo") for group in by_consultation.values()]
-    own_words = [s for s in steps if s.get("step") == "own_words"]
-    confirms = [s for s in steps if s.get("step") == "confirm"]
-    danger_words = Counter(s["dangerConfirmation"] for s in steps if s.get("dangerConfirmation"))
-    screening_incomplete = sum(1 for c in shown if c.get("screeningComplete") is False)
-    statuses = Counter(status for (_, status), n in requests.items() for _ in range(n))
-    total = sum(statuses.values())
-    metrics = {
-        "requests": {f"{endpoint} {status}": n for (endpoint, status), n in sorted(requests.items(), key=str)},
+            self.logins_failed += 1
+
+
+_CONSULTATION_LISTS = {"consultation.started": "starts", "consultation.completed": "completed",
+                       "consultation.step": "steps"}
+
+
+def _count_where(items: list, predicate) -> int:
+    return sum(1 for item in items if predicate(item))
+
+
+def _request_metrics(b: _Buckets) -> dict:
+    return {
+        "requests": {f"{endpoint} {status}": n for (endpoint, status), n in sorted(b.requests.items(), key=str)},
         "latencyMs": {endpoint: {"p50": _percentile(v, 0.5), "p95": _percentile(v, 0.95)}
-                      for endpoint, v in sorted(latency.items())},
-        "consultations": {"started": len(starts), "completed": len(completed),
-                          "abandoned": sum(1 for e in events if e.get("event") == "consultation.abandoned")},
-        "resultTypes": dict(Counter(c.get("resultType") for c in completed)),
-        "resultsUnderDangerNotice": dict(Counter(c["dangerLevel"] for c in completed
+                      for endpoint, v in sorted(b.latency.items())},
+    }
+
+
+def _flow_metrics(b: _Buckets) -> dict:
+    """Consultations, results, undo, questions and stop reasons (§15.2)."""
+    by_consultation = defaultdict(list)
+    for step in b.steps:
+        by_consultation[step.get("consultationHash")].append(step)
+    undo = [_count_where(group, lambda s: s.get("step") == "undo") for group in by_consultation.values()]
+    questions = [c.get("questions", 0) for c in b.completed]
+    return {
+        "consultations": {"started": len(b.starts), "completed": len(b.completed),
+                          "abandoned": _count_where(b.events, lambda e: e.get("event") == "consultation.abandoned")},
+        "resultTypes": dict(Counter(c.get("resultType") for c in b.completed)),
+        "resultsUnderDangerNotice": dict(Counter(c["dangerLevel"] for c in b.completed
                                                  if c.get("dangerLevel") in ("URGENT", "EMERGENCY"))),
-        "undo": {"total": sum(undo), "consultationsWithUndo": sum(1 for n in undo if n)},
+        "undo": {"total": sum(undo), "consultationsWithUndo": _count_where(undo, bool)},
         "questionsPerConsultation": {"p50": _percentile(questions, 0.5), "p95": _percentile(questions, 0.95),
                                      "max": max(questions, default=None)},
-        "stopReasons": dict(Counter(c["stopReason"] for c in completed if c.get("stopReason"))),
-        "resultsWithScreeningIncomplete": screening_incomplete,
-        "profilesWithUncodedItemsAtStart": sum(1 for s in starts if s.get("uncodedItems")),
-        "ownWords": {"used": len(own_words), "fallback": sum(1 for s in own_words if s.get("fallback")),
+        "stopReasons": dict(Counter(c["stopReason"] for c in b.completed if c.get("stopReason"))),
+        "resultsWithScreeningIncomplete": _screening_incomplete(b),
+        "profilesWithUncodedItemsAtStart": _count_where(b.starts, lambda s: s.get("uncodedItems")),
+    }
+
+
+def _screening_incomplete(b: _Buckets) -> int:
+    return _count_where(b.shown, lambda c: c.get("screeningComplete") is False)
+
+
+def _own_words_metrics(b: _Buckets) -> dict:
+    own_words = [s for s in b.steps if s.get("step") == "own_words"]
+    confirms = [s for s in b.steps if s.get("step") == "confirm"]
+    danger_words = Counter(s["dangerConfirmation"] for s in b.steps if s.get("dangerConfirmation"))
+    return {
+        "ownWords": {"used": len(own_words), "fallback": _count_where(own_words, lambda s: s.get("fallback")),
                      "convertedConfirmed": sum(s.get("confirmed", 0) for s in confirms),
                      "convertedRejected": sum(s.get("rejected", 0) for s in confirms)},
         "dangerWords": {"confirmed": danger_words["confirmed"], "denied": danger_words["denied"]},
-        "prescriptionMessagesPerIllness": dict(Counter(ill for c in shown if c.get("prescription")
-                                                       for ill in (c.get("prescriptionIllnesses")
-                                                                   or [c.get("illness")]))),
-        "dangerSignHits": dict(Counter(code for s in steps for code in s.get("newSigns", []))),
-        "exclusions": sum(c.get("excluded", 0) for c in shown),
-        "noSafeMedicineRate": (round(sum(1 for c in shown if c.get("noSafeMedicine")) / len(shown), 3)
-                               if shown else None),
-        "languages": dict(Counter(s.get("language") for s in starts)),
-        "loginFailures": logins_failed,
-        "tooManyRequests": statuses.get(429, 0),
-        "serverErrorRate": round(sum(n for s, n in statuses.items() if isinstance(s, int) and s >= 500) / total, 3)
-        if total else None,
     }
+
+
+def _safety_metrics(b: _Buckets) -> dict:
+    shown = b.shown
+    prescription_illnesses = (ill for c in shown if c.get("prescription")
+                              for ill in (c.get("prescriptionIllnesses") or [c.get("illness")]))
+    no_safe = _count_where(shown, lambda c: c.get("noSafeMedicine"))
+    return {
+        "prescriptionMessagesPerIllness": dict(Counter(prescription_illnesses)),
+        "dangerSignHits": dict(Counter(code for s in b.steps for code in s.get("newSigns", []))),
+        "exclusions": sum(c.get("excluded", 0) for c in shown),
+        "exclusionsPerReason": dict(Counter(code for c in shown for code in c.get("exclusionReasons", []))),
+        "noSafeMedicineRate": round(no_safe / len(shown), 3) if shown else None,
+    }
+
+
+def _traffic_metrics(b: _Buckets) -> dict:
+    total = sum(b.statuses.values())
+    server_errors = sum(n for status, n in b.statuses.items() if isinstance(status, int) and status >= 500)
+    return {
+        "languages": dict(Counter(s.get("language") for s in b.starts)),
+        "loginFailures": b.logins_failed,
+        "tooManyRequests": b.statuses.get(429, 0),
+        "serverErrorRate": round(server_errors / total, 3) if total else None,
+    }
+
+
+def _alerts(b: _Buckets) -> list:
+    """§15.8 alerts that fire on any single occurrence."""
     alerts = []
-    if screening_incomplete:   # §15.8 screening gate: any occurrence
-        alerts.append(f"{screening_incomplete} result(s) with the screening set incomplete (FR-47)")
-    if failures:   # §15.8 result display: any E-SYS-003
-        alerts.append(f"{failures} result(s) shown as the failure guidance (E-SYS-003)")
-    metrics["alerts"] = alerts
+    incomplete = _screening_incomplete(b)
+    if incomplete:   # §15.8 screening gate: any occurrence
+        alerts.append(f"{incomplete} result(s) with the screening set incomplete (FR-47)")
+    if b.failures:   # §15.8 result display: any E-SYS-003
+        alerts.append(f"{b.failures} result(s) shown as the failure guidance (E-SYS-003)")
+    return alerts
+
+
+def summarize(events: list) -> dict:
+    """The §15.2 metrics, and the §15.8 alerts that fire on any single occurrence."""
+    b = _Buckets(events)
+    metrics = {**_request_metrics(b), **_flow_metrics(b), **_own_words_metrics(b), **_safety_metrics(b),
+               **_traffic_metrics(b)}
+    metrics["alerts"] = _alerts(b)
     return metrics

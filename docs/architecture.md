@@ -89,6 +89,12 @@ flowchart LR
   ui -. "tel: link" .-> dialer
 ```
 
+**Use cases.** Four actors and the seven use cases of [RE §10](reference/RE.md): ![Use-case diagram](diagrams/d0_use_cases.png)
+
+**Deployment.** Where each part runs: the course demo as built (one laptop, one worker, SQLite, AI stand-ins) and the v1 pilot target (phone, TLS host, several workers, PostgreSQL, model runtime): ![Deployment view](diagrams/d10_deployment.png)
+
+Every diagram's source text and PNG are listed in [`diagrams/README.md`](diagrams/README.md).
+
 ## 3. Key modules
 
 | Module (planned package) | Responsibility | Requirements | Lives in |
@@ -274,21 +280,21 @@ sequenceDiagram
   O-->>App: step (+ danger notice if dangerLevel ≠ NONE)
 ```
 
-Other diagrams (classes, clinical data, data update, screen flow): PNG files in [`docs/diagrams/`](diagrams/) and Mermaid sources in [reference/SDD.md](reference/SDD.md).
+Other diagrams (classes, clinical data, data update, screen flow): PNG files and their Mermaid sources in [`docs/diagrams/`](diagrams/README.md).
 
 ## 6. The AI-assisted component
 
 | Model | What goes in | What comes out | If it fails |
 |---|---|---|---|
-| **Text reader** — fine-tuned multilingual encoder (mmBERT-base vs XLM-R-base, bake-off) | Own-words text with names, phone numbers and emails removed; the question bank | One yes / no / not-mentioned label per bank question (precision ≥ 0.90); numbers read by fixed patterns | Timeout (3 s) or invalid output → fall back to button questions (E-AI-004) |
+| **Text reader** — fine-tuned multilingual encoder (mmBERT-base, proposed by the bake-off) | Own-words text with names, phone numbers and emails removed; the question bank | One yes / no / not-mentioned label per bank question (precision ≥ 0.90); numbers read by fixed patterns | Timeout (3 s) or invalid output → fall back to button questions (E-AI-004) |
 | **Illness classifier** — fast trained classifier (e.g. logistic regression / gradient boosting), calibrated | Age band, sex, pregnancy, language, confirmed answers (no identity data) | Probabilities over the 20 illnesses + out-of-scope, a confidence of 0–100, 2–4 reasons; next question by expected information gain | Timeout (2 s), exception or invalid output → `REFERRAL_FAILURE`, no medicines (NFR-17) |
 
-Both models run in the backend on our own server; no text or health data goes to an external AI service. Neither model can produce a medicine, dose or remedy: the rules engine chooses those from validated data. Not built yet: the base model is chosen by the bake-off (OQ-07), and the training data doesn't exist yet.
+Both models run in the backend on our own server; no text or health data goes to an external AI service. Neither model can produce a medicine, dose or remedy: the rules engine chooses those from validated data. Not in the app yet: the bake-off (OQ-07) proposes mmBERT-base ([ADR 0012](decisions/0012-text-reader-base-model.md)). Its kit is in `ml/text_reader/`: 300 draft labelled descriptions, a frozen test set and a notebook for a free GPU. The ≥ 1,000 production descriptions and the classifier's case set (§10.4) don't exist yet.
 
 ## 7. Known trade-offs / open questions
 
 - **No clinical data yet** (OQ-01 – OQ-05): the code can be built and tested with fixture data only; every bundle is DRAFT until a pharmacist validates it.
 - **Danger sign does not stop the consultation** (design ADR-31, owner's decision `I7-Q4`): the notice persists, but medicines can be shown under it — risk RE R-17, to review with the clinical reviewer.
-- **No measurements yet**: latency and model size figures are estimates until the bake-off (AR-1, AR-2).
+- **Reader measured, not deployed**: speed, size and accuracy are in [ADR 0012](decisions/0012-text-reader-base-model.md). The classifier is not trained, so its figures are still estimates (AR-1, AR-2).
 - **SQLite → PostgreSQL** later: no database-specific SQL allowed until then.
-- **Flutter project** not generated yet; CI runs backend tests only.
+- **Flutter project** not generated yet; CI runs the backend, Lab 4 and browser tests.

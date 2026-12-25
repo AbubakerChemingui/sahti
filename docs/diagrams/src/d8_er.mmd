@@ -1,0 +1,56 @@
+erDiagram
+  USER ||--o{ CONSENT : gives
+  USER ||--o{ DISCLAIMER_ACK : acknowledges
+  USER ||--|{ PATIENT_PROFILE : owns
+  PATIENT_PROFILE ||--o{ PROFILE_ITEM : lists
+  PATIENT_PROFILE ||--o{ CONSULTATION : has
+  CONSULTATION ||--o{ CONSULTATION_ANSWER : contains
+  CLINICAL_DATA_VERSION ||--o{ CONSULTATION : "used by"
+  CLINICAL_DATA_VERSION ||--|{ ILLNESS : defines
+  CLINICAL_DATA_VERSION ||--|{ QUESTION : defines
+  CLINICAL_DATA_VERSION ||--|{ MEDICINE : defines
+  ILLNESS ||--o{ DANGER_SIGN : "has"
+  ILLNESS ||--|{ SCREENING_QUESTION : "screened by"
+  QUESTION ||--o{ SCREENING_QUESTION : "used as"
+  ILLNESS }o--o{ MEDICINE : "treated by"
+  ILLNESS }o--o{ NATURAL_REMEDY : "eased by"
+  ILLNESS ||--o{ PRESCRIPTION_PATTERN : "flags"
+  MEDICINE ||--|{ DOSE_RULE : "dosed by"
+  MEDICINE ||--o{ CONTRAINDICATION_RULE : "blocked by"
+  USER {
+    uuid id PK
+    string email
+    enum language
+    enum role
+  }
+  PATIENT_PROFILE {
+    uuid id PK
+    uuid userId FK
+    enum relation
+    string fullName "encrypted"
+    date dateOfBirth "encrypted"
+    decimal weightKg "encrypted"
+    int version
+  }
+  CONSULTATION {
+    uuid id PK
+    uuid profileId FK
+    int dataVersion FK
+    enum status
+    enum pendingStep
+    string modelVersion
+    enum resultType
+    string illnessCode
+    int confidence
+  }
+  DOSE_RULE {
+    string medicineCode FK
+    int minAgeMonths
+    int maxAgeMonths
+    decimal minWeightKg
+    decimal maxWeightKg
+    decimal doseQuantity
+    enum doseUnit
+    int timesPerDay
+    int maxDays
+  }

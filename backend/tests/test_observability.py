@@ -78,14 +78,14 @@ def test_tc_obs_01_every_consultation_step_writes_one_event_with_its_trace_and_n
     answered = len(events(caplog, "consultation.step")) - before
 
     started_events = events(caplog, "consultation.started")
-    assert len(started_events) == 1 and FIFTEEN_ONE <= set(started_events[0].fields)
+    assert len(started_events) == 1 and set(started_events[0].fields) >= FIFTEEN_ONE
     assert started_events[0].fields["uncodedItems"] == 1 and started_events[0].fields["language"] == "fr"
     assert started_events[0].fields["traceId"] == started.headers["X-Trace-Id"]
     steps = events(caplog, "consultation.step")
     assert [s.fields["step"] for s in steps[:5]] == ["own_words", "answer", "confirm", "answer", "undo"]
     assert len(steps) == 5 + answered   # one per step; the replayed answer wrote none
-    for s, reply in zip(steps, replies):
-        assert FIFTEEN_ONE <= set(s.fields) and s.fields["traceId"] == reply.headers["X-Trace-Id"]
+    for s, reply in zip(steps, replies, strict=False):
+        assert set(s.fields) >= FIFTEEN_ONE and s.fields["traceId"] == reply.headers["X-Trace-Id"]
     assert steps[0].fields["dangerWords"] == 1 and steps[1].fields["dangerConfirmation"] == "denied"
     assert steps[2].fields["confirmed"] == len(items) and steps[2].fields["rejected"] == 0
     [completed] = events(caplog, "consultation.completed")
@@ -282,3 +282,21 @@ def test_a_prescription_message_is_counted_for_the_illness_whose_pattern_matched
         {"event": "consultation.completed", "resultType": "UNCERTAIN", "illness": "COLD", "prescription": True,
          "prescriptionIllnesses": ["SORE_THROAT"]}])
     assert metrics["prescriptionMessagesPerIllness"] == {"SORE_THROAT": 1}
+
+
+def test_exclusions_are_counted_per_reason_code(client, caplog):
+    """§15.2 "exclusions per reason code": the codes only (a rule code, SAME_INGREDIENT, UNCODED_ITEM), never the
+    reason text."""
+    caplog.set_level("INFO")
+    headers, _ = register(client)
+    profile_id = new_profile(client, headers, allergies=[{"termCode": "ALG_NSAID"}], allergiesNone=False)
+    started = client.post("/api/v1/consultations", json={"profileId": profile_id, "pregnancyReconfirmed": "NO"},
+                          headers=headers).json()
+    finish(client, headers, started["consultationId"], started["step"],
+           yes={"Q_SORE_THROAT", "Q_PAIN_SWALLOWING", "Q_FEVER"})
+    [completed] = events(caplog, "consultation.completed")
+    assert completed.fields["illness"] == "SORE_THROAT" and completed.fields["exclusionReasons"] == ["CR1"]
+    metrics = observability.summarize([
+        {"event": "consultation.completed", "resultType": "ILLNESS", "exclusionReasons": ["CR1", "SAME_INGREDIENT"]},
+        {"event": "consultation.completed", "resultType": "UNCERTAIN", "exclusionReasons": ["CR1"]}])
+    assert metrics["exclusionsPerReason"] == {"CR1": 2, "SAME_INGREDIENT": 1}

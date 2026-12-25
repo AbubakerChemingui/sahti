@@ -257,19 +257,12 @@ def free_text(kind):
     return profile(items=[{"kind": kind, "freeText": "un produit inconnu"}])
 
 
-@pytest.mark.parametrize("kind", ["MEDICATION", "ALLERGY"])
-def test_tc_safe_uncoded_medication_or_allergy_withholds_every_medicine(kind):
+@pytest.mark.parametrize("kind", ["MEDICATION", "ALLERGY", "CONDITION"])
+def test_tc_safe_uncoded_item_withholds_every_medicine(kind):
     view = result(run(cons.start(SNAP, free_text(kind), "fr"), SYMPTOMS["COLD"]))
     assert view["uncheckedProfileItems"] == ["un produit inconnu"]
     assert view["medicines"] == [] and set(codes(view["exclusions"])) >= {"MED_PARA_500", "MED_SALINE"}
-    assert view["remedies"]   # remedies are not withheld (I6-Q2)
-
-
-def test_tc_safe_uncoded_condition_is_listed_and_does_not_withhold_medicines():
-    """I6-Q2 withholds medicines for an uncoded medication or allergy only; an uncoded condition is listed."""
-    view = result(run(cons.start(SNAP, free_text("CONDITION"), "fr"), SYMPTOMS["COLD"]))
-    assert view["uncheckedProfileItems"] == ["un produit inconnu"]
-    assert "MED_PARA_500" in codes(view["medicines"])
+    assert view["remedies"]   # remedies are not withheld (I6-Q2; illnesses since I8-Q1)
 
 
 # ----------------------------------------------------------------------------- TC-SAFE-SCREEN (+2)

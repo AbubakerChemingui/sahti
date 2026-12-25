@@ -1,0 +1,157 @@
+classDiagram
+  direction TB
+  class ConsultationOrchestrator {
+    +start(profileId, pregnancyReconfirmed) Step
+    +submitDescription(id, text) DescriptionStep
+    +confirmConverted(id, items) Step
+    +submitAnswer(id, questionCode, value) Step
+    +undoLastAnswer(id) Step
+    -afterAnswersAdded(consultation) Step
+  }
+  class DangerSignChecker {
+    +check(answers, profile) List~DangerSign~
+    +scanText(text) List~DangerSign~
+  }
+  class TriageService {
+    +convert(text, profile) Conversion
+    +nextStep(answers, profile) Step
+  }
+  class ScreeningGate {
+    +missing(answers, stillLikely, snapshot) List~QuestionCode~
+  }
+  class ModelRegistry {
+    +get(modelVersion) ModelPair
+    +isCompatible(bankHash) bool
+    +retireWhenUnused(modelVersion)
+  }
+  class TextConverter {
+    <<interface>>
+    +convert(redactedText, bank) Labels
+  }
+  class FineTunedConverter {
+    -ModelRegistry registry
+    -Map thresholds
+    +convert(redactedText, bank) Labels
+  }
+  class IllnessClassifier {
+    <<interface>>
+    +predict(answers, context) Probabilities
+  }
+  class TrainedClassifier {
+    -Calibrator calibrator
+    +predict(answers, context) Probabilities
+  }
+  class RuleBasedBaseline {
+    +predict(answers, context) Probabilities
+  }
+  class StopPolicy {
+    <<interface>>
+    +shouldStop(probabilities, candidates) bool
+  }
+  class ConfidenceStopPolicy {
+    -int stopTarget
+    -float epsilon
+    +shouldStop(probabilities, candidates) bool
+  }
+  class QuestionSelector {
+    +best(answers, allowedQuestions) Question
+  }
+  class NumberReader {
+    +read(text, numericQuestions) List~Answer~
+  }
+  class ReasonExplainer {
+    +reasons(answers, topIllness) List~QuestionCode~
+  }
+  class Calibrator {
+    -float temperature
+    +calibrate(scores) Probabilities
+  }
+  class OutputValidator {
+    +validate(output, snapshot) Result
+  }
+  class RedactionService {
+    +redact(text, knownNames) String
+  }
+  class RulesEngine {
+    -List~SafetyFilter~ filters
+    +recommend(result, profile, snapshot) Recommendation
+    +uncheckedItems(profile) List~ProfileItem~
+  }
+  class SafetyFilter {
+    <<interface>>
+    +apply(candidates, context) FilterOutcome
+  }
+  class AllergyFilter
+  class ConditionFilter
+  class InteractionFilter
+  class PregnancyFilter
+  class SubstanceFilter
+  class DuplicateFilter
+  class DoseBandResolver {
+    +resolve(medicine, age, weight) DoseRule
+  }
+  class UncertainPathSelector {
+    +stillLikely(probabilities) Set~Illness~
+  }
+  class ResultAssembler {
+    +assemble(result, recommendation) ResultView
+    +failureView(language) ResultView
+  }
+  class ClinicalDataService {
+    +importBundle(files) ImportReport
+    +activate(version) ActivationResult
+  }
+  class BundleValidator {
+    +validate(bundle) List~RowError~
+  }
+  class SafetySuiteRunner {
+    +coverage(version) List~MissingCase~
+    +run(version) SuiteReport
+  }
+  class SnapshotProvider {
+    +get(version) ClinicalDataSnapshot
+    +activeVersion() int
+    +refreshIfChanged()
+  }
+  class ConsultationRepository {
+    <<interface>>
+    +get(id) Consultation
+    +save(consultation)
+  }
+  ConsultationOrchestrator --> DangerSignChecker
+  ConsultationOrchestrator --> TriageService
+  ConsultationOrchestrator --> RulesEngine
+  ConsultationOrchestrator --> ResultAssembler
+  ConsultationOrchestrator --> ConsultationRepository
+  ConsultationOrchestrator --> SnapshotProvider
+  TriageService --> RedactionService
+  TriageService --> TextConverter
+  TriageService --> IllnessClassifier
+  TriageService --> OutputValidator
+  TriageService --> StopPolicy
+  TriageService --> QuestionSelector
+  TriageService --> ReasonExplainer
+  TriageService --> NumberReader
+  TriageService --> ScreeningGate
+  FineTunedConverter --> ModelRegistry
+  TrainedClassifier --> ModelRegistry
+  ClinicalDataService --> BundleValidator
+  ClinicalDataService --> SafetySuiteRunner
+  ClinicalDataService --> ModelRegistry
+  ClinicalDataService --> SnapshotProvider
+  QuestionSelector --> IllnessClassifier
+  ReasonExplainer --> IllnessClassifier
+  TrainedClassifier --> Calibrator
+  TextConverter <|.. FineTunedConverter
+  IllnessClassifier <|.. TrainedClassifier
+  IllnessClassifier <|.. RuleBasedBaseline
+  StopPolicy <|.. ConfidenceStopPolicy
+  RulesEngine o-- SafetyFilter
+  RulesEngine --> DoseBandResolver
+  RulesEngine --> UncertainPathSelector
+  SafetyFilter <|.. AllergyFilter
+  SafetyFilter <|.. ConditionFilter
+  SafetyFilter <|.. InteractionFilter
+  SafetyFilter <|.. PregnancyFilter
+  SafetyFilter <|.. SubstanceFilter
+  SafetyFilter <|.. DuplicateFilter

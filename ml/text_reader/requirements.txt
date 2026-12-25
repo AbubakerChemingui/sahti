@@ -1,0 +1,3 @@
+# Only for training (bakeoff.ipynb installs what Colab lacks). The app and its tests do not need these.
+torch>=2.2
+transformers>=4.48

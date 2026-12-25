@@ -8,3 +8,5 @@ CR6,MEDICINE_CLASS,NSAID,CONDITION,CND_KIDNEY_DISEASE,Déconseillé en cas de ma
 CR7,MEDICINE_CLASS,ANALGESIC,CONDITION,CND_LIVER_DISEASE,Déconseillé en cas de maladie du foie.,لا يُنصح به في حالة مرض الكبد.,DEMO — not validated
 CR8,MEDICINE_CLASS,ANALGESIC,ALCOHOL_REGULAR,,Déconseillé avec une consommation régulière d'alcool.,لا يُنصح به مع شرب الكحول بانتظام.,DEMO — not validated
 CR9,MEDICINE_CLASS,ANTACID,CONDITION,CND_KIDNEY_DISEASE,Déconseillé en cas de maladie des reins.,لا يُنصح به في حالة مرض الكلى.,DEMO — not validated
+CR10,MEDICINE_CLASS,NSAID,CONDITION,CND_HYPERTENSION,Déconseillé en cas d'hypertension.,لا يُنصح به في حالة ارتفاع ضغط الدم.,DEMO — not validated
+CR11,MEDICINE_CLASS,NSAID,BREASTFEEDING,,À éviter pendant l'allaitement sans l'avis d'un pharmacien.,يُتجنب أثناء الرضاعة دون استشارة صيدلي.,DEMO — not validated

@@ -1,0 +1,91 @@
+classDiagram
+  direction LR
+  class ClinicalDataSnapshot {
+    +int version
+    +ReviewStatus reviewStatus
+    +Settings settings
+    +illness(code) Illness
+    +questions() List~Question~
+    +medicinesFor(illness) List~Medicine~
+    +rulesFor(subject) List~SafetyRule~
+  }
+  class Illness {
+    +String code
+    +String labelFr
+    +String labelAr
+    +int rank
+  }
+  class Question {
+    +String code
+    +AnswerType answerType
+    +String textFr
+    +String textAr
+  }
+  class DangerSign {
+    +String code
+    +Level level
+    +Condition condition
+    +String confirmationQuestionCode
+    +matches(answers, profile) bool
+  }
+  class DangerTerm {
+    +String phrase
+    +Language language
+  }
+  class Medicine {
+    +String code
+    +List activeIngredients
+    +String medicineClass
+    +bool otc
+  }
+  class DoseRule {
+    +AgeRange age
+    +WeightRange weight
+    +decimal doseQuantity
+    +DoseUnit doseUnit
+    +render(language, medicine) String
+    +int timesPerDay
+    +List~Moment~ moments
+    +int maxDays
+    +matches(age, weight) bool
+  }
+  class SafetyRule {
+    <<interface>>
+    +appliesTo(item, profile) bool
+    +reason(language) String
+  }
+  class ContraindicationRule
+  class RemedyRule
+  class NaturalRemedy {
+    +String code
+    +String instructionsFr
+    +String instructionsAr
+  }
+  class PrescriptionPattern {
+    +String code
+    +Condition condition
+    +matches(answers, profile) bool
+  }
+  class ScreeningQuestion {
+    +String illnessCode
+    +String questionCode
+    +int order
+  }
+  class RuleFactory {
+    +fromCsvRow(row) SafetyRule
+  }
+  ClinicalDataSnapshot "1" *-- "1..*" Illness
+  ClinicalDataSnapshot "1" *-- "1..*" Question
+  Illness "1" --> "0..*" DangerSign
+  Illness "1" --> "1..*" ScreeningQuestion
+  ScreeningQuestion --> Question
+  DangerSign "1" *-- "0..*" DangerTerm
+  Illness "*" --> "*" Medicine : treated by
+  Illness "*" --> "*" NaturalRemedy : eased by
+  Illness "1" --> "0..*" PrescriptionPattern
+  Medicine "1" *-- "1..*" DoseRule
+  SafetyRule <|.. ContraindicationRule
+  SafetyRule <|.. RemedyRule
+  ContraindicationRule --> Medicine
+  RemedyRule --> NaturalRemedy
+  RuleFactory ..> SafetyRule : creates

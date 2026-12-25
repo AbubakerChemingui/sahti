@@ -16,7 +16,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 
-from typing import Literal
+from typing import Literal, NoReturn
 
 from fastapi import Depends, FastAPI, Query, Request, Security
 from fastapi.exception_handlers import http_exception_handler
@@ -317,7 +317,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     # ------------------------------------------------------------------ helpers
-    def fail(code: str, status: int, detail: str | None = None):
+    def fail(code: str, status: int, detail: str | None = None) -> NoReturn:
         raise ConsultationError(code, status, detail or code)
 
     def invalid(field: str, issue: str, code: str = "E-VAL-001"):
@@ -749,12 +749,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"consultationId": consultation_id, "status": state["status"], "pendingStep": state["pendingStep"],
                 "dataStatus": state["dataStatus"], "step": cons.step_view(snap, state), **(extra or {})}
 
-    def events_safely(write) -> None:
+    def events_safely(write, *args, **kwargs) -> None:
         """NFR-OBS-01 must never fail a step that is already saved: an error while writing its events is logged (the
         error's type and place only, NFR-09) and the reply goes out. A step without an Idempotency-Key could not be
-        sent again."""
+        sent again. The arguments are passed explicitly, not captured by a lambda, so a call inside a retry loop
+        always writes the values of its own attempt."""
         try:
-            write()
+            write(*args, **kwargs)
         except Exception as exc:
             log.error("event not written: %s at %s", type(exc).__name__, _where(exc))
 
@@ -788,7 +789,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             prescription=rec.get("prescriptionMayBeNeeded"), noSafeMedicine=rec.get("noSafeMedicine"),
             prescriptionIllnesses=(rules.prescription_illnesses(snap, result["group"], state["answers"])
                                    if rec.get("prescriptionMayBeNeeded") else None),
-            excluded=len(rec["exclusions"]) if rec else None, **common)
+            excluded=len(rec["exclusions"]) if rec else None,
+            exclusionReasons=[e["reasonCode"] for e in rec["exclusions"] if e.get("reasonCode")] if rec else None,
+            **common)
 
     def starts_limit(user) -> None:
         """SEC-12 / §9.1: 10 consultations per hour per user, counted from the stored consultations so every server
@@ -856,8 +859,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raised = [code for code in state["dangerSignCodes"] if code not in signs]
             reply = consultation_reply(consultation_id, state, snap, extra)
             if commit(consultation_id, state, row["version"], key, fingerprint, reply, raised):
-                events_safely(lambda: step_event(step, consultation_id, state, snap, row["status"], raised,
-                                                 **(facts or {})))
+                events_safely(step_event, step, consultation_id, state, snap, row["status"], raised,
+                              **(facts or {}))
                 return reply
         log.error("consultation #%s kept changing during a step", _short_hash(consultation_id))
         fail("E-SYS-001", 500)
@@ -943,7 +946,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             row, state = load_consultation(user, consultation_id)
             cons.acknowledge(state)
             if commit(consultation_id, state, row["version"]):
-                events_safely(lambda: step_event("acknowledge", consultation_id, state, None, row["status"]))
+                events_safely(step_event, "acknowledge", consultation_id, state, None, row["status"])
                 return {"status": "COMPLETED"}
         fail("E-SYS-001", 500)
 

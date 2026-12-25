@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Renders every Mermaid source in docs/diagrams/src/*.mmd to docs/diagrams/<name>.png,
+# so the committed images always match their source text (course checklist: images + source).
+# Needs Node.js. Uses the Mermaid CLI through npx; set PUPPETEER_EXECUTABLE_PATH to use an
+# installed Chrome instead of downloading one.
+set -euo pipefail
+cd "$(dirname "$0")/../docs/diagrams/src"
+cfg=$(mktemp)
+if [[ -n "${PUPPETEER_EXECUTABLE_PATH:-}" ]]; then
+  printf '{"executablePath":"%s","args":["--no-sandbox"]}' "$PUPPETEER_EXECUTABLE_PATH" > "$cfg"
+else
+  printf '{"args":["--no-sandbox"]}' > "$cfg"
+fi
+for src in *.mmd; do
+  name="${src%.mmd}"
+  size=(-s 2)
+  # Class diagrams are wide: render them on a wider canvas so the members stay readable.
+  if grep -q '^classDiagram' "$src"; then size=(-w 4000 -s 1.5); fi
+  npx -y @mermaid-js/mermaid-cli@11 -p "$cfg" -i "$src" -o "../${name}.png" "${size[@]}" -b white -q
+  echo "rendered ${name}.png"
+done
+rm -f "$cfg"

@@ -12,19 +12,37 @@ import math
 from app.clinical import NO, OUT_OF_SCOPE, YES, Snapshot
 
 
+def _log_tables(snap: Snapshot) -> dict:
+    """question -> {YES: {class: log P(YES)}, NO: {class: log P(NO)}}, computed once per snapshot.
+
+    Question selection calls `probabilities` hundreds of times per step; taking the logarithms once
+    turns each call into lookups and additions. The values are the same `math.log` results as before,
+    added in the same order, so the probabilities are bit-for-bit identical.
+    """
+    cached = snap.__dict__.get("_log_tables")
+    if cached is None or cached[0] is not snap.likelihoods or cached[1] != len(snap.likelihoods):
+        tables = {q: {YES: {c: math.log(p) for c, p in table.items()},
+                      NO: {c: math.log(1 - p) for c, p in table.items()}}
+                  for q, table in snap.likelihoods.items()}
+        cached = (snap.likelihoods, len(snap.likelihoods), tables)
+        snap.__dict__["_log_tables"] = cached
+    return cached[2]
+
+
 def probabilities(snap: Snapshot, answers: dict) -> dict:
     """Posterior P(class | answers). UNSURE and numeric answers carry no evidence."""
     oos_prior = snap.setting("outOfScopePrior")
     n = len(snap.illnesses)
     log_p = {c: math.log((1 - oos_prior) / n) for c in snap.illnesses}
     log_p[OUT_OF_SCOPE] = math.log(oos_prior)
+    tables = _log_tables(snap)
     for question, value in answers.items():
-        table = snap.likelihoods.get(question)
+        table = tables.get(question)
         if table is None or value not in (YES, NO):
             continue
+        logs = table[value]
         for c in log_p:
-            p_yes = table[c]
-            log_p[c] += math.log(p_yes if value == YES else 1 - p_yes)
+            log_p[c] += logs[c]
     top = max(log_p.values())
     weights = {c: math.exp(v - top) for c, v in log_p.items()}
     total = sum(weights.values())
@@ -35,9 +53,14 @@ def _entropy(probs: dict) -> float:
     return -sum(p * math.log2(p) for p in probs.values() if p > 0)
 
 
-def expected_gain(snap: Snapshot, answers: dict, question: str) -> float:
-    """Expected reduction of entropy (bits) if `question` is asked next."""
-    now = probabilities(snap, answers)
+def expected_gain(snap: Snapshot, answers: dict, question: str, now: dict | None = None) -> float:
+    """Expected reduction of entropy (bits) if `question` is asked next.
+
+    `now` is the current posterior, ``probabilities(snap, answers)``: `next_step` passes it in, so it is
+    computed once per step instead of once per candidate question.
+    """
+    if now is None:
+        now = probabilities(snap, answers)
     p_yes = sum(now[c] * snap.likelihoods[question][c] for c in now)
     after_yes = probabilities(snap, {**answers, question: YES})
     after_no = probabilities(snap, {**answers, question: NO})
@@ -65,11 +88,35 @@ def missing_screening(snap: Snapshot, answers: dict, probs: dict) -> list:
     return [q for q in required if q not in answers]
 
 
+def result_group(snap: Snapshot, probs: dict) -> list:
+    """The illnesses a result reached now would be about: none when out of scope, the likely one, or below the
+    uncertain threshold the still-likely set (FR-19, FR-20, FR-22)."""
+    if max(probs, key=probs.get) == OUT_OF_SCOPE:
+        return []
+    top = max((c for c in probs if c != OUT_OF_SCOPE), key=probs.get)
+    if round(probs[top] * 100) < snap.setting("uncertainThreshold"):
+        return still_likely(probs, snap.setting("stillLikelyMass"))
+    return [top]
+
+
+def missing_pattern_questions(snap: Snapshot, answers: dict, probs: dict) -> list:
+    """FR-43: the unanswered questions of every prescription pattern that can still match, for the illnesses of the
+    result. Without them the stop rule could end the consultation before the pattern is known, and the message "a
+    prescription may be needed" would be missed. One answer that rules a pattern out ends its questions."""
+    group = result_group(snap, probs)
+    missing = []
+    for _code, illness, conditions in snap.prescription_patterns:
+        if illness in group and all(answers.get(q, v) == v for q, v in conditions.items()):
+            missing += [q for q in conditions if q not in answers and q not in missing]
+    return missing
+
+
 def next_step(snap: Snapshot, answers: dict, asked: set) -> dict:
     """Return {"action": "ASK", "question": code} or {"action": "CLASSIFY", "stopReason": ...}.
 
     Order (FR-47, FR-16): general screening first; then expected-gain questions until the stop rule;
-    then the screening questions of every still-likely illness; only then CLASSIFY.
+    then the screening questions of every still-likely illness; then the questions a prescription pattern still
+    needs (FR-43); only then CLASSIFY.
     """
     probs = probabilities(snap, answers)
     general = [q for q in snap.screening.get("ALL", []) if q not in answers]
@@ -84,14 +131,14 @@ def next_step(snap: Snapshot, answers: dict, asked: set) -> dict:
     elif not candidates:
         stop_reason = "bank exhausted"
     else:
-        gains = {q: expected_gain(snap, answers, q) for q in candidates}
+        gains = {q: expected_gain(snap, answers, q, probs) for q in candidates}
         best = max(gains, key=gains.get)
         if gains[best] < snap.setting("epsilon"):
             stop_reason = "no useful question"
         else:
             return {"action": "ASK", "question": best}
 
-    missing = missing_screening(snap, answers, probs)
+    missing = missing_screening(snap, answers, probs) or missing_pattern_questions(snap, answers, probs)
     if missing:
         return {"action": "ASK", "question": missing[0]}
     return {"action": "CLASSIFY", "stopReason": stop_reason}

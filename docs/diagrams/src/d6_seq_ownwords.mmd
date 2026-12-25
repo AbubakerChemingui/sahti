@@ -1,0 +1,52 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant App as Mobile app
+  participant O as ConsultationOrchestrator
+  participant D as DangerSignChecker
+  participant T as TriageService
+  participant M as FineTunedConverter
+  participant A as Audit log
+  U->>App: types "I can't breathe and my lips are swelling"
+  App->>O: POST /description {text} (API-27)
+  O->>D: scanText(raw text)
+  alt danger word found
+    D-->>O: danger sign DS-BREATHING
+    Note over O: pendingStep = DANGER_CONFIRMATION<br/>no conversion yet · API-28 refused (E-CONS-006)
+    O-->>App: confirmation question for DS-BREATHING only
+    U->>App: answers the confirmation
+    App->>O: POST /answers (DS-BREATHING question) (API-18)
+    O->>D: check(answers, profile)
+    alt "Yes" or "Not sure"
+      D-->>O: EMERGENCY
+      O->>A: DangerNotice event (sign code only)
+      O-->>App: danger notice: "this situation is dangerous" · 190 · 198
+      U->>App: "I understand" (or calls)
+      Note over O: dangerLevel = EMERGENCY, kept to the end ·<br/>consultation continues (ADR-31, I7-Q4)
+    else "No" to every matched sign
+      Note over O: danger_word_denied logged (no text)
+    end
+    Note over O: pendingStep = NONE → conversion below
+  end
+  O->>T: convert(stored text, profile)
+  Note over T: RedactionService removes profile names,<br/>first-name lexicon words, phone numbers and emails
+  T->>M: convert(redacted text, question bank)
+  M-->>T: CONVERTED labels (+ NumberReader values)
+  Note over T: OutputValidator: schema and bank codes
+  T-->>O: valid items
+  Note over O: pendingStep = CONVERTED_CONFIRMATION<br/>other answers refused (E-CONS-006)
+  O-->>App: items to confirm (API-27 response, or CONFIRM_CONVERTED step after a denial)
+  U->>App: ✓ / ✗ on each item
+  App->>O: POST /description/confirmations (API-28)
+  Note over O: afterAnswersAdded(): store only confirmed items<br/>(source = CONVERTED_CONFIRMED) · omitted items = rejected ·<br/>pendingStep = NONE
+  O->>D: check(all answers, profile)
+  alt danger sign in confirmed answers
+    D-->>O: danger sign
+    Note over O: raiseDanger() → notice now and on every later step
+  else none
+    D-->>O: no danger sign
+  end
+  O->>T: nextStep(answers, profile)
+  Note over T: ScreeningGate: required screening questions<br/>are asked before any RESULT (FR-47)
+  T-->>O: next question (screening first) or RESULT
+  O-->>App: step (+ danger notice if dangerLevel ≠ NONE)

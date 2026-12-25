@@ -1,0 +1,42 @@
+# Final submission — index
+
+**Course:** CS 488 AI-First Software Engineering, MUST University · **Project:** Sahti (solo) · **Repository:** <https://github.com/AbubakerChemingui/sahti> (public, full commit and PR history)
+
+This page maps every item of the course's submission checklist and grading rubric to where it is in the repository.
+
+## 1. Submission checklist
+
+| # | Required | Where | Status |
+|---|---|---|---|
+| 1 | Git repo URL with commit/PR history | <https://github.com/AbubakerChemingui/sahti> · [pull requests](https://github.com/AbubakerChemingui/sahti/pulls?q=is%3Apr) | ✅ |
+| 2 | Project proposal PDF + backlog | [proposal.pdf](proposal.pdf) (source: [proposal.md](proposal.md)): stories, acceptance criteria, MoSCoW, NFRs, methodology, estimates · [backlog.md](../backlog.md) (live status per story, with the tests that check it) | ✅ (author confirms §6 and §7) |
+| 3 | UML diagrams: images + PlantUML/Mermaid files | [diagrams/README.md](../diagrams/README.md): use-case, component, deployment, 3 class, 3 sequence, ER, screen flow; PNG + `.mmd` source for each | ✅ |
+| 4 | Working code with tests & CI passing | `backend/` (FastAPI) + `backend/web/` (client) · 480 pytest tests + Playwright browser tests · [CI workflow](../../.github/workflows/ci.yml) · run it: [README](../../README.md#getting-started) | ✅ |
+| 5 | Refactor & optimization report with metrics | [refactor-optimization-report.md](../refactor-optimization-report.md) | ✅ |
+| 6 | Documentation (README, API, developer) | [README](../../README.md) · [API (OpenAPI 3.1)](../api/openapi.json) · [developer guide](../developer-guide.md) · [user guide](../user-guide.md) · [architecture](../architecture.md) · [setup](../setup.md) · [ADRs](../decisions/) | ✅ |
+| 7 | AI usage log (tools, prompts, direct outputs flagged) | [ai-usage-log.md](../ai-usage-log.md) · [Lab 4 prompt log](../assignments/lab4-ai-first-coding/prompt_log.md) · [interview log](../reference/interview-log.md) | ✅ |
+| 8 | Final presentation slides and recorded demo | Slides: [Claude Slides deck](https://claude.ai/artifact/4hyx71GAS5U3hKnGcoXtFp) (14 slides with speaker notes, private to the author; Share › Export → PDF, saved here as `slides.pdf`) · Demo: [demo script](defense-prep.md#demo-script-5-minutes) | ⏳ author records the demo |
+| 9 | Signed academic honesty statement | [academic-honesty-statement.md](academic-honesty-statement.md) | ⏳ author signs |
+| — | Ethics & AI usage reflection (1–2 pages) | [ethics-ai-reflection.md](../ethics-ai-reflection.md) | ⏳ author rewrites the draft |
+
+## 2. Grading rubric → evidence
+
+| Rubric item (points) | Strongest evidence |
+|---|---|
+| **Requirements completeness & traceability (15)** | 12 user stories with Given/When/Then criteria and MoSCoW · 47 FRs, 24 NFRs and 20 AI requirements with IDs · 7 use cases. Every requirement cites its interview answer (`I1-Q1` …). Traceability matrices in [RE §16](../reference/RE.md) and [SRS §18](../reference/SRS.md). The [backlog](../backlog.md) maps each story to the tests that check it |
+| **UML & architecture (21)** | All required UML types, with sources ([index](../diagrams/README.md)) · [SDD](../reference/SDD.md): methodology and style, SOLID check, design patterns, alternatives · [architecture.md](../architecture.md) · 12 ADRs + 32 design decisions |
+| **Code correctness + tests (30)** | 480 backend tests, line + branch coverage 93.9 % (course minimum: 60 %). The safety suite is generated from the clinical data and run with the AI stubbed; rules engine and danger checker ≥ 95 % branch coverage, enforced in CI. Security, adversarial and reliability tests (TC-SEC, TC-ADV, TC-REL); Playwright browser tests. The OpenAPI contract is checked against the code |
+| **Refactoring & performance (15)** | [Report](../refactor-optimization-report.md): 4 functions of complexity ≥ 31 → 0; max complexity 60 → 26; 45 lint findings → 0 (14 likely bugs); question selection 2.0× faster. Every refactor was compared with the old code on 300 – 20 000 random inputs. One PR, one commit per change |
+| **Documentation & ethics (10)** | README with a documentation map and demo credentials · user guide with 14 real screenshots (FR + AR) · developer guide · API contract · [AI usage log](../ai-usage-log.md) · [ethics reflection](../ethics-ai-reflection.md) |
+| **Demo + defense (9)** | [Demo script and likely questions](defense-prep.md) · slides |
+
+## 3. Before you submit (author's checklist)
+
+- [ ] Merge **#21** once its CI is green. It contains #18 (UML), #19 (refactor), #20 (docs and submission), the text-reader bake-off and the safety fixes. Then close #13, #18, #19 and #20.
+- [ ] Confirm or reject [ADR 0012](../decisions/0012-text-reader-base-model.md) (base model of the text reader).
+- [ ] Rewrite [ethics-ai-reflection.md](../ethics-ai-reflection.md) in your own words, and fill in §4 *What I learned*.
+- [ ] Check proposal §6 (methodology) and §7 (estimates); then run `python scripts/build_proposal_pdf.py` if you changed them.
+- [ ] Sign the [academic honesty statement](academic-honesty-statement.md); scan it or sign it as a PDF.
+- [ ] Export the slides to PDF as `docs/submission/slides.pdf`.
+- [ ] Record the demo following the [demo script](defense-prep.md#demo-script-5-minutes) (only if the defense is remote).
+- [ ] Rehearse the [defense questions](defense-prep.md#likely-defense-questions).

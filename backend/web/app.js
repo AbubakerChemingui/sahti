@@ -240,7 +240,7 @@ async function api(method, path, body, key, retried) {
   if (!res.ok) {
     const err = new Error((data.error && data.error.message) || t("genericError"));
     err.code = data.error && data.error.code;
-    err.detail = data.error && data.error.detail;
+    err.fields = data.error && Array.isArray(data.error.details) ? data.error.details.map((d) => d.field) : [];
     err.status = res.status;
     if (err.code === "E-AUTH-001" && !path.startsWith("/auth/")) {
       if (!retried && S.refresh && await refreshTokens()) return api(method, path, body, key, true);
@@ -381,9 +381,21 @@ window.addEventListener("popstate", (e) => {
   applyPath(currentPath()).catch(() => home());
 });
 
+/* §14.2 / US-10: the message in the user's language and, for a refused field, its name in that language too. The
+   server's detail and issues are technical English, so they are never shown. A field the user does not fill in
+   (Idempotency-Key, body…) has no name here and is left out. */
+const FIELD_LABEL = {
+  email: "email", password: "password", fullName: "fullName", dateOfBirth: "dob", sex: "sex", weightKg: "weight",
+  heightCm: "height", weightUncertain: "sureWeight", smokingStatus: "smoking", alcoholUse: "alcohol",
+  pregnancyStatus: "pregnancy", pregnancyReconfirmed: "pregnantNow", breastfeedingStatus: "breastfeeding",
+  allergies: "allergies", conditions: "conditions", medications: "medications",
+};
 function showError(el, err) {
   const box = typeof el === "string" ? document.querySelector(el) : el;
-  if (box) box.textContent = err.message + (err.detail && err.code && err.code.startsWith("E-VAL") ? " (" + err.detail + ")" : "");
+  if (!box) return;
+  const keys = (err.fields || []).map((f) => FIELD_LABEL[String(f).split(".")[0]]).filter(Boolean);
+  const names = [...new Set(keys)].map((k) => t(k));
+  box.textContent = err.message + (names.length ? ` (${names.join(S.lang === "ar" ? "، " : ", ")})` : "");
 }
 
 /* Buttons show they are working while a request runs (no double submits). */

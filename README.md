@@ -35,6 +35,25 @@ The MVP is a web app served by the FastAPI backend. The v1 target is the Flutter
 
 Flutter (Android) app (v1) · web client for the MVP · Python 3.12 + FastAPI backend · SQLite (demo) / PostgreSQL (pilot) · pytest · a fine-tuned multilingual encoder and a trained classifier on our own server. See [`AI_CONTEXT.md`](AI_CONTEXT.md) and [ADR 0002](docs/decisions/0002-backend-python-fastapi.md).
 
+## System diagram
+
+![Component diagram: web client, FastAPI backend with API layer, application services, deterministic domain core and AI module, SQLite](docs/diagrams/d1_components.png)
+
+The deterministic domain core (danger signs, rules engine) never calls the AI. Every diagram, with its source text: [`docs/diagrams/`](docs/diagrams/README.md).
+
+## Documentation
+
+| For | Document |
+|---|---|
+| **Users** | [User guide](docs/user-guide.md) — every screen, with screenshots, in French and Arabic |
+| **Developers** | [Developer guide](docs/developer-guide.md) — architecture, setup, code style, tests, CI, contributing · [Setup](docs/setup.md) · [CONTRIBUTING](CONTRIBUTING.md) |
+| **API** | [`docs/api/openapi.json`](docs/api/openapi.json) (OpenAPI 3.1), also at http://127.0.0.1:8001/docs |
+| Requirements | [Proposal](docs/submission/proposal.md) · [Backlog](docs/backlog.md) · [RE](docs/reference/RE.md) · [SRS](docs/reference/SRS.md) · [Interview log](docs/reference/interview-log.md) |
+| Design | [Architecture](docs/architecture.md) · [SDD](docs/reference/SDD.md) · [UML diagrams](docs/diagrams/README.md) · [ADRs](docs/decisions/) |
+| Quality | [Refactor & optimization report](docs/refactor-optimization-report.md) · [CHANGELOG](docs/CHANGELOG.md) |
+| AI and ethics | [AI usage log](docs/ai-usage-log.md) · [Ethics & AI reflection](docs/ethics-ai-reflection.md) |
+| Course submission | [Submission index](docs/submission/README.md) — every rubric item and where it is |
+
 ## Getting started
 
 You need **Python 3.10 or newer** and **git**. The `.env` file is optional: without it, the app uses safe local defaults.
@@ -44,7 +63,7 @@ You need **Python 3.10 or newer** and **git**. The `.env` file is optional: with
 Open a normal (not administrator) terminal. If it starts in `C:\WINDOWS\system32`, run `cd $HOME\Documents` first: Windows doesn't let you create folders there.
 
 ```powershell
-# 1. Clone and enter the repo (the repo is private: Git may open a browser to sign in to GitHub)
+# 1. Clone and enter the repo
 cd $HOME\Documents
 git clone https://github.com/AbubakerChemingui/sahti.git
 cd sahti
@@ -86,6 +105,10 @@ python3 -m venv .venv
 - **Logs and metrics** ([ADR 0010](docs/decisions/0010-logs-and-metrics.md)): every request and consultation step writes an event without personal data. `SAHTI_LOG_FORMAT=json` writes JSON lines, the default in a public deployment. `python scripts/metrics_report.py <log file>` prints the SRS §15.2 metrics from such a log, such as results shown under a danger notice, and exits with code 1 on an alert.
 - **Optional production build** (needs Node.js): `python scripts/build_web.py`, then start the server with `SAHTI_WEB_DIST=1`. Without that variable, the un-built client is served as usual.
 - **Frame meter for performance checks:** open http://127.0.0.1:8001/?fps=1
+
+### Demo credentials
+
+No account is seeded and no password is stored in the repo. Create a user account in the app with **any email** (for example `demo@example.tn`) and a password of 8 characters or more; no email is sent. For the administrator, see *Administration* below. The secrets in `.env.example` are demo values, refused by a public deployment.
 
 ### Try it (2 minutes)
 
@@ -164,25 +187,56 @@ backend/app
 backend/clinical_data
 backend/tests
 backend/web
+design-system
+design-system/MASTER.md
 docs
 docs/CHANGELOG.md
 docs/README.md
 docs/ai-usage-log.md
+docs/api
 docs/architecture.md
 docs/assignments
 docs/backlog.md
+docs/clinical-review
 docs/decisions
+docs/developer-guide.md
 docs/diagrams
+docs/ethics-ai-reflection.md
 docs/images
+docs/refactor-optimization-report.md
 docs/reference
 docs/setup-report.md
 docs/setup.md
+docs/submission
+docs/user-guide.md
+e2e
+e2e/README.md
+e2e/package-lock.json
+e2e/package.json
+e2e/playwright.config.js
+e2e/serve.py
+e2e/tests
+ml
+ml/__init__.py
+ml/text_reader
 mobile
 mobile/README.md
 pytest.ini
+requirements-dev.txt
 requirements.txt
+ruff.toml
 scripts
+scripts/build_proposal_pdf.py
+scripts/build_review_pack.py
+scripts/build_web.py
+scripts/capture_user_guide.js
 scripts/check-docs.sh
+scripts/critical_css.py
+scripts/export_openapi.py
+scripts/metrics_report.py
+scripts/perf
+scripts/print_review_note.js
+scripts/render_diagrams.sh
 scripts/setup.sh
 scripts/update-structure.sh
 ```

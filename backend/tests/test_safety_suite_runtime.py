@@ -31,7 +31,7 @@ def test_every_item_kind_gets_at_least_its_minimum_cases():
         assert counts[("REMEDY", rule.code)] >= 1
     for code, _, _ in SNAP.prescription_patterns:
         assert counts[("RX", code)] >= 2
-    for i, (sign, lang, phrase) in enumerate(SNAP.danger_terms):
+    for sign, lang, phrase in SNAP.danger_terms:
         assert counts[("DANGERWORD", f"{sign}/{lang}/{phrase}")] >= 2
     offered = _offered_medicines()
     assert len(offered) == 6   # every medicine a result can show gets its case (§16.2: 1 per medicine)

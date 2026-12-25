@@ -1,0 +1,41 @@
+%% UML use-case diagram — Sahti v1 (RE §10, SRS §4 actors).
+%% Mermaid has no native use-case syntax: actors are stick-figure nodes,
+%% use cases are ovals inside the system boundary, <<include>> / <<extend>> are labelled dashed arrows.
+flowchart LR
+  user(("👤<br/>Adult user"))
+  parent(("👤<br/>Parent"))
+  admin(("👤<br/>Administrator"))
+  reviewer(("👤<br/>Clinical reviewer<br/>(offline, no login)"))
+
+  subgraph sahti["Sahti system"]
+    direction TB
+    uc1(["UC-01 Register<br/>18+ · consent · disclaimer · language"])
+    uc2(["UC-02 Manage patient profile<br/>allergies · conditions · medicines"])
+    uc2c(["Add child profile 2–17<br/>(weight required)"])
+    uc3(["UC-03 Run a consultation"])
+    uc3w(["Describe in own words<br/>(confirm each answer)"])
+    uc3s(["Answer danger-screening<br/>questions (FR-47)"])
+    uc3r(["See result: remedies first,<br/>OTC medicines with exact dose"])
+    uc4(["UC-04 Danger-sign notice<br/>URGENT / EMERGENCY 190 · 198"])
+    uc5(["UC-05 View history"])
+    uc6(["UC-06 Update clinical data<br/>import · validate · activate"])
+    uc6s(["Run safety suite<br/>(100 % pass gate)"])
+    uc7(["UC-07 Delete account"])
+  end
+
+  user --- uc1
+  user --- uc2
+  user --- uc3
+  user --- uc5
+  user --- uc7
+  parent --- uc2c
+  admin --- uc6
+  reviewer -. "validates CSV bundle<br/>before upload" .- uc6
+
+  parent -. "is a (inherits every<br/>adult-user use case)" .-> user
+  uc2c -. "&lt;&lt;extend&gt;&gt;" .-> uc2
+  uc3 -. "&lt;&lt;include&gt;&gt;" .-> uc3s
+  uc3 -. "&lt;&lt;include&gt;&gt;" .-> uc3r
+  uc3w -. "&lt;&lt;extend&gt;&gt;" .-> uc3
+  uc4 -. "&lt;&lt;extend&gt;&gt;<br/>danger sign matched" .-> uc3
+  uc6 -. "&lt;&lt;include&gt;&gt;" .-> uc6s

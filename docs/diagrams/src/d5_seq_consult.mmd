@@ -1,0 +1,43 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant App as Mobile app
+  participant API as API layer
+  participant O as ConsultationOrchestrator
+  participant R as ConsultationRepository
+  participant D as DangerSignChecker
+  participant T as TriageService
+  participant M as IllnessClassifier
+  participant RE as RulesEngine
+  U->>App: taps an answer
+  App->>API: POST /consultations/{id}/answers (Idempotency-Key)
+  API->>O: submitAnswer(id, questionCode, value)
+  Note over O: afterAnswersAdded() — same path for button<br/>answers and confirmed own-words answers
+  O->>R: save answer (transaction, optimistic lock)
+  O->>D: check(answers, profileSnapshot)
+  alt danger sign found
+    D-->>O: sign codes + level
+    Note over O: raiseDanger(): dangerLevel only goes up ·<br/>audit DangerNotice · every following step and the result<br/>carry the notice (EMERGENCY: 190, 198) · consultation continues (ADR-31)
+  else none
+    D-->>O: no danger sign
+  end
+  O->>T: nextStep(answers, profile)
+  T->>M: predict(de-identified answers)
+  M-->>T: calibrated probabilities
+  Note over T: validate output · ScreeningGate.missing() first:<br/>unanswered general or still-likely-illness screening<br/>questions are asked before anything else (FR-47) ·<br/>StopPolicy.shouldStop() · QuestionSelector.best()<br/>(expected information gain, same classifier) ·<br/>ReasonExplainer at the result
+  alt screening incomplete, or not confident enough and a useful question remains
+    T-->>O: ASK questionCode
+    O-->>API: step QUESTION
+    API-->>App: next question
+  else screening complete and stop rule reached
+    T-->>O: valid Result(illness, confidence, probabilities, reasons)
+    O->>RE: recommend(result, profileSnapshot, snapshot)
+    Note over RE: candidates (approved, OTC) → safety filters →<br/>dose band → remedies → prescription patterns →<br/>remedies first · uncertain path if confidence < 60
+    RE-->>O: Recommendation (+ exclusions)
+    O->>R: complete(consultation, result)
+    O-->>API: step RESULT
+    API-->>App: RESULT
+    App->>API: GET /consultations/{id}/result
+    API-->>App: danger notice (if any) on top, then remedies, medicines, exclusions, follow-up, disclaimer
+    Note over API,App: if the stored result cannot be read or assembled:<br/>REFERRAL_FAILURE view with guidance (E-SYS-003), 0 medicines
+  end

@@ -1,0 +1,1508 @@
+{
+ "kind": "model",
+ "candidate": "xlmr-base",
+ "model": "FacebookAI/xlm-roberta-base",
+ "parameters": 278087481,
+ "sizeMb": 1112.3,
+ "sizeMbFp16": 556.2,
+ "testSha256": "8e616f9bdd96d7f9a01b75251d0abad251921cb5817260167f79fe11862472f2",
+ "settings": {
+  "epochs": 25,
+  "batchSize": 16,
+  "maxLength": 128,
+  "learningRates": [
+   3e-05,
+   6e-05
+  ],
+  "headLearningRate": 0.001,
+  "warmup": 0.1,
+  "weightDecay": 0.01,
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "chosenLearningRate": 3e-05
+ },
+ "validation": {
+  "meanLossByLearningRate": {
+   "3e-05": 0.1292,
+   "6e-05": 0.15733
+  }
+ },
+ "test": {
+  "mean": {
+   "fr": 0.8188932077820966,
+   "ar": 0.839212228101117,
+   "precision": 0.8286198633013159,
+   "recall": 0.5067204301075269,
+   "recallFr": 0.510752688172043,
+   "recallAr": 0.5026881720430108,
+   "gapPoints": 2.03,
+   "meanRunGapPoints": 2.03,
+   "runs": 3
+  },
+  "runs": [
+   {
+    "seed": 1,
+    "seconds": 405.1,
+    "thresholds": {
+     "Q_FEVER": 0.7,
+     "Q_RUNNY_NOSE": 0.7,
+     "Q_SNEEZING": 0.7,
+     "Q_SORE_THROAT": 0.97,
+     "Q_PAIN_SWALLOWING": 0.7,
+     "Q_COUGH": 0.7,
+     "Q_HEADACHE": 0.7,
+     "Q_HEAD_BAND": 0.7,
+     "Q_LOOSE_STOOLS": 0.7,
+     "Q_STOMACH_CRAMPS": 0.9,
+     "Q_BURNING_AFTER_MEALS": 0.85,
+     "Q_SOUR_TASTE": 0.85,
+     "Q_BREATHING_DIFFICULTY": 0.7,
+     "Q_HIGH_FEVER": 0.85,
+     "Q_STIFF_NECK": 0.7,
+     "Q_SUDDEN_SEVERE_HEADACHE": 0.7,
+     "Q_BLOOD_IN_STOOL": 0.7,
+     "Q_DEHYDRATION": 0.7,
+     "Q_CHEST_PAIN_EFFORT": 0.7
+    },
+    "validation": {
+     "fr": 1.0,
+     "ar": 1.0,
+     "precision": 1.0,
+     "recall": 0.6140350877192983,
+     "recallFr": 0.631578947368421,
+     "recallAr": 0.5964912280701754,
+     "gapPoints": 0.0
+    },
+    "headline": {
+     "fr": 0.8271604938271605,
+     "ar": 0.8271604938271605,
+     "precision": 0.8271604938271605,
+     "recall": 0.5403225806451613,
+     "recallFr": 0.5403225806451613,
+     "recallAr": 0.5403225806451613,
+     "gapPoints": 0.0
+    },
+    "score": {
+     "all": {
+      "proposed": 162,
+      "correct": 134,
+      "gold": 248,
+      "precision": 0.8271604938271605,
+      "recall": 0.5403225806451613,
+      "macroPrecision": 0.7472844693432928,
+      "macroRecall": 0.44356630211893366,
+      "descriptions": 100,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 28,
+        "correct": 27,
+        "gold": 36,
+        "precision": 0.9642857142857143,
+        "recall": 0.75
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 17,
+        "correct": 15,
+        "gold": 18,
+        "precision": 0.8823529411764706,
+        "recall": 0.8333333333333334
+       },
+       "Q_SNEEZING": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 16,
+        "precision": 1.0,
+        "recall": 0.1875
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 14,
+        "correct": 10,
+        "gold": 20,
+        "precision": 0.7142857142857143,
+        "recall": 0.5
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 6,
+        "correct": 3,
+        "gold": 10,
+        "precision": 0.5,
+        "recall": 0.3
+       },
+       "Q_COUGH": {
+        "proposed": 10,
+        "correct": 9,
+        "gold": 16,
+        "precision": 0.9,
+        "recall": 0.5625
+       },
+       "Q_HEADACHE": {
+        "proposed": 21,
+        "correct": 21,
+        "gold": 22,
+        "precision": 1.0,
+        "recall": 0.9545454545454546
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 5,
+        "correct": 5,
+        "gold": 10,
+        "precision": 1.0,
+        "recall": 0.5
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 17,
+        "correct": 14,
+        "gold": 20,
+        "precision": 0.8235294117647058,
+        "recall": 0.7
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 4,
+        "correct": 0,
+        "gold": 8,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 7,
+        "correct": 7,
+        "gold": 16,
+        "precision": 1.0,
+        "recall": 0.4375
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 6,
+        "correct": 6,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.75
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 6,
+        "precision": 1.0,
+        "recall": 0.5
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 6,
+        "correct": 4,
+        "gold": 14,
+        "precision": 0.6666666666666666,
+        "recall": 0.2857142857142857
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 3,
+        "correct": 2,
+        "gold": 8,
+        "precision": 0.6666666666666666,
+        "recall": 0.25
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 5,
+        "correct": 0,
+        "gold": 6,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 3,
+        "correct": 1,
+        "gold": 4,
+        "precision": 0.3333333333333333,
+        "recall": 0.25
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 4,
+        "correct": 4,
+        "gold": 6,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 4,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "fr": {
+      "proposed": 81,
+      "correct": 67,
+      "gold": 124,
+      "precision": 0.8271604938271605,
+      "recall": 0.5403225806451613,
+      "macroPrecision": 0.7694444444444444,
+      "macroRecall": 0.4483272575377838,
+      "descriptions": 50,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 15,
+        "correct": 14,
+        "gold": 18,
+        "precision": 0.9333333333333333,
+        "recall": 0.7777777777777778
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 7,
+        "correct": 7,
+        "gold": 9,
+        "precision": 1.0,
+        "recall": 0.7777777777777778
+       },
+       "Q_SNEEZING": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.25
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 8,
+        "correct": 5,
+        "gold": 10,
+        "precision": 0.625,
+        "recall": 0.5
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 3,
+        "correct": 2,
+        "gold": 5,
+        "precision": 0.6666666666666666,
+        "recall": 0.4
+       },
+       "Q_COUGH": {
+        "proposed": 5,
+        "correct": 5,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.625
+       },
+       "Q_HEADACHE": {
+        "proposed": 10,
+        "correct": 10,
+        "gold": 11,
+        "precision": 1.0,
+        "recall": 0.9090909090909091
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 5,
+        "precision": 1.0,
+        "recall": 0.4
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 8,
+        "correct": 7,
+        "gold": 10,
+        "precision": 0.875,
+        "recall": 0.7
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 3,
+        "correct": 0,
+        "gold": 4,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.25
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 4,
+        "precision": 1.0,
+        "recall": 0.75
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 3,
+        "precision": 1.0,
+        "recall": 0.3333333333333333
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 4,
+        "correct": 3,
+        "gold": 7,
+        "precision": 0.75,
+        "recall": 0.42857142857142855
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 2,
+        "correct": 1,
+        "gold": 4,
+        "precision": 0.5,
+        "recall": 0.25
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 2,
+        "correct": 0,
+        "gold": 3,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 2,
+        "correct": 1,
+        "gold": 2,
+        "precision": 0.5,
+        "recall": 0.5
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 3,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 2,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "ar": {
+      "proposed": 81,
+      "correct": 67,
+      "gold": 124,
+      "precision": 0.8271604938271605,
+      "recall": 0.5403225806451613,
+      "macroPrecision": 0.7246913580246913,
+      "macroRecall": 0.43880534670008353,
+      "descriptions": 50,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 13,
+        "correct": 13,
+        "gold": 18,
+        "precision": 1.0,
+        "recall": 0.7222222222222222
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 10,
+        "correct": 8,
+        "gold": 9,
+        "precision": 0.8,
+        "recall": 0.8888888888888888
+       },
+       "Q_SNEEZING": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.125
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 6,
+        "correct": 5,
+        "gold": 10,
+        "precision": 0.8333333333333334,
+        "recall": 0.5
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 3,
+        "correct": 1,
+        "gold": 5,
+        "precision": 0.3333333333333333,
+        "recall": 0.2
+       },
+       "Q_COUGH": {
+        "proposed": 5,
+        "correct": 4,
+        "gold": 8,
+        "precision": 0.8,
+        "recall": 0.5
+       },
+       "Q_HEADACHE": {
+        "proposed": 11,
+        "correct": 11,
+        "gold": 11,
+        "precision": 1.0,
+        "recall": 1.0
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 5,
+        "precision": 1.0,
+        "recall": 0.6
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 9,
+        "correct": 7,
+        "gold": 10,
+        "precision": 0.7777777777777778,
+        "recall": 0.7
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 4,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 5,
+        "correct": 5,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.625
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 4,
+        "precision": 1.0,
+        "recall": 0.75
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 3,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 2,
+        "correct": 1,
+        "gold": 7,
+        "precision": 0.5,
+        "recall": 0.14285714285714285
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 4,
+        "precision": 1.0,
+        "recall": 0.25
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 3,
+        "correct": 0,
+        "gold": 3,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 2,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 3,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 2,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "gapPoints": 0.0
+    }
+   },
+   {
+    "seed": 2,
+    "seconds": 398.5,
+    "thresholds": {
+     "Q_FEVER": 0.7,
+     "Q_RUNNY_NOSE": 0.7,
+     "Q_SNEEZING": 0.7,
+     "Q_SORE_THROAT": 0.9,
+     "Q_PAIN_SWALLOWING": 0.85,
+     "Q_COUGH": 0.85,
+     "Q_HEADACHE": 0.7,
+     "Q_HEAD_BAND": 0.7,
+     "Q_LOOSE_STOOLS": 0.7,
+     "Q_STOMACH_CRAMPS": 0.97,
+     "Q_BURNING_AFTER_MEALS": 0.9,
+     "Q_SOUR_TASTE": 0.99,
+     "Q_BREATHING_DIFFICULTY": 0.95,
+     "Q_HIGH_FEVER": 0.7,
+     "Q_STIFF_NECK": 0.7,
+     "Q_SUDDEN_SEVERE_HEADACHE": 0.7,
+     "Q_BLOOD_IN_STOOL": 0.7,
+     "Q_DEHYDRATION": 0.7,
+     "Q_CHEST_PAIN_EFFORT": 0.7
+    },
+    "validation": {
+     "fr": 1.0,
+     "ar": 1.0,
+     "precision": 1.0,
+     "recall": 0.543859649122807,
+     "recallFr": 0.5789473684210527,
+     "recallAr": 0.5087719298245614,
+     "gapPoints": 0.0
+    },
+    "headline": {
+     "fr": 0.8243243243243243,
+     "ar": 0.8333333333333334,
+     "precision": 0.8287671232876712,
+     "recall": 0.4879032258064516,
+     "recallFr": 0.49193548387096775,
+     "recallAr": 0.4838709677419355,
+     "gapPoints": 0.9
+    },
+    "score": {
+     "all": {
+      "proposed": 146,
+      "correct": 121,
+      "gold": 248,
+      "precision": 0.8287671232876712,
+      "recall": 0.4879032258064516,
+      "macroPrecision": 0.7522321428571429,
+      "macroRecall": 0.37351522746259586,
+      "descriptions": 100,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 28,
+        "correct": 26,
+        "gold": 36,
+        "precision": 0.9285714285714286,
+        "recall": 0.7222222222222222
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 18,
+        "correct": 15,
+        "gold": 18,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334
+       },
+       "Q_SNEEZING": {
+        "proposed": 4,
+        "correct": 3,
+        "gold": 16,
+        "precision": 0.75,
+        "recall": 0.1875
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 16,
+        "correct": 12,
+        "gold": 20,
+        "precision": 0.75,
+        "recall": 0.6
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 10,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_COUGH": {
+        "proposed": 7,
+        "correct": 6,
+        "gold": 16,
+        "precision": 0.8571428571428571,
+        "recall": 0.375
+       },
+       "Q_HEADACHE": {
+        "proposed": 20,
+        "correct": 20,
+        "gold": 22,
+        "precision": 1.0,
+        "recall": 0.9090909090909091
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 6,
+        "correct": 6,
+        "gold": 10,
+        "precision": 1.0,
+        "recall": 0.6
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 16,
+        "correct": 14,
+        "gold": 20,
+        "precision": 0.875,
+        "recall": 0.7
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 2,
+        "correct": 0,
+        "gold": 8,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 5,
+        "correct": 5,
+        "gold": 16,
+        "precision": 1.0,
+        "recall": 0.3125
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.375
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 6,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 8,
+        "correct": 5,
+        "gold": 14,
+        "precision": 0.625,
+        "recall": 0.35714285714285715
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.125
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 5,
+        "correct": 0,
+        "gold": 6,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 3,
+        "correct": 2,
+        "gold": 4,
+        "precision": 0.6666666666666666,
+        "recall": 0.5
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 4,
+        "correct": 3,
+        "gold": 6,
+        "precision": 0.75,
+        "recall": 0.5
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 4,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "fr": {
+      "proposed": 74,
+      "correct": 61,
+      "gold": 124,
+      "precision": 0.8243243243243243,
+      "recall": 0.49193548387096775,
+      "macroPrecision": 0.7321304563492064,
+      "macroRecall": 0.3923729778992937,
+      "descriptions": 50,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 16,
+        "correct": 15,
+        "gold": 18,
+        "precision": 0.9375,
+        "recall": 0.8333333333333334
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 7,
+        "correct": 6,
+        "gold": 9,
+        "precision": 0.8571428571428571,
+        "recall": 0.6666666666666666
+       },
+       "Q_SNEEZING": {
+        "proposed": 2,
+        "correct": 1,
+        "gold": 8,
+        "precision": 0.5,
+        "recall": 0.125
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 9,
+        "correct": 7,
+        "gold": 10,
+        "precision": 0.7777777777777778,
+        "recall": 0.7
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 5,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_COUGH": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.375
+       },
+       "Q_HEADACHE": {
+        "proposed": 9,
+        "correct": 9,
+        "gold": 11,
+        "precision": 1.0,
+        "recall": 0.8181818181818182
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 5,
+        "precision": 1.0,
+        "recall": 0.6
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 8,
+        "correct": 7,
+        "gold": 10,
+        "precision": 0.875,
+        "recall": 0.7
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 4,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.125
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 4,
+        "precision": 1.0,
+        "recall": 0.5
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 3,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 5,
+        "correct": 3,
+        "gold": 7,
+        "precision": 0.6,
+        "recall": 0.42857142857142855
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 4,
+        "precision": 1.0,
+        "recall": 0.25
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 2,
+        "correct": 0,
+        "gold": 3,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 3,
+        "correct": 2,
+        "gold": 2,
+        "precision": 0.6666666666666666,
+        "recall": 1.0
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 2,
+        "correct": 1,
+        "gold": 3,
+        "precision": 0.5,
+        "recall": 0.3333333333333333
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 2,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "ar": {
+      "proposed": 72,
+      "correct": 60,
+      "gold": 124,
+      "precision": 0.8333333333333334,
+      "recall": 0.4838709677419355,
+      "macroPrecision": 0.767200061842919,
+      "macroRecall": 0.35465747702589806,
+      "descriptions": 50,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 12,
+        "correct": 11,
+        "gold": 18,
+        "precision": 0.9166666666666666,
+        "recall": 0.6111111111111112
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 11,
+        "correct": 9,
+        "gold": 9,
+        "precision": 0.8181818181818182,
+        "recall": 1.0
+       },
+       "Q_SNEEZING": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.25
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 7,
+        "correct": 5,
+        "gold": 10,
+        "precision": 0.7142857142857143,
+        "recall": 0.5
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 5,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_COUGH": {
+        "proposed": 4,
+        "correct": 3,
+        "gold": 8,
+        "precision": 0.75,
+        "recall": 0.375
+       },
+       "Q_HEADACHE": {
+        "proposed": 11,
+        "correct": 11,
+        "gold": 11,
+        "precision": 1.0,
+        "recall": 1.0
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 5,
+        "precision": 1.0,
+        "recall": 0.6
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 8,
+        "correct": 7,
+        "gold": 10,
+        "precision": 0.875,
+        "recall": 0.7
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 4,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 4,
+        "correct": 4,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.5
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 4,
+        "precision": 1.0,
+        "recall": 0.25
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 3,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 3,
+        "correct": 2,
+        "gold": 7,
+        "precision": 0.6666666666666666,
+        "recall": 0.2857142857142857
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 4,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 3,
+        "correct": 0,
+        "gold": 3,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 2,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 3,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 2,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "gapPoints": 0.9
+    }
+   },
+   {
+    "seed": 3,
+    "seconds": 396.9,
+    "thresholds": {
+     "Q_FEVER": 0.7,
+     "Q_RUNNY_NOSE": 0.9,
+     "Q_SNEEZING": 0.7,
+     "Q_SORE_THROAT": 0.95,
+     "Q_PAIN_SWALLOWING": 0.7,
+     "Q_COUGH": 0.7,
+     "Q_HEADACHE": 0.7,
+     "Q_HEAD_BAND": 0.7,
+     "Q_LOOSE_STOOLS": 0.7,
+     "Q_STOMACH_CRAMPS": 0.97,
+     "Q_BURNING_AFTER_MEALS": 0.8,
+     "Q_SOUR_TASTE": 0.97,
+     "Q_BREATHING_DIFFICULTY": 0.7,
+     "Q_HIGH_FEVER": 0.8,
+     "Q_STIFF_NECK": 0.7,
+     "Q_SUDDEN_SEVERE_HEADACHE": 0.7,
+     "Q_BLOOD_IN_STOOL": 0.7,
+     "Q_DEHYDRATION": 0.7,
+     "Q_CHEST_PAIN_EFFORT": 0.7
+    },
+    "validation": {
+     "fr": 0.9615384615384616,
+     "ar": 1.0,
+     "precision": 0.9811320754716981,
+     "recall": 0.45614035087719296,
+     "recallFr": 0.43859649122807015,
+     "recallAr": 0.47368421052631576,
+     "gapPoints": 3.85
+    },
+    "headline": {
+     "fr": 0.8051948051948052,
+     "ar": 0.8571428571428571,
+     "precision": 0.8299319727891157,
+     "recall": 0.49193548387096775,
+     "recallFr": 0.5,
+     "recallAr": 0.4838709677419355,
+     "gapPoints": 5.19
+    },
+    "score": {
+     "all": {
+      "proposed": 147,
+      "correct": 122,
+      "gold": 248,
+      "precision": 0.8299319727891157,
+      "recall": 0.49193548387096775,
+      "macroPrecision": 0.7001483084816419,
+      "macroRecall": 0.39327295511506033,
+      "descriptions": 100,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 28,
+        "correct": 24,
+        "gold": 36,
+        "precision": 0.8571428571428571,
+        "recall": 0.6666666666666666
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 12,
+        "correct": 12,
+        "gold": 18,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+       },
+       "Q_SNEEZING": {
+        "proposed": 6,
+        "correct": 5,
+        "gold": 16,
+        "precision": 0.8333333333333334,
+        "recall": 0.3125
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 11,
+        "correct": 8,
+        "gold": 20,
+        "precision": 0.7272727272727273,
+        "recall": 0.4
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 8,
+        "correct": 6,
+        "gold": 10,
+        "precision": 0.75,
+        "recall": 0.6
+       },
+       "Q_COUGH": {
+        "proposed": 7,
+        "correct": 6,
+        "gold": 16,
+        "precision": 0.8571428571428571,
+        "recall": 0.375
+       },
+       "Q_HEADACHE": {
+        "proposed": 20,
+        "correct": 20,
+        "gold": 22,
+        "precision": 1.0,
+        "recall": 0.9090909090909091
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 6,
+        "correct": 6,
+        "gold": 10,
+        "precision": 1.0,
+        "recall": 0.6
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 18,
+        "correct": 17,
+        "gold": 20,
+        "precision": 0.9444444444444444,
+        "recall": 0.85
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 2,
+        "correct": 0,
+        "gold": 8,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 7,
+        "correct": 7,
+        "gold": 16,
+        "precision": 1.0,
+        "recall": 0.4375
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 4,
+        "correct": 4,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.5
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 6,
+        "precision": 1.0,
+        "recall": 0.16666666666666666
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 3,
+        "correct": 1,
+        "gold": 14,
+        "precision": 0.3333333333333333,
+        "recall": 0.07142857142857142
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 8,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 6,
+        "correct": 0,
+        "gold": 6,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 2,
+        "correct": 1,
+        "gold": 4,
+        "precision": 0.5,
+        "recall": 0.25
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 5,
+        "correct": 4,
+        "gold": 6,
+        "precision": 0.8,
+        "recall": 0.6666666666666666
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 4,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "fr": {
+      "proposed": 77,
+      "correct": 62,
+      "gold": 124,
+      "precision": 0.8051948051948052,
+      "recall": 0.5,
+      "macroPrecision": 0.7188997821350762,
+      "macroRecall": 0.4084358623832308,
+      "descriptions": 50,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 17,
+        "correct": 14,
+        "gold": 18,
+        "precision": 0.8235294117647058,
+        "recall": 0.7777777777777778
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 5,
+        "correct": 5,
+        "gold": 9,
+        "precision": 1.0,
+        "recall": 0.5555555555555556
+       },
+       "Q_SNEEZING": {
+        "proposed": 3,
+        "correct": 2,
+        "gold": 8,
+        "precision": 0.6666666666666666,
+        "recall": 0.25
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 5,
+        "correct": 4,
+        "gold": 10,
+        "precision": 0.8,
+        "recall": 0.4
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 4,
+        "correct": 3,
+        "gold": 5,
+        "precision": 0.75,
+        "recall": 0.6
+       },
+       "Q_COUGH": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.375
+       },
+       "Q_HEADACHE": {
+        "proposed": 10,
+        "correct": 10,
+        "gold": 11,
+        "precision": 1.0,
+        "recall": 0.9090909090909091
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 5,
+        "precision": 1.0,
+        "recall": 0.6
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 10,
+        "correct": 9,
+        "gold": 10,
+        "precision": 0.9,
+        "recall": 0.9
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 4,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.25
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 4,
+        "precision": 1.0,
+        "recall": 0.5
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 1,
+        "correct": 1,
+        "gold": 3,
+        "precision": 1.0,
+        "recall": 0.3333333333333333
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 2,
+        "correct": 1,
+        "gold": 7,
+        "precision": 0.5,
+        "recall": 0.14285714285714285
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 4,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 4,
+        "correct": 0,
+        "gold": 3,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 2,
+        "correct": 1,
+        "gold": 2,
+        "precision": 0.5,
+        "recall": 0.5
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 3,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 2,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "ar": {
+      "proposed": 70,
+      "correct": 60,
+      "gold": 124,
+      "precision": 0.8571428571428571,
+      "recall": 0.4838709677419355,
+      "macroPrecision": 0.7161616161616161,
+      "macroRecall": 0.37811004784688995,
+      "descriptions": 50,
+      "perQuestion": {
+       "Q_FEVER": {
+        "proposed": 11,
+        "correct": 10,
+        "gold": 18,
+        "precision": 0.9090909090909091,
+        "recall": 0.5555555555555556
+       },
+       "Q_RUNNY_NOSE": {
+        "proposed": 7,
+        "correct": 7,
+        "gold": 9,
+        "precision": 1.0,
+        "recall": 0.7777777777777778
+       },
+       "Q_SNEEZING": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.375
+       },
+       "Q_SORE_THROAT": {
+        "proposed": 6,
+        "correct": 4,
+        "gold": 10,
+        "precision": 0.6666666666666666,
+        "recall": 0.4
+       },
+       "Q_PAIN_SWALLOWING": {
+        "proposed": 4,
+        "correct": 3,
+        "gold": 5,
+        "precision": 0.75,
+        "recall": 0.6
+       },
+       "Q_COUGH": {
+        "proposed": 4,
+        "correct": 3,
+        "gold": 8,
+        "precision": 0.75,
+        "recall": 0.375
+       },
+       "Q_HEADACHE": {
+        "proposed": 10,
+        "correct": 10,
+        "gold": 11,
+        "precision": 1.0,
+        "recall": 0.9090909090909091
+       },
+       "Q_HEAD_BAND": {
+        "proposed": 3,
+        "correct": 3,
+        "gold": 5,
+        "precision": 1.0,
+        "recall": 0.6
+       },
+       "Q_LOOSE_STOOLS": {
+        "proposed": 8,
+        "correct": 8,
+        "gold": 10,
+        "precision": 1.0,
+        "recall": 0.8
+       },
+       "Q_STOMACH_CRAMPS": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 4,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BURNING_AFTER_MEALS": {
+        "proposed": 5,
+        "correct": 5,
+        "gold": 8,
+        "precision": 1.0,
+        "recall": 0.625
+       },
+       "Q_SOUR_TASTE": {
+        "proposed": 2,
+        "correct": 2,
+        "gold": 4,
+        "precision": 1.0,
+        "recall": 0.5
+       },
+       "Q_BREATHING_DIFFICULTY": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 3,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_HIGH_FEVER": {
+        "proposed": 1,
+        "correct": 0,
+        "gold": 7,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_STIFF_NECK": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 4,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_SUDDEN_SEVERE_HEADACHE": {
+        "proposed": 2,
+        "correct": 0,
+        "gold": 3,
+        "precision": 0.0,
+        "recall": 0.0
+       },
+       "Q_BLOOD_IN_STOOL": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 2,
+        "precision": null,
+        "recall": 0.0
+       },
+       "Q_DEHYDRATION": {
+        "proposed": 3,
+        "correct": 2,
+        "gold": 3,
+        "precision": 0.6666666666666666,
+        "recall": 0.6666666666666666
+       },
+       "Q_CHEST_PAIN_EFFORT": {
+        "proposed": 0,
+        "correct": 0,
+        "gold": 2,
+        "precision": null,
+        "recall": 0.0
+       }
+      }
+     },
+     "gapPoints": 5.19
+    }
+   }
+  ]
+ },
+ "latency": {
+  "medianMs": 26.0,
+  "p95Ms": 33.8,
+  "descriptions": 100,
+  "device": "cpu",
+  "threads": 4,
+  "cpu": "x86_64",
+  "cpuCount": 4
+ },
+ "environment": {
+  "torch": "2.15.0+cu132",
+  "transformers": "5.27.1",
+  "python": "3.12.3",
+  "trainedOn": "cpu"
+ },
+ "secondsTotal": 2402.0,
+ "finishedAt": "2026-12-13T10:03:52+00:00"
+}

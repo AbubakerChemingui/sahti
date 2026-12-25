@@ -4,14 +4,25 @@ DS_BREATHING,fr,difficulté à respirer
 DS_BREATHING,fr,je n'arrive pas à respirer
 DS_BREATHING,fr,j'étouffe
 DS_BREATHING,fr,essoufflé
+DS_BREATHING,fr,respire mal
+DS_BREATHING,fr,gêne pour respirer
 DS_BREATHING,ar,صعوبة في التنفس
 DS_BREATHING,ar,ضيق في التنفس
 DS_BREATHING,ar,لا أستطيع التنفس
+DS_BREATHING,ar,أتنفس بصعوبة
 DS_BREATHING,dialect,ma najjamch nitnaffes
 DS_BREATHING,dialect,ما نجمش نتنفس
 DS_CHEST_PAIN,fr,douleur dans la poitrine
 DS_CHEST_PAIN,fr,mal à la poitrine
+DS_CHEST_PAIN,fr,douleur à la poitrine
+DS_CHEST_PAIN,fr,douleurs à la poitrine
+DS_CHEST_PAIN,fr,douleur thoracique
+DS_CHEST_PAIN,fr,poitrine me fait mal
+DS_CHEST_PAIN,fr,poitrine serrée
+DS_CHEST_PAIN,fr,serre dans la poitrine
 DS_CHEST_PAIN,ar,ألم في الصدر
+DS_CHEST_PAIN,ar,وجع في الصدر
+DS_CHEST_PAIN,ar,صدري يؤلمني
 DS_STIFF_NECK,fr,nuque raide
 DS_STIFF_NECK,ar,تصلب الرقبة
 DS_SUDDEN_HEADACHE,fr,pire mal de tête de ma vie
