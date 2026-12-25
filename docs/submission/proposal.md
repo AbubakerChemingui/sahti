@@ -76,7 +76,7 @@ A **deterministic rules engine**, never the AI, chooses every medicine and dose,
 **Course MVP** (what the demo runs, [ADR 0004](../decisions/0004-mvp-web-client-and-technical-choices.md)):
 
 - a web client served by the FastAPI backend;
-- DRAFT demo data for 5 illnesses;
+- DRAFT demo data for the 20 illnesses in scope;
 - simple stand-ins for the two models, with the same interfaces.
 
 ## 4. User stories and acceptance criteria

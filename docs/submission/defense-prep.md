@@ -19,7 +19,7 @@
 | 2:15 | Answer the danger questions → result | "Danger questions always come first. The result is a sore throat, with the confidence and the reasons. Remedies come first, then OTC medicines with the exact dose. The AI didn't choose these: the rules engine did, from data." Answer **Oui** to « Avez-vous mal en avalant ? » to also show the "a doctor may need to prescribe" message. |
 | 3:15 | New consultation → answer **Oui** to "Avez-vous du mal à respirer ?" | "A danger sign: 190 and 198. The notice stays on every screen and on the result; even 'back' can't remove it." |
 | 4:00 | Settings → العربية → open the home screen | "Fully right-to-left Arabic." |
-| 4:30 | CI page or the report | "480 tests, 94 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
+| 4:30 | CI page or the report | "552 tests, 94 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
 
 **If something fails live:** stay calm, open the [user guide](../user-guide.md), which has screenshots of every step, and continue from it.
 
@@ -45,6 +45,8 @@
   It was my decision (`I7-Q4`), against the analyst's advice. Stopping the app leaves a frightened person with nothing. The notice with 190 / 198 stays on every screen, so the person is told clearly and still gets safe advice. The risk is recorded (R-17), the logs count every result shown under a notice, and I'll review it with the pharmacist.
 - **How do you know a refactor didn't break safety?**
   The tests pass, but I also compared the old and new functions on random inputs. For example, `recommend` was compared on 20 000 random profiles, with identical output (report §2). CI also enforces ≥ 95 % branch coverage on the safety modules.
+- **How can it cover 20 illnesses without a pharmacist?**
+  All 20 are drafts, and every screen says so. The 15 added last come from ameli.fr and NHS pages, row by row, and I added no medicine and no dose. In simulated consultations the app finds the right illness 84 % of the time (91 % with 5 illnesses) in about 11 questions. That simulation is optimistic, because it uses the same estimates as the classifier. The cold is the hardest, because it looks like flu, allergy and sinusitis.
 - **What if the user types an allergy, an illness or a medicine the app doesn't know?**
   It's saved, but because Sahti can't check it, no medicine is suggested at all; only safe remedies. Fail closed.
 - **A child's weight is uncertain?**

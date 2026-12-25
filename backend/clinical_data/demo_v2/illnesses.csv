@@ -1,0 +1,21 @@
+code,labelFr,labelAr,minAgeMonths,maxAgeMonths,sexRestriction,followUpDays
+COLD,Rhume,زكام,24,1440,ANY,7
+SORE_THROAT,Mal de gorge (angine),التهاب الحلق,24,1440,ANY,3
+TENSION_HEADACHE,Céphalée de tension,صداع التوتر,72,1440,ANY,3
+DIARRHOEA,Diarrhée,إسهال,24,1440,ANY,2
+HEARTBURN,Brûlures d'estomac,حرقة المعدة,144,1440,ANY,7
+FLU,Grippe,الإنفلونزا,24,1440,ANY,3
+ALLERGIC_RHINITIS,Allergie saisonnière (rhinite allergique),حساسية موسمية (التهاب الأنف التحسسي),24,1440,ANY,7
+COUGH,Toux aiguë,سعال حاد,24,1440,ANY,7
+CONSTIPATION,Constipation,إمساك,216,1440,ANY,7
+MUSCLE_PAIN,"Douleur musculaire ou du dos, petite entorse",ألم في العضلات أو الظهر أو التواء بسيط,144,1440,ANY,7
+PERIOD_PAIN,Règles douloureuses,آلام الدورة الشهرية,144,660,F,3
+SINUSITIS,Sinusite aiguë,التهاب الجيوب الأنفية الحاد,120,1440,ANY,3
+ALLERGIC_EYES,Yeux irrités par une allergie (conjonctivite allergique),حساسية العين (التهاب الملتحمة التحسسي),24,1440,ANY,3
+MOTION_SICKNESS,Mal des transports,دوار السفر,24,1440,ANY,2
+MOUTH_ULCER,Aphte,قرحة الفم,24,1440,ANY,14
+INSECT_BITE,Piqûre d'insecte,لسعة حشرة,24,1440,ANY,3
+SUNBURN,Coup de soleil ou petite brûlure,حروق الشمس أو حرق بسيط,24,1440,ANY,3
+SKIN_FUNGUS,Pied d'athlète ou mycose de la peau,فطريات القدم أو الجلد,24,1440,ANY,14
+ACNE,Acné légère,حب شباب خفيف,144,1440,ANY,28
+DANDRUFF,Pellicules,قشرة الرأس,24,1440,ANY,28

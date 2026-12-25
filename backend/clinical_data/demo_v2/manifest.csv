@@ -1,0 +1,2 @@
+bundleName,preparedBy,reviewStatus,reviewerName,notes
+demo_v2,Abubaker (with Claude),DRAFT,,DEMO DATA FOR THE COURSE MVP — NOT VALIDATED BY A PHARMACIST — NOT FOR REAL USE. 20 illnesses; the 15 new ones are drafted from public health pages (see docs/clinical-review/sources-demo-v2.md)

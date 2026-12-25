@@ -27,7 +27,7 @@ def keyword_reader():
     from app.clinical import load_bundle
     from app.engine.reader import convert
 
-    snap = load_bundle()
+    snap = load_bundle("demo_v1")   # the question bank the descriptions were labelled with
 
     def read(text: str) -> dict:
         return {i["questionCode"]: i["value"] for i in convert(snap, text) if i["questionCode"] in QUESTIONS}

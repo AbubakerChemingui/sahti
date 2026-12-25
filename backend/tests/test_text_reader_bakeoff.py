@@ -14,7 +14,7 @@ SPLIT = data.load_split()
 
 
 def test_the_labelled_questions_are_the_yes_no_questions_of_the_bank():
-    snap = load_bundle()
+    snap = load_bundle("demo_v1")
     assert tuple(code for code, q in snap.questions.items() if q.answer_type == "YES_NO_UNSURE") == QUESTIONS
 
 

@@ -1,0 +1,57 @@
+dangerSignCode,language,phrase
+DS_BREATHING,fr,du mal à respirer
+DS_BREATHING,fr,difficulté à respirer
+DS_BREATHING,fr,je n'arrive pas à respirer
+DS_BREATHING,fr,j'étouffe
+DS_BREATHING,fr,essoufflé
+DS_BREATHING,fr,respire mal
+DS_BREATHING,fr,gêne pour respirer
+DS_BREATHING,ar,صعوبة في التنفس
+DS_BREATHING,ar,ضيق في التنفس
+DS_BREATHING,ar,لا أستطيع التنفس
+DS_BREATHING,ar,أتنفس بصعوبة
+DS_BREATHING,dialect,ma najjamch nitnaffes
+DS_BREATHING,dialect,ما نجمش نتنفس
+DS_CHEST_PAIN,fr,douleur dans la poitrine
+DS_CHEST_PAIN,fr,mal à la poitrine
+DS_CHEST_PAIN,fr,douleur à la poitrine
+DS_CHEST_PAIN,fr,douleurs à la poitrine
+DS_CHEST_PAIN,fr,douleur thoracique
+DS_CHEST_PAIN,fr,poitrine me fait mal
+DS_CHEST_PAIN,fr,poitrine serrée
+DS_CHEST_PAIN,fr,serre dans la poitrine
+DS_CHEST_PAIN,ar,ألم في الصدر
+DS_CHEST_PAIN,ar,وجع في الصدر
+DS_CHEST_PAIN,ar,صدري يؤلمني
+DS_STIFF_NECK,fr,nuque raide
+DS_STIFF_NECK,ar,تصلب الرقبة
+DS_SUDDEN_HEADACHE,fr,pire mal de tête de ma vie
+DS_SUDDEN_HEADACHE,ar,أسوأ صداع في حياتي
+DS_BLOOD_STOOL,fr,sang dans les selles
+DS_BLOOD_STOOL,ar,دم في البراز
+DS_FACE_SWELLING,fr,langue gonflée
+DS_FACE_SWELLING,fr,lèvres gonflées
+DS_FACE_SWELLING,fr,visage gonflé
+DS_FACE_SWELLING,ar,لساني منتفخ
+DS_FACE_SWELLING,ar,شفتاي منتفختان
+DS_FACE_SWELLING,ar,وجهي منتفخ
+DS_SEVERE_ALLERGY,fr,plaques sur tout le corps
+DS_SEVERE_ALLERGY,fr,je vais m'évanouir
+DS_SEVERE_ALLERGY,ar,طفح في كامل الجسم
+DS_BLOOD_COUGH,fr,crache du sang
+DS_BLOOD_COUGH,fr,tousse du sang
+DS_BLOOD_COUGH,ar,أبصق دم
+DS_BLOOD_COUGH,ar,دم مع السعال
+DS_EYE_SWELLING,fr,œil gonflé
+DS_EYE_SWELLING,fr,oeil gonflé
+DS_EYE_SWELLING,ar,عيني منتفخة
+DS_VISION,fr,vue trouble
+DS_VISION,fr,vision trouble
+DS_VISION,fr,vois flou
+DS_VISION,ar,رؤيتي ضبابية
+DS_LEG_WEAKNESS,fr,jambes engourdies
+DS_LEG_WEAKNESS,fr,jambe engourdie
+DS_LEG_WEAKNESS,fr,ne sens plus mes jambes
+DS_LEG_WEAKNESS,ar,تنميل في الساقين
+DS_BLOCKED_BOWEL,fr,évacuer de gaz
+DS_BLOCKED_BOWEL,ar,احتباس الغازات

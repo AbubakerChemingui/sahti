@@ -9,7 +9,7 @@
   nothing. New consultations use the new version; in-progress ones keep theirs (§16.3).
 
 Versions imported here are stored in the database and named ``v<number>``. The DRAFT demo bundle
-shipped with the code (``backend/clinical_data/demo_v1``) stays the active data until a first
+shipped with the code (``backend/clinical_data/demo_v2``) stays the active data until a first
 version is activated.
 
 The database is the only record of which version is active: every server process reads it on each

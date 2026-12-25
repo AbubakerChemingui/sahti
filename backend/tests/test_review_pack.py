@@ -18,13 +18,21 @@ def test_review_workbook_has_every_sheet_and_a_decision_column(tmp_path):
     out = pack.build(pack.DEFAULT_BUNDLE, tmp_path / "review.xlsx")
     wb = openpyxl.load_workbook(out)
     for name in ("Lisez-moi", "Posologies", "Trous de posologie", "Contre-indications", "Matrice CI",
-                 "Signes de danger", "Questions ouvertes", "Maladies à compléter"):
+                 "Signes de danger", "Questions ouvertes"):
         assert name in wb.sheetnames
     headers = [c.value for c in wb["Posologies"][4]]
     assert "Décision" in headers and "Source / référence" in headers
     # every dose band of the bundle is listed
     bands = [r for r in wb["Posologies"].iter_rows(min_row=5, values_only=True) if r[0] and r[4]]
     assert len(bands) == len(pack.read(pack.DEFAULT_BUNDLE, "dose_rules.csv"))
+
+
+@pytest.mark.parametrize("bundle, blank", [("demo_v1", 15), ("demo_v2", 0)])
+def test_illnesses_without_data_get_a_blank_form(tmp_path, bundle, blank):
+    wb = openpyxl.load_workbook(pack.build(pack.DEFAULT_BUNDLE.parent / bundle, tmp_path / "review.xlsx"))
+    assert ("Maladies à compléter" in wb.sheetnames) == (blank > 0)
+    if blank:
+        assert len([r for r in wb["Maladies à compléter"].iter_rows(min_row=5, values_only=True) if r[0]]) == blank
 
 
 def test_gap_check_finds_teenagers_under_40_kg_without_paracetamol():

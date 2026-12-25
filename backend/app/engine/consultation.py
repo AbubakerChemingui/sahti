@@ -253,9 +253,24 @@ def _danger_check_failed(state: dict) -> None:
     _finish_referral(state, "REFERRAL_FAILURE")
 
 
+def _known_answers(snap: Snapshot, state: dict) -> dict:
+    """The user's answers, plus NO to the questions that only make sense for the other sex: a man is not asked about
+    period pain, and that illness does not stay "still likely" for him.
+
+    Such a question is one whose YES points, more likely than not, only to illnesses limited to the other sex. Age
+    limits are not used here, on purpose: a girl younger than the limit is asked, and is then referred (FR-46). The
+    added answers are never stored: the history shows only what the user said."""
+    sex, implied = state["profile"]["sex"], {}
+    for question, table in snap.likelihoods.items():
+        about = [c for c, p in table.items() if p >= 0.5]
+        if about and all(c in snap.illnesses and snap.illnesses[c].sex not in ("ANY", sex) for c in about):
+            implied[question] = "NO"
+    return {**implied, **state["answers"]}
+
+
 def _advance(snap: Snapshot, state: dict) -> None:
     try:
-        decision = classifier.next_step(snap, state["answers"], set(state["asked"]))
+        decision = classifier.next_step(snap, _known_answers(snap, state), set(state["asked"]))
         if decision["action"] == "ASK":
             state["currentQuestion"] = decision["question"]
             return
@@ -268,7 +283,8 @@ def _advance(snap: Snapshot, state: dict) -> None:
 
 
 def _finish(snap: Snapshot, state: dict) -> None:
-    result = classifier.classify(snap, state["answers"])
+    result = classifier.classify(snap, _known_answers(snap, state))
+    result["reasons"] = [q for q in result["reasons"] if q in state["answers"]]   # only what the user said
     lang, profile, age = state["language"], state["profile"], state["ageMonths"]
     if result["outOfScope"]:
         _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)

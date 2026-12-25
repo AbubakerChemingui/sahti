@@ -38,6 +38,7 @@ const T = {
     confirm: "Confirmer", fallback: "Passons par quelques questions.", probable: "Cause probable", confidence: "Confiance", why: "Pourquoi",
     remedies: "Remèdes naturels (à essayer d'abord)", medicines: "Médicaments sans ordonnance",
     excluded: "Non proposés pour ce profil", followUp: "Suivi",
+    noMed: "Sahti n'a pas de médicament à proposer ici. Demandez conseil à un pharmacien.",
     noSafeMed: "Aucun médicament sûr ne peut être proposé pour ce profil. Demandez conseil à un pharmacien.",
     unchecked: "Éléments non vérifiés du profil :", weightUsed: "Poids incertain : la dose est celle d'un poids plus faible (par sécurité).",
     stillLikely: "Causes encore possibles", understood: "J'ai compris", newConsult: "Retour à l'accueil",
@@ -86,6 +87,7 @@ const T = {
     confirm: "تأكيد", fallback: "لنمرّ ببعض الأسئلة.", probable: "السبب المحتمل", confidence: "الثقة", why: "لماذا",
     remedies: "علاجات طبيعية (جرّبها أولًا)", medicines: "أدوية بدون وصفة",
     excluded: "غير مقترحة لهذا الملف", followUp: "المتابعة",
+    noMed: "ليس لدى صحتي دواء يقترحه هنا. اطلب نصيحة صيدلي.",
     noSafeMed: "لا يمكن اقتراح دواء آمن لهذا الملف. اطلب نصيحة صيدلي.",
     unchecked: "عناصر في الملف لم يتم التحقق منها:", weightUsed: "الوزن غير مؤكد: الجرعة هي جرعة وزن أقل (للسلامة).",
     stillLikely: "أسباب ما زالت محتملة", understood: "فهمت", newConsult: "العودة إلى الرئيسية",
@@ -494,7 +496,7 @@ Object.assign(T.fr, {
   signalLead: "Difficulté à respirer, nuque raide, sang dans les selles : au moindre signe de danger, un avertissement reste à l'écran jusqu'à la fin de la consultation, avec les numéros d'urgence.",
   joinTitle: "Commencez votre première consultation", joinLead: "Le compte garde, chiffrés, les profils de santé de votre famille.",
   f1k: "Langues", f1v: "Français et arabe, de droite à gauche", f2k: "Profils", f2v: "Vous et vos enfants, chacun avec son poids et ses traitements",
-  f3k: "Données", f3v: "Chiffrées, supprimables à tout moment", f4k: "Démo", f4v: "5 maladies courantes, données non validées",
+  f3k: "Données", f3v: "Chiffrées, supprimables à tout moment", f4k: "Démo", f4v: "20 maladies courantes, données non validées",
 });
 Object.assign(T.ar, {
   heroL1: "العلاج المناسب.", heroL2: "الجرعة الصحيحة.", heroL3: "لك أنت.",
@@ -512,7 +514,7 @@ Object.assign(T.ar, {
   signalLead: "صعوبة في التنفس، تصلب الرقبة، دم في البراز: عند أي علامة خطر، يبقى تنبيه على الشاشة حتى نهاية الاستشارة، مع أرقام الطوارئ.",
   joinTitle: "ابدأ استشارتك الأولى", joinLead: "يحفظ الحساب الملفات الصحية لعائلتك مشفّرة.",
   f1k: "اللغات", f1v: "الفرنسية والعربية، من اليمين إلى اليسار", f2k: "الملفات", f2v: "أنت وأطفالك، لكل واحد وزنه وأدويته",
-  f3k: "البيانات", f3v: "مشفّرة، ويمكن حذفها في أي وقت", f4k: "تجريبي", f4v: "5 أمراض شائعة، بيانات غير معتمدة",
+  f3k: "البيانات", f3v: "مشفّرة، ويمكن حذفها في أي وقت", f4k: "تجريبي", f4v: "20 مرضًا شائعًا، بيانات غير معتمدة",
 });
 
 const L = { lenis: null, mm: null, tick: null, idle: null, onMove: null };
@@ -1128,7 +1130,7 @@ async function resultScreen(cid) {
     <h2 class="section-title">${icon("leaf")} ${esc(t("remedies"))}</h2>
     <div class="reveal">${r.remedies.map(remedy).join("") || "<p class='muted'>—</p>"}</div>
     <h2 class="section-title">${icon("pill")} ${esc(t("medicines"))}</h2>
-    <div class="reveal">${r.medicines.map(doseLabel).join("") || `<div class="note info">${icon("info")}<span>${esc(t("noSafeMed"))}</span></div>`}</div>
+    <div class="reveal">${r.medicines.map(doseLabel).join("") || `<div class="note info">${icon("info")}<span>${esc(t(r.exclusions.length ? "noSafeMed" : "noMed"))}</span></div>`}</div>
     ${r.weightUncertainUsed ? `<p class="hint">${esc(t("weightUsed"))}</p>` : ""}
     ${r.uncheckedProfileItems && r.uncheckedProfileItems.length ? `<p class="hint">${esc(t("unchecked"))} ${r.uncheckedProfileItems.map(esc).join(", ")}</p>` : ""}
     ${r.exclusions.length ? `<h2 class="section-title">${icon("ban")} ${esc(t("notOffered"))}</h2><div class="panel"><ul class="excluded">${r.exclusions.map(excl).join("")}</ul></div>` : ""}

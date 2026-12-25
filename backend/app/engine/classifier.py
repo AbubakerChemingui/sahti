@@ -68,8 +68,14 @@ def expected_gain(snap: Snapshot, answers: dict, question: str, now: dict | None
 
 
 def still_likely(probs: dict, mass: float) -> list:
-    """Smallest set of illnesses whose probabilities add up to >= mass (PD-18)."""
+    """Smallest set of illnesses whose probabilities add up to >= mass (PD-18).
+
+    The mass is a share of what the illnesses hold together, without "out of scope". Counted on the whole, 0.90 can't
+    be reached once "out of scope" holds more than 0.10: every illness then became "still likely", with all its
+    danger questions, and one of them outside the patient's age or sex limits turned the result into a referral.
+    """
     chosen, total = [], 0.0
+    mass *= sum(p for c, p in probs.items() if c != OUT_OF_SCOPE)
     for c, p in sorted(probs.items(), key=lambda kv: kv[1], reverse=True):
         if c == OUT_OF_SCOPE:
             continue

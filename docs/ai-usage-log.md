@@ -46,6 +46,7 @@ The final-submission prompts are below. **Flag:** 🤖 = AI output used directly
 | F9 | "no its the written final exam and i want to enhance the slides it looks ai slooped" | Rebuilt the slides in the app's own visual identity | Claude Slides deck ✏️ |
 | F10 | "i dont lnow lets focus on the app wahts remaining now is it complete ?make a full review on what remaining,what needs to be verified,and what are the inconsistencies and and features that can be added" | Reviewed the code, the spec, the unmerged branches and the running app | Review in chat 🤖 |
 | F11 | "fix the four red problems and combine the unmerged work into one new PR for you to review" | Fixed the four safety gaps test-first; merged the text-reader bake-off and the other unmerged fixes | PR #21 🤖 (480 tests; waiting for the author's review) |
+| F12 | "i dont want the app to cover only 5 illnesses" | Drafted 15 more illnesses from ameli.fr and NHS pages as `demo_v2`; found and fixed two engine gaps that only a longer list shows; 72 more tests | ADR 0013 🤖 (waiting for the author's review; content waiting for the pharmacist) |
 
 Prompts the AI wrote to itself (searches, test commands, scripts) are not prompts from the author and are not listed. Their results are in the commits and the report.
 

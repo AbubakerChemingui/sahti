@@ -54,7 +54,7 @@ class Settings:
             database_url=os.getenv("SAHTI_DATABASE_URL", "sqlite:///./sahti.db"),
             public_deployment=_flag("SAHTI_PUBLIC_DEPLOYMENT", False),
             encryption_secret=os.getenv("SAHTI_FIELD_ENCRYPTION_KEY", DEMO_ENCRYPTION_KEY),
-            clinical_bundle=os.getenv("SAHTI_CLINICAL_BUNDLE", "demo_v1"),
+            clinical_bundle=os.getenv("SAHTI_CLINICAL_BUNDLE", "demo_v2"),
             jwt_secret=os.getenv("SAHTI_JWT_SECRET", DEMO_JWT_SECRET),
             user_requests_per_minute=int(os.getenv("SAHTI_USER_REQUESTS_PER_MINUTE", "60")),
             auth_requests_per_minute=int(os.getenv("SAHTI_AUTH_REQUESTS_PER_MINUTE", "10")),
