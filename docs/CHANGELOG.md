@@ -41,6 +41,11 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Fixed (own words, `I11-Q5`)
+- 71 common ways of saying a symptom are read (« enrhumé », « la grippe », « كرشي جارية »…). For 80 sentences of ordinary patients with the 20 illnesses, the reader now finds something in all of them (59 before). DRAFT, like the other keywords.
+- An Arabic word that begins with « و » was cut in two, because « و » also means "and": « حبوب في وجهي » was never read.
+- « œ » and « oe » are the same letter: « mal au coeur », « oeil rouge ». « Mal au cœur » asks the chest question first.
+
 ### Fixed (hostile situations, `hostile.spec.js`)
 - Without a network, a tapped button stayed silent for 7 seconds. The screen now says at once that it tries again.
 - A question already answered in another tab was refused with "Vérifiez ce champ" for ever; the screen now moves on.

@@ -25,7 +25,7 @@ def highest_level(snap: Snapshot, codes: list, current: str = "NONE") -> str:
 
 def normalise(text: str) -> str:
     """Lower case, strip accents and Arabic diacritics, unify Arabic letter variants (FR-42)."""
-    text = unicodedata.normalize("NFKD", text.lower())
+    text = unicodedata.normalize("NFKD", text.lower().replace("œ", "oe"))   # "cœur" is often typed "coeur"
     text = "".join(c for c in text if not unicodedata.combining(c))
     for variants, plain in (("أإآ", "ا"), ("ى", "ي"), ("ة", "ه")):
         for v in variants:

@@ -112,12 +112,15 @@ def read_numbers(text: str) -> dict:
 def convert(snap: Snapshot, text: str) -> list:
     """Labels for bank questions found in the text: [{"questionCode", "value"}], first match wins."""
     norm = normalise(text)
-    clauses = re.split(r"[.,;!?؟،]| mais | et | لكن| و", norm)
+    sentences = re.split(r"[.,;!?؟،]| mais | et | لكن", norm)
+    # " و" is "and" joined to the next word, but also the first letter of words such as « وجهي » (my face): a keyword
+    # that holds such a word is looked for before the cut, or it could never be found.
+    clauses = [c for sentence in sentences for c in sentence.split(" و")]
     found: dict = {}
     for code, keyword in _keywords(snap):
         if code in found:
             continue
-        for clause in clauses:
+        for clause in sentences if re.search(r"(?:^|\s)و", keyword) else clauses:
             position = clause.find(keyword)
             if position >= 0:
                 found[code] = _label(clause, position, keyword)

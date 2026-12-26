@@ -164,3 +164,74 @@ Q_ITCHY_SCALP,fr,cuir chevelu
 Q_ITCHY_SCALP,fr,tête qui gratte
 Q_ITCHY_SCALP,ar,فروة الرأس
 Q_SORE_THROAT,ar,القرجومة
+Q_RUNNY_NOSE,fr,enrhumé
+Q_RUNNY_NOSE,fr,nez coule
+Q_RUNNY_NOSE,fr,nez est bouché
+Q_RUNNY_NOSE,ar,مزكوم
+Q_RUNNY_NOSE,ar,أنفي يسيل
+Q_RUNNY_NOSE,ar,أنفي مسدود
+Q_FEVER,fr,la grippe
+Q_FEVER,ar,حرارتي مرتفعة
+Q_BODY_ACHES,fr,la grippe
+Q_BODY_ACHES,ar,كل جسمي يؤلمني
+Q_BODY_ACHES,dialect,بدني كامل يوجع
+Q_HEADACHE,fr,migraine
+Q_HEADACHE,dialect,راسي يوجع
+Q_LOOSE_STOOLS,fr,c'est liquide
+Q_LOOSE_STOOLS,fr,selles molles
+Q_LOOSE_STOOLS,fr,très liquide
+Q_LOOSE_STOOLS,ar,براز سائل
+Q_LOOSE_STOOLS,dialect,كرشي جارية
+Q_ITCHY_EYES,fr,yeux piquent
+Q_ITCHY_EYES,fr,yeux grattent
+Q_ITCHY_EYES,fr,yeux démangent
+Q_ITCHY_EYES,ar,عيناي تحكان
+Q_RED_WATERY_EYES,fr,yeux pleurent
+Q_RED_WATERY_EYES,fr,yeux larmoient
+Q_RED_WATERY_EYES,fr,yeux sont rouges
+Q_RED_WATERY_EYES,ar,عيناي تدمعان
+Q_RED_WATERY_EYES,ar,عيني تدمع
+Q_FEWER_STOOLS,fr,n'arrive pas à aller à la selle
+Q_FEWER_STOOLS,fr,ne vais plus à la selle
+Q_FEWER_STOOLS,ar,لا أستطيع التبرز
+Q_LOCAL_PAIN,fr,tordu la cheville
+Q_LOCAL_PAIN,fr,tordu le genou
+Q_LOCAL_PAIN,fr,dos me fait mal
+Q_LOCAL_PAIN,fr,mal à l'épaule
+Q_LOCAL_PAIN,fr,courbature au dos
+Q_LOCAL_PAIN,fr,lumbago
+Q_LOCAL_PAIN,fr,torticolis
+Q_LOCAL_PAIN,ar,ألم في الركبة
+Q_LOCAL_PAIN,ar,ألم في الكتف
+Q_LOCAL_PAIN,dialect,ظهري يوجع
+Q_NAUSEA,fr,mal au cœur
+Q_NAUSEA,ar,أشعر بالقيء
+Q_NAUSEA,dialect,نحب نرد
+Q_DURING_TRAVEL,dialect,في الكرهبة
+Q_MOUTH_SORE,fr,plaie sur la langue
+Q_MOUTH_SORE,fr,bouton dans la bouche
+Q_MOUTH_SORE,ar,قرحة صغيرة في الفم
+Q_MOUTH_SORE,ar,قرحة في فمي
+Q_MOUTH_SORE,ar,حبة في فمي
+Q_MOUTH_SORE,ar,قرحة على اللسان
+Q_INSECT,fr,m'a piqué
+Q_INSECT,fr,piqué au
+Q_INSECT,fr,piqué à
+Q_INSECT,ar,لسعني
+Q_INSECT,ar,لدغني
+Q_INSECT,dialect,قرصتني
+Q_TOE_ITCH,fr,mycose au pied
+Q_TOE_ITCH,fr,mycose des pieds
+Q_TOE_ITCH,fr,pied d'athlète
+Q_TOE_ITCH,ar,فطريات في القدم
+Q_TOE_ITCH,ar,فطريات القدم
+Q_FLAKES,fr,peaux blanches dans les cheveux
+Q_FLAKES,ar,قشور بيضاء
+Q_SOUR_TASTE,fr,reflux
+Q_SOUR_TASTE,ar,ارتجاع
+Q_BURNING_AFTER_MEALS,ar,حموضة في المعدة
+Q_ITCHY_NOSE,fr,nez gratte
+Q_ITCHY_NOSE,fr,allergie au pollen
+Q_ITCHY_NOSE,ar,حكة في أنفي
+Q_FACE_PRESSURE,fr,mal au front
+Q_FACE_PRESSURE,ar,التهاب الجيوب
