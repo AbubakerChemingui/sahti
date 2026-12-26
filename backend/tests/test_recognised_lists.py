@@ -84,17 +84,17 @@ def test_i11q1_no_letter_of_a_typed_text_is_lost():
 
 
 def test_i11q1_a_near_name_is_only_proposed():
-    listed = [t for t in SNAP.terms.values() if t.kind == "MEDICATION"]
-    assert terms.close_names(listed, "dolipranne")[0].code == "MDT_PARACETAMOL"
-    assert terms.close_names(listed, "xyz") == [] and terms.close_names(listed, "qqqqqqqq") == []
+    def near(text):
+        return [t.code for t in terms.close_names(SNAP.names, SNAP.terms, "MEDICATION", text)]
+    assert near("dolipranne")[0] == "MDT_PARACETAMOL" and near("xyz") == near("qqqqqqqq") == []
 
 
 def test_i11q1_search_puts_the_exact_name_first_and_the_common_ones_when_nothing_is_typed():
-    listed = [t for t in SNAP.terms.values() if t.kind == "MEDICATION"]
-    assert terms.search(listed, "Doliprane")[0].code == "MDT_PARACETAMOL"
-    assert terms.search(listed, "amlor")[0].code == "MDT_AMLODIPINE"
-    first = terms.search(listed, "")
-    assert all(t.quick for t in first[:10]) and not any(t.quick for t in first[10:])
+    def first(text):
+        return terms.search(SNAP.names, SNAP.terms, "MEDICATION", text)[0].code
+    assert first("Doliprane") == "MDT_PARACETAMOL" and first("amlor") == "MDT_AMLODIPINE"
+    shown = terms.common_first([t for t in SNAP.terms.values() if t.kind == "MEDICATION"])
+    assert all(t.quick for t in shown[:10]) and not any(t.quick for t in shown[10:])
 
 
 # ------------------------------------------------------------------ recognised is not "safe"

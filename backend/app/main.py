@@ -44,7 +44,7 @@ from app.schemas import (AnswerIn, ConfirmationsIn, ConsentGrantIn, DescriptionI
                          StartIn, TermSearchIn)
 from app.security import (ACCESS_SECONDS, FieldCipher, hash_password, keyed_hash, new_token, read_access_token,
                           sign_access_token, token_hash, verify_password)
-from app.terms import close_names, matched_name, recognise, search
+from app.terms import close_names, common_first, matched_name, recognise, search
 
 CONSENT_VERSION, DISCLAIMER_VERSION = "c-1", "d-1"
 EXPIRY_HOURS, REFRESH_DAYS = 24, 30   # SEC-01: refresh tokens last 30 days, rotated on every use
@@ -710,7 +710,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def terms(kind: Literal["ALLERGY", "CONDITION", "MEDICATION"], user=ANY_ROLE):
         """API-10: at most 50 items, the common ones first, labels in the user's language."""
         snap = need_data()
-        listed = search([t for t in snap.terms.values() if t.kind == kind], "")
+        listed = common_first([t for t in snap.terms.values() if t.kind == kind])
         return {"dataVersion": snap.version, "items": [shown_term(t, user["language"]) for t in listed[:50]]}
 
     @app.post("/api/v1/reference/terms/search", responses={200: {"model": TermSearchOut}})
@@ -718,11 +718,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """API-30: the terms a typed text can name. `items` contain it; `recognised` is what the profile would save for
         it as it is typed; `close` is what the user may have meant, when nothing else is found."""
         snap, language = need_data(), user["language"]
-        listed = [t for t in snap.terms.values() if t.kind == body.kind]
-        items = search(listed, body.q) if body.q.strip() else []
+        items = search(snap.names, snap.terms, body.kind, body.q)
         found = [snap.terms.get(i.get("termCode", "")) for i in recognise(snap.names, body.kind, body.q)]
         groups = {"items": items[:50], "recognised": found if all(found) else [],
-                  "close": [] if items else close_names(listed, body.q)}
+                  "close": [] if items else close_names(snap.names, snap.terms, body.kind, body.q)}
         return {"dataVersion": snap.version,
                 **{name: [shown_term(t, language, body.q) for t in group] for name, group in groups.items()}}
 

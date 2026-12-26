@@ -89,19 +89,21 @@ def recognise(names: dict, kind: str, text: str) -> list:
     return items
 
 
-def search(terms: list, text: str) -> list:
-    """The terms whose name contains `text`, those that start with it first. An empty text gives the whole list, the
-    common ones first."""
-    key = normalise(text)
+def common_first(terms: list) -> list:
+    """The list as it is shown before anything is typed."""
+    return sorted(terms, key=lambda t: not t.quick)
+
+
+def search(names: dict, terms: dict, kind: str, text: str) -> list:
+    """The terms with a name that contains `text`: the exact name first, then those that start with it."""
+    key, best = normalise(text), {}
     if not key:
-        return sorted(terms, key=lambda t: not t.quick)
-    ranked = []
-    for term in terms:
-        ranks = [0 if name == key else 1 if name.startswith(key) else 2 if " " + key in name else 3
-                 for name in names_of(term) if key in name]
-        if ranks:
-            ranked.append((min(ranks), not term.quick, len(term.ingredients), term))
-    return [r[-1] for r in sorted(ranked, key=lambda r: r[:-1])]
+        return []
+    for (name_kind, name), code in names.items():
+        if name_kind == kind and key in name:
+            rank = 0 if name == key else 1 if name.startswith(key) else 2 if " " + key in name else 3
+            best[code] = min(rank, best.get(code, rank))
+    return sorted((terms[code] for code in best), key=lambda t: (best[t.code], not t.quick, len(t.ingredients)))
 
 
 def matched_name(term, text: str, language: str) -> str | None:
@@ -113,15 +115,12 @@ def matched_name(term, text: str, language: str) -> str | None:
     return min(hits, key=lambda s: (not normalise(s).startswith(key), len(s))) if hits else None
 
 
-def close_names(terms: list, text: str, limit: int = 5) -> list:
+def close_names(names: dict, terms: dict, kind: str, text: str, limit: int = 5) -> list:
     """The terms written almost like `text` ("diabet", "dolipranne"), for the user to choose from. Never used by
     itself: two medicines can differ by one letter."""
     key = normalise(text)
     if len(key) < 4:
         return []
-    owner = {name: term for term in terms for name in names_of(term)}
-    found = []
-    for name in difflib.get_close_matches(key, owner, n=limit * 2, cutoff=0.78):
-        if owner[name] not in found:
-            found.append(owner[name])
-    return found[:limit]
+    own = {name: code for (name_kind, name), code in names.items() if name_kind == kind}
+    codes = [own[name] for name in difflib.get_close_matches(key, own, n=limit * 2, cutoff=0.78)]
+    return [terms[code] for code in dict.fromkeys(codes)][:limit]
