@@ -163,6 +163,7 @@ legend { font-weight: 700; margin-bottom: var(--s2); padding: 0; }
 .person { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--s4) var(--s5); display: grid; grid-template-columns: auto 1fr; gap: var(--s2) var(--s4); align-items: center; box-shadow: var(--shadow); }
 .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-weight: 700; font-size: 1.25rem; grid-row: span 2; }
 .person .meta { color: var(--ink-2); font-size: .92rem; }
+.person .hint { grid-column: 1 / -1; margin: 0; }
 .person .actions { grid-column: 1 / -1; margin-top: var(--s2); }
 .add-row { display: flex; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s4); }
 .note { border-radius: var(--radius-m); padding: var(--s4); margin: 0 0 var(--s4); display: flex; gap: 12px; align-items: flex-start; }

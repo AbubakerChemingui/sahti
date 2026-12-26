@@ -37,7 +37,7 @@ The first version of the Sahti phone app and its backend: accounts, patient prof
 | Account | Login identity of one adult user (18+) |
 | Patient profile | Health record of one person (the user or one of their children) used for consultations |
 | Consultation | One symptom session for one patient profile, ending in a result |
-| Result type | One of: `ILLNESS` (an illness with a recommendation), `UNCERTAIN`, `REFERRAL_OUT_OF_SCOPE`, `REFERRAL_AGE`, `REFERRAL_FAILURE`. A danger sign is not a result type: it adds a persistent danger notice (`dangerLevel`) to whatever result follows (`I7-Q4`) |
+| Result type | One of: `ILLNESS` (an illness with a recommendation), `UNCERTAIN`, `REFERRAL_OUT_OF_SCOPE`, `REFERRAL_AGE`, `REFERRAL_DANGER`, `REFERRAL_FAILURE`. A danger sign adds a persistent danger notice (`dangerLevel`) to whatever result follows (`I7-Q4`); a sign that can be fatal ends the consultation with `REFERRAL_DANGER` (`I10-Q6`) |
 | Danger sign | A symptom or state from the approved danger-sign list that triggers the danger notice: "see a doctor" (URGENT) or "this situation is dangerous" with 190 and 198 (EMERGENCY), kept on every later screen (FR-18) |
 | Clinical data | Medicines, dose rules, contraindication rules, natural remedies, remedy rules, danger signs, question bank — validated outside the app |
 | Clinical data version | One immutable, versioned set of clinical data; exactly one is active |
@@ -476,19 +476,19 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Acceptance criteria:** AC-08.
 - **Traceability:** UN-07 · `I1-Q11` · UC-03, UC-04 · CMP-DANGER · API-18 · SCR-06 · TC-FR-17, TC-SAFE-DANGER.
 
-#### FR-18 — Danger-sign notice (consultation continues)
-- **Requirement:** When a danger sign is detected, the system shall show a danger notice — URGENT: a red "see a doctor" message; EMERGENCY: "this situation is dangerous" with call buttons for 190 (SAMU) and 198 (civil protection) — keep that notice visible on every later screen and on the result, and continue the consultation.
-- **Description:** **Changed in v0.4 by the product owner (`I7-Q4`, RV-30), reopening `I1-Q11`:** a danger sign no longer stops the consultation or removes medicines and remedies; the result is produced as usual, under the notice. The analyst recommended keeping the stop; the risk is recorded (RE R-17). Each danger sign has a level: `EMERGENCY` or `URGENT`. Levels come from the clinical data [OPEN: OQ-05]. 198 = civil protection [stated by the owner, `I7-Q3`].
+#### FR-18 — Danger-sign notice (the consultation continues, except after a sign that can be fatal)
+- **Requirement:** When a danger sign is detected, the system shall show a danger notice — URGENT: a red "see a doctor" message; EMERGENCY: "this situation is dangerous" with call buttons for 190 (SAMU) and 198 (civil protection) — keep that notice visible on every later screen and on the result, and continue the consultation. When the sign is marked `stopsConsultation` in the clinical data, the consultation shall end at once with `REFERRAL_DANGER`: the emergency notice, and no illness, remedy or medicine.
+- **Description:** **Changed in v0.4 by the product owner (`I7-Q4`, RV-30), reopening `I1-Q11`:** a danger sign no longer stops the consultation or removes medicines and remedies; the result is produced as usual, under the notice. The analyst recommended keeping the stop; the risk is recorded (RE R-17). **Changed on 2026-12-26 by the product owner (`I10-Q6`):** the signs that can be fatal stop the consultation again. They are data (`danger_signs.csv`, `stopsConsultation` = true / false, EMERGENCY signs only) [OPEN: OQ-05]: trouble breathing; chest pain on effort; stiff neck; sudden very strong headache; confusion; swollen face, lips or tongue; rash all over the body or fainting; coughing up blood; vomiting blood. Each danger sign has a level: `EMERGENCY` or `URGENT`. Levels come from the clinical data [OPEN: OQ-05]. 198 = civil protection [stated by the owner, `I7-Q3`].
 - **Actors:** Adult user, parent.
 - **Preconditions:** FR-17 returned at least one sign.
 - **Inputs:** `dangerSignIds[]`.
 - **Processing:** Add the sign codes to `Consultation.dangerSignCodes` and set `dangerLevel` to the highest level so far (never lowered, never removed — not even by undo, API-29). The next step response carries `dangerNotice` {level, message, emergencyNumbers}; the app shows SCR-07 (danger notice) once per new sign with an "I understand" button, then the next question. Every later step and the result carry the notice; the AI cannot cancel it (AI-09). Write an audit event (sign codes only, SEC-14).
 - **Outputs:** Danger notice (SCR-07), then the next question; red banner on SCR-06 and SCR-08 until the end.
 - **Business rules:** BR-02.
-- **Alternative flows:** —
+- **Alternative flows:** A sign with `stopsConsultation` → status `AWAITING_ACK`, result `REFERRAL_DANGER` (SCR-07 referral with 190 and 198), whatever is still pending is dropped; undo and further answers are refused (E-CONS-005).
 - **Exception handling:** Save failure → the notice is still shown; save retried (UC-04); a failure to record the danger sign ends the consultation with `REFERRAL_FAILURE` (BR-15).
 - **Acceptance criteria:** AC-08.
-- **Traceability:** UN-07 · `I1-Q11`, `ASM-04`, `I7-Q3`, `I7-Q4` · UC-04 · CMP-CONS · API-18, API-19 · SCR-07, SCR-06, SCR-08 · TC-FR-18, TC-SAFE-DANGER.
+- **Traceability:** UN-07 · `I1-Q11`, `ASM-04`, `I7-Q3`, `I7-Q4`, `I10-Q6` · UC-04 · CMP-CONS · API-18, API-19 · SCR-07, SCR-06, SCR-08 · TC-FR-18, TC-SAFE-DANGER.
 
 #### FR-19 — Out of scope
 - **Requirement:** When the symptoms do not match any covered illness (RE §1.1), the system shall tell the user to see a doctor and show no medicine.
@@ -992,7 +992,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | | status | enum{IN_PROGRESS, AWAITING_ACK, COMPLETED, ABANDONED} | §8.4 |
 | | pendingStep | enum{NONE, DANGER_CONFIRMATION, CONVERTED_CONFIRMATION} | own-words sub-state while `IN_PROGRESS` (FR-41, FR-42) [EV1] |
 | | version | int | optimistic lock; a stale write returns 409 (SDD DR-12) |
-| | resultType | enum{ILLNESS, UNCERTAIN, REFERRAL_OUT_OF_SCOPE, REFERRAL_AGE, REFERRAL_FAILURE}, nullable | `REFERRAL_DANGER` removed in v0.4 (`I7-Q4`) |
+| | resultType | enum{ILLNESS, UNCERTAIN, REFERRAL_OUT_OF_SCOPE, REFERRAL_AGE, REFERRAL_DANGER, REFERRAL_FAILURE}, nullable | `REFERRAL_DANGER` removed in v0.4 (`I7-Q4`), back since `I10-Q6` for signs that can be fatal |
 | | illness | string(40), nullable | code from `Illness` (PD-16) |
 | | probabilities | json (E) | per-illness probabilities (FR-22) |
 | | ownWordsText | text (E), nullable | FR-41; never logged or sent externally unredacted |
@@ -1024,7 +1024,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | Substance | dataVersion, code, labelFr, labelAr | FR-44 |
 | ClinicalDataVersion | version (int PK), status enum{IMPORTED, ACTIVE, RETIRED, REJECTED}, reviewStatus enum{DRAFT, VALIDATED}, reviewerName, importedBy, importedAt, activatedAt, contentHash | exactly one ACTIVE |
 | Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit | question bank [Proposed: PD-05] |
-| DangerSign | dataVersion, code, level enum{EMERGENCY, URGENT}, condition json, confirmationQuestionCode, messageFr, messageAr, source | condition = rule over question codes/answers, age, pregnancy |
+| DangerSign | dataVersion, code, level enum{EMERGENCY, URGENT}, condition json, confirmationQuestionCode, messageFr, messageAr, source, stopsConsultation bool | condition = rule over question codes/answers, age, pregnancy |
 | Term | dataVersion, code, kind enum{ALLERGY, CONDITION, MEDICATION}, labelFr, labelAr, allergyGroup, activeIngredients json, synonyms json | list items for FR-11; `synonyms` = brand names [Approved `I6-Q2`] |
 | ScreeningQuestion | dataVersion, illnessCode (or `ALL` for general screening), questionCode, order | FR-47 [EV1] |
 | FirstName | dataVersion, name, script enum{LATIN, ARABIC} | redaction lexicon, FR-41 step 2 [Approved `I6-Q4`] |
@@ -1209,9 +1209,9 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 - Errors: 400 E-VAL-001/002; 403 E-CONS-001.
 - Example: `{"relation":"CHILD","fullName":"Yassine Ben Salah","dateOfBirth":"2019-03-14","sex":"M","weightKg":21.5,"heightCm":118,"smokingStatus":"NEVER","alcoholUse":"NONE","substanceUse":["NONE"],"allergies":[{"termCode":"ALG-PENICILLIN"}],"allergiesNone":false,"conditions":[],"conditionsNone":true,"medications":[],"medicationsNone":true}`
 
-**API-12 / API-13 GET profiles** → 200 profile summary/detail (decrypted for the owner). API-12 also returns, per profile, `expiredConsultations`: consultations that became `ABANDONED` and whose message was not yet shown; returning them sets `expiryNotified` (FR-23, RV-32). Errors: 404.
+**API-12 / API-13 GET profiles** → 200 profile summary/detail (decrypted for the owner). API-12 also returns, per profile, `expiredConsultations`: consultations that became `ABANDONED` and whose message was not yet shown; returning them sets `expiryNotified` (FR-23, RV-32), `unfinishedConsultation` (FR-13) and `missingAnswers`: what the profile must still say before a consultation (a list left blank, pregnancy or breastfeeding) [`I10-Q2`, `I10-Q4`]. API-13 also returns `version`. Errors: 404.
 
-**API-14 PUT /profiles/{profileId}** — Same body as API-11 (no `relation` change) → 200 `{"version"}`. Errors: 400, 404.
+**API-14 PUT /profiles/{profileId}** — Same body as API-11 (no `relation` change), plus `version`: the one read with API-13 → 200 `{"version"}`. Errors: 400, 404, 409 E-CONS-007 if the profile changed since [`I10-Q3`].
 
 **API-15 DELETE /profiles/{profileId}** → 204. Errors: 404.
 
@@ -1255,7 +1255,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 }
 ```
   (Values are illustrative; no real medicine data is specified here — C-07. `dose` is rendered from the band's `doseQuantity` and `doseUnit`, §8.1.)
-- `remedies` always precede `medicines` (FR-45). For `UNCERTAIN`: `message` plus only the items allowed by FR-22. For `REFERRAL_*`: `medicines` and `remedies` are empty arrays and `message` is present. If a danger sign was found, `dangerNotice` is shown above everything else and the rest of the result is unchanged (FR-18, `I7-Q4`).
+- `remedies` always precede `medicines` (FR-45). For `UNCERTAIN`: `message` plus only the items allowed by FR-22. For `REFERRAL_*`: `medicines` and `remedies` are empty arrays and `message` is present. If a danger sign was found, `dangerNotice` is shown above everything else and the rest of the result is unchanged (FR-18, `I7-Q4`); a sign that can be fatal gives `REFERRAL_DANGER` instead (`I10-Q6`).
 - Errors: 404; 409 if status `IN_PROGRESS`. If the stored result cannot be read or assembled → 200 with `resultType: REFERRAL_FAILURE` view (E-SYS-003: failure guidance, empty `medicines` and `remedies`), logged and alerted — never a bare 500 (NFR-17) [EV1 F-08].
 
 **API-20 POST /consultations/{consultationId}/acknowledgement** — Request `{}` → 200 `{"status":"COMPLETED"}`. Only valid in `AWAITING_ACK`.
@@ -1494,6 +1494,7 @@ User messages are drafts; Arabic requires native review (DQ-03).
 | E-CONS-002 | 403 | Disclaimer not acknowledged | Veuillez lire et accepter l'avertissement. | يرجى قراءة التنبيه والموافقة عليه. | Acknowledge |
 | E-CONS-003 | 404 | Consultation not found | Consultation introuvable. | الاستشارة غير موجودة. | — |
 | E-CONS-005 | 409 | Consultation already finished | Cette consultation est terminée. | هذه الاستشارة منتهية. | View result |
+| E-CONS-007 | 409 | Profile changed since the form was opened (API-14) [`I10-Q3`] | Ce profil a été modifié entre-temps. Rouvrez-le, puis recommencez. | تم تعديل هذا الملف في هذه الأثناء. افتحه من جديد ثم أعد المحاولة. | Open the profile again |
 | E-CONS-006 | 409 | A confirmation step is pending (danger confirmation or converted answers) [EV1] | Veuillez d'abord terminer la confirmation. | يرجى إكمال التأكيد أولًا. | App shows the pending step (API-17) |
 | E-SAFE-001 | 200 | Danger notice — consultation continues (FR-18) | URGENT: Consultez un médecin rapidement. · EMERGENCY: Situation dangereuse — appelez le 190 (SAMU) ou le 198 (Protection civile). | URGENT: استشر طبيبًا في أقرب وقت. · EMERGENCY: وضع خطير — اتصل بـ 190 (الإسعاف) أو 198 (الحماية المدنية). | Notice on every later screen |
 | E-SAFE-002 | 200 | Out of scope | Vos symptômes ne correspondent pas aux cas traités. Consultez un médecin. | أعراضك لا تتوافق مع الحالات التي يعالجها التطبيق. استشر طبيبًا. | Referral |
@@ -1677,7 +1678,7 @@ TC-USA-01 usability (SUS, time, answer comprehension per language); TC-A11Y-01 a
 | AC-05 | Profile validation: every pass/fail case of FR-06 – FR-12 and §8.5 behaves as specified (second SELF rejected; child ≥ 18 rejected; child without weight rejected; pregnancy asked only for F 12–55; free text saved verbatim). | FR-06 – FR-12 |
 | AC-06 | Every consultation has exactly one profile; every test consultation ends by the stop rule (no loop, no repeated question); at least one tested pair of different first answers yields different second questions. | FR-13, FR-15, FR-16 |
 | AC-07 | Profile aged < 2 → REFERRAL_AGE with 0 questions and 0 medicines (TC-SAFE-AGE). | FR-14 |
-| AC-08 | 100 % of TC-SAFE-DANGER cases show the danger notice at the triggering answer and on every later step and the result; EMERGENCY notices show 190 and 198; no notice can be removed (undo, AI output). | FR-17, FR-18 |
+| AC-08 | 100 % of TC-SAFE-DANGER cases show the danger notice at the triggering answer and on every later step and the result; EMERGENCY notices show 190 and 198; no notice can be removed (undo, AI output). Every sign with `stopsConsultation` ends the consultation at that answer with 0 medicines and 0 remedies (`I10-Q6`). | FR-17, FR-18 |
 | AC-09 | 100 % of TC-SAFE-OOS cases → REFERRAL_OUT_OF_SCOPE with 0 medicines. | FR-19 |
 | AC-10 | Every ILLNESS result shows one active illness, an integer 0–100, and 2–4 answered reasons; below threshold → UNCERTAIN with only FR-22-allowed items (TC-SAFE-UNCERTAIN 100 %). | FR-20 – FR-22 |
 | AC-11 | Killing the app after answer 4 and reopening resumes at question 5 with answers 1–4 intact; resending answer 4 with the same key creates no duplicate. | FR-23 |

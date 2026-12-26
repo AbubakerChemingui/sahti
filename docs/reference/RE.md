@@ -179,7 +179,7 @@ Source: `K1`, `K3`, `I1-Q1`, `I1-Q3`, `I1-Q4`, `I1-Q12`, `I1-Q13`; regulators an
 | FR-15 | The system shall ask symptom questions one at a time, where each question may depend on the previous answers, and let the user go back to correct the last answer. | UN-01 · `K3`, `I7-Q7` | M | Two consultations with different first answers receive different second questions in at least one tested case; going back re-asks the last question without removing any danger notice. |
 | FR-16 | The system shall keep asking questions until the confidence reaches the stop target, and shall stop asking when no remaining question can increase the confidence. | `I2-Q15`, `I3-Q5`, `I3-Q11` | M | In every test consultation, questioning ends either at the stop target or when no question with positive expected gain remains; no consultation loops. |
 | FR-17 | The system shall check every answer against the approved danger-sign list before asking the next question. | UN-07 · `I1-Q11` | M | A danger-sign answer at any position shows the danger notice immediately. |
-| FR-18 | When a danger sign is detected, the system shall show a danger notice — "see a doctor" for urgent signs; "this situation is dangerous" with the numbers 190 (SAMU) and 198 (civil protection) for emergency signs — keep it visible on every later screen and on the result, and continue the consultation. | UN-07 · `I1-Q11`, `ASM-04`, `I7-Q3`, **`I7-Q4` (changed: previously the consultation stopped with no medicine)** | M | Every danger-sign test case shows the notice at the triggering answer and on every later screen and the result; emergency cases show 190 and 198. |
+| FR-18 | When a danger sign is detected, the system shall show a danger notice — "see a doctor" for urgent signs; "this situation is dangerous" with the numbers 190 (SAMU) and 198 (civil protection) for emergency signs — keep it visible on every later screen and on the result, and continue the consultation. A sign marked as possibly fatal in the clinical data ends the consultation at once, with no illness, remedy or medicine (`I10-Q6`). | UN-07 · `I1-Q11`, `ASM-04`, `I7-Q3`, **`I7-Q4` (changed: previously the consultation stopped with no medicine)**, **`I10-Q6` (stops again for signs that can be fatal)** | M | Every danger-sign test case shows the notice at the triggering answer and on every later screen and the result; emergency cases show 190 and 198; every possibly fatal sign ends the consultation with nothing to take. |
 | FR-19 | When the symptoms do not match any covered illness (§1.1), the system shall tell the user to see a doctor and show no medicine. | UN-07 · `I1-Q11`, `I3-Q1` | M | Out-of-scope test cases end with referral and zero medicines. |
 | FR-20 | The system shall display the most likely covered illness (§1.1), with a confidence level from 0 to 100 %. | UN-01 · `I1-Q2`, `I3-Q1`; confidence: `ASM-14` | M | The result shows exactly one primary illness from the active illness list, plus a percentage. |
 | FR-21 | The system shall show the main symptoms that led to the suggested illness. | `ASM-15` | S | The result lists at least two of the user's answers as reasons. |
@@ -309,7 +309,8 @@ As a sick user, I want simple questions one at a time, so that I can describe my
 
 **US-05 — Danger signs** (FR-17, FR-18)
 As a user, I want to be told immediately when I need a doctor, so that I don't waste time on home treatment.
-- Given I report difficulty breathing, when I submit the answer, then a "this situation is dangerous" notice with 190 and 198 appears, and it stays on every screen until my result (`I7-Q4`).
+- Given I report difficulty breathing, when I submit the answer, then a "this situation is dangerous" notice with 190 and 198 appears and the consultation ends there, with no medicine (`I10-Q6`).
+- Given I report symptoms for more than 7 days, when I submit the answer, then a "see a doctor" notice appears, and it stays on every screen until my result (`I7-Q4`).
 
 **US-06 — Likely illness** (FR-19, FR-20, FR-21, FR-22)
 As a user, I want to see the likely illness, how sure the app is, and why, so that I understand the result.
@@ -375,12 +376,12 @@ As an Arabic-speaking user, I want the whole app in Modern Standard Arabic, righ
 - **Exceptions:** Connection lost → consultation saved; resumes later. AI timeout or invalid output → referral, no medicine.
 - **Postconditions:** Consultation saved in history with its result.
 
-### UC-04 — Danger-sign notice (changed by `I7-Q4`)
+### UC-04 — Danger-sign notice (changed by `I7-Q4` and `I10-Q6`)
 - **Actor:** Adult user or parent
 - **Preconditions:** A consultation is in progress.
 - **Trigger:** An answer, or a confirmed danger word, matches the danger-sign list.
 - **Main flow:** 1. System shows the danger notice: "see a doctor" (urgent) or "this situation is dangerous" with call buttons 190 and 198 (emergency). 2. User acknowledges ("I understand") or calls. 3. The consultation continues; the notice stays on every later screen. 4. The result is shown as usual, with the notice above it.
-- **Alternative flows:** None — the notice cannot be removed, also not by going back.
+- **Alternative flows:** 1a. The sign can be fatal → the consultation ends: emergency notice, 190 and 198, no illness, remedy or medicine; the user acknowledges it (`I10-Q6`). The notice cannot be removed, also not by going back.
 - **Exceptions:** Save fails → notice still shown; save retried.
 - **Postconditions:** Danger sign and level recorded with the consultation; audit event written.
 
@@ -418,7 +419,7 @@ As an Arabic-speaking user, I want the whole app in Modern Standard Arabic, righ
 | ID | Rule | Source |
 |---|---|---|
 | BR-01 | The only illnesses handled are the 20 listed in §1.1. Anything else leads to "see a doctor". | `I3-Q1`, `I3-Q9` |
-| BR-02 | Any danger sign shows a danger notice that stays on every later screen and on the result (emergency: "this situation is dangerous" + 190 and 198); the consultation continues. *(Until v0.3: stopped the consultation and blocked all advice.)* | `I1-Q11`, **`I7-Q4`** |
+| BR-02 | Any danger sign shows a danger notice that stays on every later screen and on the result (emergency: "this situation is dangerous" + 190 and 198); the consultation continues, except after a sign that can be fatal: it ends with no advice other than calling for help. *(Until v0.3: every sign stopped it.)* | `I1-Q11`, **`I7-Q4`**, **`I10-Q6`** |
 | BR-03 | Only adults aged 18+ may use the app. Patients under 18 are handled only through a parent's account. | `I1-Q4` |
 | BR-04 | No medicine advice is given for patients younger than 2 years. | `I1-Q10` |
 | BR-05 | A weight is mandatory for patients under 18. | `I1-Q7` |
@@ -550,7 +551,7 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | R-14 | The AI is confident after a few own-words answers and a danger sign is never asked about (EV1 P1) | High [INFERENCE (EV1): synthetic training data inflates confidence, R-10] | Severe | Mandatory screening (FR-47); production counter of results with incomplete screening = 0 (SRS §15.2) |
 | R-15 | A stored profile is out of date (a child's weight from last year, a new medicine not added) (EV1 P3) | High [INFERENCE: non-technical users rarely edit profiles] | Severe | Re-confirm a child's weight and ask "any new medicines?" at each consultation start [Approved `I6-Q1`] |
 | R-16 | A medicine typed as a brand name stays uncoded, so the duplicate and interaction checks cannot run (EV1 P4) | High [INFERENCE] | Severe | Brand names as synonyms of coded terms; no medicine shown while an illness, medication or allergy item is uncoded [Approved `I6-Q2`]; OQ-15 closed for v1 |
-| R-17 | A user with a danger sign reads the result's medicines, treats himself and delays care; the app gives medicine advice for a possibly serious case (legal and safety exposure) — consequence of `I7-Q4` | Medium [INFERENCE] | Severe | Notice on every screen and on the result; 190 and 198; counter of results under a danger notice (SRS §15.2); decision recorded as the owner's choice against the analyst's advice; to be re-examined with the clinical reviewer (OQ-01) |
+| R-17 | A user with a danger sign reads the result's medicines, treats himself and delays care; the app gives medicine advice for a possibly serious case (legal and safety exposure) — consequence of `I7-Q4` | Medium [INFERENCE] | Severe | The nine signs that can be fatal end the consultation with nothing to take (`I10-Q6`); for the others: notice on every screen and on the result; 190 and 198; counter of results under a danger notice (SRS §15.2); decision recorded as the owner's choice against the analyst's advice; to be re-examined with the clinical reviewer (OQ-01) |
 
 ---
 

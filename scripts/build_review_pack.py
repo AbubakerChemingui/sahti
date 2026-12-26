@@ -565,11 +565,13 @@ def build(bundle: Path, out: Path) -> Path:
 
     rows = [[r["code"], LEVELS.get(r["level"], r["level"]), condition_text(r), r["messageFr"],
              ", ".join(screened_by.get(r["questionCode"], [])) or "Non (seulement si le patient en parle)",
+             "Arrête la consultation : aucun remède ni médicament, « appelez le 190 ou le 198 »" if r["stopsConsultation"] == "true"
+             else "Avertissement permanent, la consultation continue",
              r["messageAr"]] for r in d["danger_signs"]]
     table(ws, [("Code", 18), ("Niveau", 30), ("Déclenché par la réponse", 46), ("Message affiché", 30),
-               ("Question posée systématiquement pour", 28), ("Message en arabe", 28)], rows,
-          draft_note + " Un signe de danger affiche un avertissement qui reste sur tous les écrans.",
-          "Signes de danger", rtl_cols=(6,))
+               ("Question posée systématiquement pour", 28), ("Ce que fait l'application", 34), ("Message en arabe", 28)], rows,
+          draft_note + " Un signe de danger affiche un avertissement qui reste sur tous les écrans. Un signe qui peut être mortel arrête la consultation.",
+          "Signes de danger", rtl_cols=(7,))
 
     # ---- 9. Mots de danger
     ws = wb.create_sheet("Mots de danger")
@@ -676,9 +678,9 @@ def build(bundle: Path, out: Path) -> Path:
         ("OQ-14", "Limites de poids acceptées dans le profil : enfant 8–150 kg, adulte 30–300 kg. Correct ?"),
         ("OQ-16", "Ordre de fréquence des 20 maladies en officine en Tunisie (voir onglet Maladies)."),
         ("OQ-17", "Quelles substances (en plus de l'alcool et du tabac) faut-il demander, et quels médicaments en dépendent ?"),
-        ("R-17", "Décision du propriétaire : un signe de danger affiche un avertissement permanent (190/198 si urgence) mais la "
-                 "consultation CONTINUE et le résultat montre quand même médicaments et remèdes. L'analyste conseillait d'arrêter "
-                 "la consultation. Votre avis : continuer, ou arrêter et seulement orienter ?"),
+        ("R-17", "Décision du propriétaire : 9 signes qui peuvent être mortels arrêtent la consultation (190/198, aucun remède ni "
+                 "médicament). Après les autres signes, l'avertissement reste affiché mais la consultation CONTINUE et le résultat "
+                 "montre médicaments et remèdes. La liste des signes qui arrêtent est-elle la bonne (onglet Signes de danger) ?"),
         ("I7-Q1", "Poids de l'enfant incertain : l'app utilise la tranche du poids − 3 kg. Est-ce une marge sûre et suffisante ?"),
         ("I6-Q2", "Un médicament, une allergie ou une maladie tapé en texte libre (non reconnu) bloque tous les médicaments ; seuls les remèdes "
                   "sans règle restent. Trop strict, ou correct ?"),

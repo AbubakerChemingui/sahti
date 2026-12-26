@@ -22,7 +22,7 @@ sequenceDiagram
       O->>A: DangerNotice event (sign code only)
       O-->>App: danger notice: "this situation is dangerous" · 190 · 198
       U->>App: "I understand" (or calls)
-      Note over O: dangerLevel = EMERGENCY, kept to the end ·<br/>consultation continues (ADR-31, I7-Q4)
+      Note over O: this sign can be fatal: the consultation ends here,<br/>RESULT = REFERRAL_DANGER, 0 remedies, 0 medicines (I10-Q6)<br/>any other sign: notice kept, consultation continues (ADR-31, I7-Q4)
     else "No" to every matched sign
       Note over O: danger_word_denied logged (no text)
     end
@@ -42,7 +42,7 @@ sequenceDiagram
   O->>D: check(all answers, profile)
   alt danger sign in confirmed answers
     D-->>O: danger sign
-    Note over O: raiseDanger() → notice now and on every later step
+    Note over O: raiseDanger() → notice now and on every later step,<br/>or the end if the sign can be fatal (I10-Q6)
   else none
     D-->>O: no danger sign
   end

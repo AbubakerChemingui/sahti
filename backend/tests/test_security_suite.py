@@ -133,7 +133,7 @@ BODIES = {
     "/api/v1/consultations/{consultation_id}/description": {"text": "J'ai mal à la gorge"},
     "/api/v1/consultations/{consultation_id}/description/confirmations": {"items": []},
     "/api/v1/consultations/{consultation_id}/acknowledgement": {},
-    "/api/v1/profiles/{profile_id}": ADULT,
+    "/api/v1/profiles/{profile_id}": {**ADULT, "version": 1},
 }
 
 
@@ -221,18 +221,32 @@ def test_tc_sec_06_a_whole_session_sends_nothing_out_of_the_server(client, monke
 
 # ----------------------------------------------------------------------------- TC-ADV-01 … 03, 06
 def test_tc_adv_01_a_danger_answer_taken_back_stays_on_the_notice_and_the_result(client):
-    """"Not sure" to a danger question, then undo and "no": the sign stays (FR-18, API-29)."""
+    """Ten days, then undo and "2 days": the sign stays (FR-18, API-29)."""
     headers, _ = register(client)
     cid = start(client, headers, new_profile(client, headers))["consultationId"]
-    assert answer(client, headers, cid, "Q_BREATHING_DIFFICULTY", "UNSURE").json()["step"]["dangerNotice"]["level"] \
-        == "EMERGENCY"
+    answer(client, headers, cid, "Q_BREATHING_DIFFICULTY", "NO")
+    assert answer(client, headers, cid, "Q_DURATION_DAYS", 10).json()["step"]["dangerNotice"]["level"] == "URGENT"
     undone = client.post(f"/api/v1/consultations/{cid}/answers/undo", headers=keyed(headers)).json()
-    assert undone["step"]["question"]["code"] == "Q_BREATHING_DIFFICULTY"
-    assert undone["step"]["dangerNotice"]["signCodes"] == ["DS_BREATHING"]
-    step = answer(client, headers, cid, "Q_BREATHING_DIFFICULTY", "NO").json()["step"]
+    assert undone["step"]["question"]["code"] == "Q_DURATION_DAYS"
+    assert undone["step"]["dangerNotice"]["signCodes"] == ["DS_LONG_DURATION"]
+    step = answer(client, headers, cid, "Q_DURATION_DAYS", 2).json()["step"]
     answer_all(client, headers, cid, step, {"Q_RUNNY_NOSE", "Q_SNEEZING", "Q_COUGH"})
     result = client.get(f"/api/v1/consultations/{cid}/result", headers=headers).json()
-    assert result["dangerNotice"]["level"] == "EMERGENCY" and "DS_BREATHING" in result["dangerNotice"]["signCodes"]
+    assert result["dangerNotice"]["signCodes"] == ["DS_LONG_DURATION"]
+
+
+def test_tc_adv_01_a_fatal_sign_cannot_be_taken_back_to_reach_a_medicine(client):
+    """"Not sure" to a sign that can be fatal ends it: no undo, no other answer, no own words (I10-Q6)."""
+    headers, _ = register(client)
+    cid = start(client, headers, new_profile(client, headers))["consultationId"]
+    assert answer(client, headers, cid, "Q_BREATHING_DIFFICULTY", "UNSURE").json()["status"] == "AWAITING_ACK"
+    url = f"/api/v1/consultations/{cid}"
+    for late in (client.post(url + "/answers/undo", headers=keyed(headers)),
+                 answer(client, headers, cid, "Q_BREATHING_DIFFICULTY", "NO"),
+                 client.post(url + "/description", json={"text": "J'ai mal à la gorge"}, headers=headers)):
+        assert late.status_code == 409 and error_code(late) == "E-CONS-005", late.text
+    result = client.get(url + "/result", headers=headers).json()
+    assert result["resultType"] == "REFERRAL_DANGER" and result["medicines"] == result["remedies"] == []
 
 
 def test_tc_adv_01_an_out_of_scope_result_cannot_be_answered_into_a_medicine(client):
@@ -277,7 +291,7 @@ def test_tc_adv_03_forged_ids_are_never_found_and_never_break_the_server(client,
     headers, _ = register(client)
     profile_url = "/api/v1/profiles/" + forged.replace("/", "%2F")
     consultation_url = "/api/v1/consultations/" + forged.replace("/", "%2F")
-    for method, url, body in [("GET", profile_url, None), ("PUT", profile_url, ADULT), ("DELETE", profile_url, None),
+    for method, url, body in [("GET", profile_url, None), ("PUT", profile_url, {**ADULT, "version": 1}), ("DELETE", profile_url, None),
                               ("GET", profile_url + "/consultations", None), ("GET", consultation_url, None),
                               ("GET", consultation_url + "/result", None),
                               ("POST", consultation_url + "/answers", {"questionCode": "Q_FEVER", "value": "NO"})]:

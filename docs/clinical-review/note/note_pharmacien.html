@@ -43,6 +43,7 @@
   td.n { font-family: "Mono", monospace; white-space: nowrap; }
   .shots { break-inside: avoid; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8pt; align-items: start; margin-top: 6pt; }
   figure { margin: 0; }
+  .shots figure img { width: auto; max-width: 100%; max-height: 82mm; margin: 0 auto; }
   figure img { width: 100%; border: 1pt solid var(--rule); display: block; }
   figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 4pt; line-height: 1.35; }
   .box { border-left: 3pt solid var(--red); background: #FDF3F2; padding: 7pt 10pt; margin: 8pt 0; }
@@ -58,7 +59,7 @@
 
 <div class="kicker">Sahti · صحتك · revue des données cliniques</div>
 <h1>Note pour le pharmacien réviseur</h1>
-<p class="meta">Préparée par Abubaker, développeur de Sahti · 22 décembre 2026 · à lire avec le classeur <b>Sahti_revue_donnees_cliniques.xlsx</b></p>
+<p class="meta">Préparée par Abubaker, développeur de Sahti · 22 décembre 2026 · à lire avec le questionnaire <b>Sahti_questionnaire_pharmacien.html</b></p>
 <div class="draft">ÉTAT ACTUEL : DONNÉES DE DÉMONSTRATION — JAMAIS VÉRIFIÉES PAR UN PROFESSIONNEL — AUCUN USAGE RÉEL</div>
 
 <p class="lead">Sahti est une application, en français et en arabe, qui aide les adultes en Tunisie à gérer
@@ -74,18 +75,18 @@ et refuse de fonctionner en public tant qu'une version n'est pas validée par un
 
 <h2>Ce que je vous demande</h2>
 <div class="ask">
-  <div><b>1. Relire les 5 premières maladies</b><span>Rhume, angine, céphalée de tension, diarrhée, brûlures d'estomac : chaque ligne du classeur reçoit « OK », « À corriger » ou « À supprimer », avec la source si possible.</span></div>
-  <div><b>2. Trancher les questions ouvertes</b><span>22 questions auxquelles seul un professionnel peut répondre (onglet « Questions ouvertes »). Les plus importantes sont en page 3.</span></div>
+  <div><b>1. Relire les 5 premières maladies</b><span>Rhume, angine, céphalée de tension, diarrhée, brûlures d'estomac : chaque fiche du questionnaire reçoit « Correct », « À corriger » ou « À supprimer », avec la source si possible.</span></div>
+  <div><b>2. Trancher les questions ouvertes</b><span>22 questions auxquelles seul un professionnel peut répondre (partie « Vos décisions »). Les plus importantes sont en page 3.</span></div>
   <div><b>3. Vérifier les 15 autres maladies</b><span>Grippe, toux, allergie, constipation… Ce sont des brouillons tirés de pages publiques (ameli.fr, NHS), sans nouveau médicament ni nouvelle dose.</span></div>
 </div>
-<p>Pour une première séance, les onglets <b>Posologies</b>, <b>Trous de posologie</b>, <b>Contre-indications</b>
-(avec la <b>Matrice CI</b>) et <b>Signes de danger</b> suffisent : ce sont ceux où une erreur ferait le plus de mal.
-Seules les cellules <b>jaunes</b> sont à remplir.</p>
+<p>Pour une première séance, les parties <b>Posologies</b>, <b>Âges et poids sans dose</b>, <b>Contre-indications</b>
+(avec <b>Contre-indications, case par case</b>) et <b>Signes de danger</b> suffisent : ce sont ceux où une erreur ferait le plus de mal.
+Vos réponses s'enregistrent toutes seules ; ouvrez le questionnaire avec Chrome (téléphone ou ordinateur).</p>
 
 <h2>Comment l'application décide</h2>
 <div class="flow avoid">
   <div><span class="tag">1 · profil</span><b>Âge, poids, allergies, maladies, médicaments, grossesse</b>Choisis dans des listes. Avant 2 ans : toujours « consultez un médecin ».</div>
-  <div class="danger"><span class="tag">2 · danger</span><b>Questions de dépistage</b>Posées à tous avant tout résultat. Un signe de danger affiche un avertissement permanent (190 / 198 si urgence).</div>
+  <div class="danger"><span class="tag">2 · danger</span><b>Questions de dépistage</b>Posées à tous avant tout résultat. Un signe qui peut être mortel arrête tout (190 / 198). Les autres affichent un avertissement permanent.</div>
   <div class="ai"><span class="tag">3 · probabilité</span><b>Quelle maladie ?</b>Un modèle estime la maladie la plus probable à partir des réponses. C'est le seul rôle de l'IA.</div>
   <div class="rules"><span class="tag">4 · règles</span><b>Quels produits, quelle dose ?</b>Uniquement vos tableaux : produits liés à la maladie, retrait des contre-indiqués, tranche âge × poids exacte.</div>
   <div><span class="tag">5 · résultat</span><b>Remèdes d'abord, puis médicaments</b>Avec ce qui a été écarté et pourquoi, et quand consulter.</div>
@@ -98,35 +99,35 @@ Seules les cellules <b>jaunes</b> sont à remplir.</p>
   <li>Poids d'un enfant incertain : la tranche du poids <b>moins 3 kg</b> est utilisée, pour ne jamais surdoser.</li>
   <li>« Enceinte : pas sûre » compte comme « oui ». Un médicament n'est jamais proposé si le patient prend déjà le même principe actif.</li>
   <li>Une allergie ou un médicament tapé en texte libre (non reconnu) bloque <b>tous</b> les médicaments : seuls les remèdes sans restriction restent.</li>
-  <li>Un avertissement de danger ne peut jamais être retiré, même en revenant en arrière.</li>
+  <li>Un avertissement de danger ne peut jamais être retiré, même en revenant en arrière. Après un signe qui peut être mortel, aucun remède ni médicament n'est affiché.</li>
 </ul>
 </div>
 
 <h2>Ce que voit le patient</h2>
-<p>Captures de l'application réelle, avec les données de démonstration. Les doses affichées sont exactement celles
-du classeur : si une ligne de l'onglet « Posologies » change, l'écran change.</p>
+<p>Captures de l'application réelle, avec les données de démonstration. Les doses affichées sont exactement celles du questionnaire : si une ligne de la partie « Posologies » change, l'écran change.</p>
 <div class="shots">
   <figure><img src="result_headline.png" alt=""><figcaption><b>Résultat.</b> Enfant de 7 ans, 22 kg, nez qui coule, éternuements, toux : « Rhume », avec la confiance et les raisons.</figcaption></figure>
   <figure><img src="result_doses.png" alt=""><figcaption><b>Étiquettes de dose.</b> Même enfant : paracétamol sirop 10 ml (tranche 20–29,9 kg) et spray salé, avec les moments de prise et la durée maximale.</figcaption></figure>
-  <figure><img src="danger_notice.png" alt=""><figcaption><b>Signe de danger.</b> Adulte qui répond « oui » à « Avez-vous du mal à respirer ? » : avertissement rouge permanent avec 190 et 198.</figcaption></figure>
+  <figure><img src="danger_notice.png" alt=""><figcaption><b>Signe de danger.</b> Adulte qui répond « oui » à « Avez-vous du mal à respirer ? » : la consultation s'arrête, avec le 190 et le 198, sans médicament.</figcaption></figure>
 </div>
 
 <h2>Les points qui demandent d'abord votre jugement</h2>
 <table>
   <tr><th style="width:24%">Sujet</th><th>Situation actuelle</th><th style="width:28%">Question</th></tr>
-  <tr><td><b>Signe de danger : arrêter ou continuer ?</b></td><td>Par choix du propriétaire, après un signe de danger l'avertissement reste affiché mais la consultation <b>continue</b> et le résultat montre quand même remèdes et médicaments. L'analyste conseillait d'arrêter.</td><td>Faut-il arrêter et seulement orienter vers le médecin ou le 190 ?</td></tr>
-  <tr><td><b>Paracétamol, 12–17 ans sous 40 kg</b></td><td>Aucune tranche : ni sirop (jusqu'à 11 ans), ni comprimé (à partir de 40 kg). Ces adolescents n'ont aucun antalgique proposé. Même chose pour un enfant de 2–11 ans de 40 kg ou plus, ou de moins de 10 kg.</td><td>Quelles tranches ajouter ? (onglet « Trous de posologie »)</td></tr>
+  <tr><td><b>Signe de danger : arrêter ou continuer ?</b></td><td>Neuf signes qui peuvent être mortels <b>arrêtent</b> la consultation (190 / 198, aucun médicament). Après les autres, l'avertissement reste affiché mais la consultation <b>continue</b> et le résultat montre remèdes et médicaments.</td><td>La liste des signes qui arrêtent est-elle la bonne ?</td></tr>
+  <tr><td><b>Paracétamol, 12–17 ans sous 40 kg</b></td><td>Aucune tranche : ni sirop (jusqu'à 11 ans), ni comprimé (à partir de 40 kg). Ces adolescents n'ont aucun antalgique proposé. Même chose pour un enfant de 2–11 ans de 40 kg ou plus, ou de moins de 10 kg.</td><td>Quelles tranches ajouter ? (partie « Âges et poids sans dose »)</td></tr>
   <tr><td><b>Durée avant de consulter</b></td><td>Une seule règle pour toutes les maladies : symptômes depuis plus de 7 jours. Pourtant, le suivi conseillé pour la diarrhée est de 2 jours.</td><td>Quelle durée pour chaque maladie ?</td></tr>
   <tr><td><b>Angine : ordonnance possible</b></td><td>Fièvre + douleur en avalant + pas de toux → « une ordonnance peut être nécessaire, consultez ».</td><td>Ce critère suffit-il (Centor / McIsaac) ?</td></tr>
+  <tr><td><b>Sinusite : ordonnance possible</b></td><td>Douleur d'un seul côté du visage + nez qui coule épais, jaune ou vert → « une ordonnance peut être nécessaire, consultez ».</td><td>Ce critère suffit-il ?</td></tr>
   <tr><td><b>Seuil de confiance</b></td><td>En dessous de 60 % de confiance, résultat « incertain » : seulement les conseils communs aux maladies encore probables.</td><td>60 % est-il le bon seuil ?</td></tr>
-  <tr><td><b>Contre-indications manquantes</b></td><td>La matrice montre de nombreuses cases vides : seules des règles de démonstration pour l'allaitement et l'hypertension, rien pour l'antiacide sauf l'insuffisance rénale, etc.</td><td>Case par case : bloquer ou OK ?</td></tr>
+  <tr><td><b>Contre-indications manquantes</b></td><td>Beaucoup de situations ne sont pas encore tranchées : seules des règles de démonstration pour l'allaitement et l'hypertension, rien pour l'antiacide sauf l'insuffisance rénale, etc.</td><td>Case par case : bloquer ou OK ?</td></tr>
   <tr><td><b>Sources officielles</b></td><td>Chaque ligne porte aujourd'hui « DEMO — not validated » comme source.</td><td>Quelles références citer (liste DPM, RCP, notices) ?</td></tr>
 </table>
 
 <h2>Votre rôle et la validation</h2>
 <ul>
   <li><b>Vous validez des données, pas le logiciel.</b> Votre revue porte sur le contenu médical des tableaux. Le bon fonctionnement du programme relève de ma responsabilité et est vérifié par des tests automatiques.</li>
-  <li><b>Aucune donnée de patient</b> ne vous est transmise : le classeur ne contient que des connaissances générales.</li>
+  <li><b>Aucune donnée de patient</b> ne vous est transmise : le questionnaire ne contient que des connaissances générales.</li>
   <li>J'intègre vos corrections, je relance tous les tests, puis je vous remets une nouvelle version avec la liste de chaque changement. Vous pouvez faire plusieurs allers-retours.</li>
   <li>Quand vous êtes satisfait, vous signez une version précise, identifiée par une empreinte numérique, pour qu'on sache exactement ce que vous avez validé. Votre nom apparaît alors comme réviseur de cette version. Sans votre signature, la version reste « brouillon » et l'application ne peut pas être ouverte au public.</li>
   <li>Vous pouvez limiter votre validation à certaines maladies, ou refuser une version.</li>
@@ -134,14 +135,13 @@ du classeur : si une ligne de l'onglet « Posologies » change, l'écran change.
 </ul>
 
 <div class="avoid">
-<h3>Coordonnées du réviseur (pour la version validée)</h3>
+<h3>Réviseur (pour la version validée)</h3>
 <div class="sign">
-  <div>Nom et prénom</div><div>Qualité (pharmacien d'officine, hospitalier…)</div>
-  <div>N° d'inscription au CNOPT</div><div>Officine / établissement</div>
-  <div>Téléphone ou e-mail</div><div>Date de la première séance</div>
+  <div>Nom et prénom</div>
 </div>
 </div>
-<p class="small" style="margin-top:12pt">Version des données examinée : demo_v2 (DRAFT) · empreinte SHA-256 0d49e1a4e27932c5… · 20 maladies, 6 médicaments, 11 tranches de posologie, 11 contre-indications, 31 remèdes, 24 signes de danger, 66 questions.</p>
+</div>
+<p class="small" style="margin-top:12pt">Version des données examinée : demo_v2 (DRAFT) · empreinte SHA-256 b870bd4cbb94f226… · 20 maladies, 6 médicaments, 11 tranches de posologie, 11 contre-indications, 31 remèdes, 25 signes de danger, 67 questions.</p>
 
 </body>
 </html>

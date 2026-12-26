@@ -66,6 +66,7 @@ class DangerSign:
     operator: str  # IN | GT
     value: str
     message: dict
+    stops: bool = False   # can be fatal: the consultation ends there, with nothing to take (I10-Q6)
 
     def matches(self, answers: dict) -> bool:
         if self.question not in answers:
@@ -238,6 +239,10 @@ def _check_danger_sign(snap: Snapshot, r: dict) -> None:
     else:
         raise BundleError(f"danger sign {code}: operator {r['operator']} is not supported (IN or GT)")
     _need_source(r, "danger sign")
+    if r["stopsConsultation"] not in ("true", "false"):
+        raise BundleError(f"danger sign {code}: stopsConsultation must be true or false", column="stopsConsultation")
+    if r["stopsConsultation"] == "true" and r["level"] != "EMERGENCY":   # it sends the user to 190 / 198
+        raise BundleError(f"danger sign {code}: only an EMERGENCY sign can stop the consultation", column="stopsConsultation")
 
 
 # The files the engine reads. TODO(abubaker): SRS §8.7 also lists illness_defaults.csv, substances.csv
@@ -251,7 +256,8 @@ COLUMNS = {
     "questions.csv": ("code", "textFr", "textAr", "answerType", "min", "max", "unit", "labelFr", "labelAr"),
     "symptom_likelihoods.csv": ("questionCode",),  # plus one column per illness and OUT_OF_SCOPE
     "screening_questions.csv": ("illnessCode", "questionCode", "order"),
-    "danger_signs.csv": ("code", "level", "questionCode", "operator", "value", "messageFr", "messageAr", "source"),
+    "danger_signs.csv": ("code", "level", "questionCode", "operator", "value", "messageFr", "messageAr", "source",
+                         "stopsConsultation"),
     "danger_terms.csv": ("dangerSignCode", "language", "phrase"),
     "terms.csv": ("code", "kind", "labelFr", "labelAr", "allergyGroup", "activeIngredients", "medicineClass",
                   "synonyms"),
@@ -511,7 +517,7 @@ def _screening(ld: _Loader, snap: Snapshot) -> None:
 def _danger_sign(snap: Snapshot, r: dict) -> None:
     _check_danger_sign(snap, r)
     snap.danger_signs.append(DangerSign(r["code"], r["level"], r["questionCode"], r["operator"],
-                                        r["value"], _fr_ar(r, "message")))
+                                        r["value"], _fr_ar(r, "message"), r["stopsConsultation"] == "true"))
 
 
 def _danger_term(snap: Snapshot, r: dict) -> None:

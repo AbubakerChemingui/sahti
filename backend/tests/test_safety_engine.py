@@ -92,15 +92,26 @@ def test_fr47_no_result_before_screening_of_the_illness(illness):
         assert q in state["answers"], f"{q} was not asked before the result"
 
 
-# ----------------------------------------------------------------------------- danger notice (FR-17, FR-18, I7-Q4)
-def test_emergency_notice_persists_and_consultation_continues():
+# ----------------------------------------------------------------------------- danger notice (FR-17, FR-18, I7-Q4, I10-Q6)
+def test_a_fatal_sign_ends_the_consultation_with_nothing_to_take():
     state = cons.start(SNAP, profile(), "fr")
     step = cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "YES")
-    assert step["type"] == "QUESTION"  # continues (owner's decision I7-Q4)
+    assert step["type"] == "RESULT"  # the owner's decision I10-Q6
     assert step["dangerNotice"]["level"] == "EMERGENCY"
     assert step["dangerNotice"]["emergencyNumbers"] == [190, 198]
+    view = cons.result_view(SNAP, state)
+    assert view["resultType"] == "REFERRAL_DANGER" and view["medicines"] == view["remedies"] == []
+    assert view["dangerNotice"]["level"] == "EMERGENCY"
+
+
+def test_urgent_notice_persists_and_consultation_continues():
+    state = cons.start(SNAP, profile(), "fr")
+    cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "NO")
+    step = cons.answer(SNAP, state, "Q_DURATION_DAYS", 10)
+    assert step["type"] == "QUESTION" and step["dangerNotice"]["level"] == "URGENT"  # the owner's decision I7-Q4
     run(state, SYMPTOMS["COLD"])
-    assert cons.result_view(SNAP, state)["dangerNotice"]["level"] == "EMERGENCY"
+    view = cons.result_view(SNAP, state)
+    assert view["resultType"] == "ILLNESS" and view["dangerNotice"]["level"] == "URGENT"
 
 
 def test_unsure_counts_as_a_danger_answer():
@@ -123,11 +134,12 @@ def test_danger_level_never_goes_down():
 
 def test_undo_keeps_the_danger_notice():
     state = cons.start(SNAP, profile(), "fr")
-    cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "YES")
+    cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "NO")
+    cons.answer(SNAP, state, "Q_DURATION_DAYS", 10)
     step = cons.undo(SNAP, state)
-    assert step["question"]["code"] == "Q_BREATHING_DIFFICULTY"
-    assert state["dangerLevel"] == "EMERGENCY"
-    assert step["dangerNotice"]["level"] == "EMERGENCY"
+    assert step["question"]["code"] == "Q_DURATION_DAYS"
+    assert state["dangerLevel"] == "URGENT"
+    assert step["dangerNotice"]["level"] == "URGENT"
 
 
 # ----------------------------------------------------------------------------- own words (FR-41, FR-42)

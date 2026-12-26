@@ -15,6 +15,7 @@ flowchart LR
   s6 --> s6
   s6 -- "danger sign" --> s7d["SCR-07 Danger notice<br/>URGENT: see a doctor<br/>EMERGENCY: dangerous · 190 · 198"]
   s7d -- "I understand → continue,<br/>red banner stays" --> s6
+  s6 -- "sign that can be fatal:<br/>ends here, 190 · 198" --> s7r
   s6 --> s8["SCR-08 Result<br/>danger notice on top if any ·<br/>remedies first"]
   s6 -- "out of scope / failure" --> s7r
   s8 --> s4

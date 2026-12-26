@@ -174,7 +174,8 @@ def test_tc_obs_02_the_15_2_metrics_are_counted_from_the_events(client, caplog):
     scenario(client)
     metrics = observability.summarize(observability.read_events(json_lines(caplog)))
     assert metrics["consultations"] == {"started": 6, "completed": 5, "abandoned": 1}
-    assert metrics["resultTypes"] == {"ILLNESS": 3, "REFERRAL_AGE": 1, "REFERRAL_OUT_OF_SCOPE": 1}
+    assert metrics["resultTypes"] == {"ILLNESS": 2, "REFERRAL_AGE": 1, "REFERRAL_DANGER": 1,
+                                       "REFERRAL_OUT_OF_SCOPE": 1}
     assert metrics["resultsUnderDangerNotice"] == {"EMERGENCY": 1, "URGENT": 1}   # R-17
     assert metrics["dangerSignHits"] == {"DS_BREATHING": 1, "DS_LONG_DURATION": 1}
     assert metrics["undo"] == {"total": 1, "consultationsWithUndo": 1}

@@ -291,6 +291,7 @@ def test_each_user_may_start_10_consultations_per_hour(client, clock):
     start = {"profileId": profile, "pregnancyReconfirmed": "NO"}
     for i in range(10):
         assert client.post("/api/v1/consultations", json=start, headers=headers).status_code == 201, i
+        client.app.state.api.db.execute("UPDATE consultations SET status = 'COMPLETED'")   # else it resumes (FR-13)
         clock.advance(minutes=1)
     limited = client.post("/api/v1/consultations", json=start, headers=headers)
     assert limited.status_code == 429 and limited.json()["error"]["code"] == "E-SYS-002"

@@ -1,8 +1,8 @@
 // Takes the screenshots of docs/user-guide.md (Android-size viewport, 412 x 900) from a running server.
 // Usage: start the app on port 8077 with a throwaway database and high rate limits, then
 //   npm i playwright-core && CHROME=/path/to/chrome node scripts/capture_user_guide.js <output folder>
-// It signs up a demo account (fake email), runs a sore-throat consultation with own words, a consultation with an
-// EMERGENCY danger sign, and an Arabic one. The PNGs were then resized to 75 % and saved as JPEG in
+// It signs up a demo account (fake email), runs a sore-throat consultation with own words, one ended by a sign that
+// can be fatal, one that continues under an URGENT notice, and an Arabic one. The PNGs were then resized to 75 % and saved as JPEG in
 // docs/images/user-guide/.
 const { chromium } = require('playwright-core');
 const BASE = process.env.SAHTI_URL || 'http://127.0.0.1:8077';
@@ -40,6 +40,7 @@ async function api(method, path, body, token) {
   await page.fill('#txt', "J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas");
   await shot(page, '05_own_words');
   await page.click('#send'); await shot(page, '06_confirm_understood', true);
+  let days = '2';
   const answerAll = async (prefix, yesWhen, dangerShot) => {
     let n = 0;
     for (let i = 0; i < 30; i++) {
@@ -48,7 +49,7 @@ async function api(method, path, body, token) {
         if (dangerShot) { await shot(page, dangerShot); dangerShot = null; }
         await page.click('#danger-ok'); continue;
       }
-      if (await page.locator('#num:visible').count()) { await page.fill('#num', '2'); await page.click('#num-ok'); continue; }
+      if (await page.locator('#num:visible').count()) { await page.fill('#num', days); await page.click('#num-ok'); continue; }
       if (!(await page.locator('#qtext:visible').count())) break;
       const q = (await page.locator('#qtext').innerText()).trim();
       if (n === 0 && prefix) await shot(page, prefix);
@@ -63,13 +64,21 @@ async function api(method, path, body, token) {
   const resultUrl = page.url();
   await page.goto(BASE + `/#/history/${profile.profileId}`); await shot(page, '09_history');
   await page.goto(BASE + '/#/settings'); await shot(page, '10_settings', true);
-  // second consultation with a danger sign
-  await page.goto(BASE + `/#/start/${profile.profileId}`); await page.waitForTimeout(1000);
-  for (let i = 0; i < 4 && !(await page.locator('#txt').count()); i++) {
-    await page.getByRole('button', { name: 'Non', exact: true }).first().click(); await page.waitForTimeout(900);
-  }
-  await page.click('#skip');
-  await answerAll(null, (q) => /respir/i.test(q) || /^Avez-vous mal à la tête|bandeau|serre/i.test(q), '11_danger_notice');
+  const begin = async () => {
+    await page.goto(BASE + `/#/start/${profile.profileId}`); await page.waitForTimeout(1000);
+    for (let i = 0; i < 4 && !(await page.locator('#txt').count()); i++) {
+      await page.getByRole('button', { name: 'Non', exact: true }).first().click(); await page.waitForTimeout(900);
+    }
+    await page.click('#skip'); await page.waitForTimeout(900);
+  };
+  // a sign that can be fatal: the consultation ends there
+  await begin();
+  await page.click('button.answer[data-v=YES]');   // "Avez-vous du mal à respirer en ce moment ?"
+  await shot(page, '11_danger_notice', true);
+  await page.click('#ack'); await page.waitForTimeout(900);
+  // an URGENT sign (10 days): the consultation goes on under the notice
+  await begin(); days = '10';
+  await answerAll(null, (q) => /^Avez-vous mal à la tête|bandeau|serre/i.test(q), null);
   await shot(page, '12_result_with_notice', true);
   await ctx.close();
   await api('PATCH', '/me', { language: 'ar' }, account.accessToken);

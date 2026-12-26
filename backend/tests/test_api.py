@@ -144,20 +144,35 @@ def test_full_consultation_with_own_words_and_history(client):
     assert finished.json()["error"]["code"] == "E-CONS-005"
 
 
-def test_emergency_notice_is_carried_by_every_step_and_the_result(client):
+def test_a_fatal_sign_ends_the_consultation_in_arabic_too(client):
     headers, _ = register(client, language="ar")
     profile_id = new_profile(client, headers)
     cid = client.post("/api/v1/consultations", json={"profileId": profile_id}, headers=headers).json()["consultationId"]
     step = client.post(f"/api/v1/consultations/{cid}/answers",
                        json={"questionCode": "Q_BREATHING_DIFFICULTY", "value": "YES"},
                        headers=keyed(headers)).json()["step"]
-    assert step["type"] == "QUESTION" and step["dangerNotice"]["emergencyNumbers"] == [190, 198]
-    step = client.post(f"/api/v1/consultations/{cid}/answers/undo", headers=headers).json()["step"]
-    assert step["dangerNotice"]["level"] == "EMERGENCY"
-    step = answer_all(client, headers, cid, step, {"Q_HEADACHE", "Q_HEAD_BAND"})
+    assert step["type"] == "RESULT" and step["dangerNotice"]["emergencyNumbers"] == [190, 198]
+    undo = client.post(f"/api/v1/consultations/{cid}/answers/undo", headers=headers)
+    assert undo.status_code == 409 and undo.json()["error"]["code"] == "E-CONS-005"
     result = client.get(f"/api/v1/consultations/{cid}/result", headers=headers).json()
-    assert result["dangerNotice"]["level"] == "EMERGENCY"
-    assert "190" in result["dangerNotice"]["message"]
+    assert result["resultType"] == "REFERRAL_DANGER" and result["medicines"] == result["remedies"] == []
+    assert "190" in result["dangerNotice"]["message"] and "190" in result["message"]
+
+
+def test_an_urgent_notice_is_carried_by_every_step_and_the_result(client):
+    headers, _ = register(client)
+    profile_id = new_profile(client, headers)
+    url = "/api/v1/consultations"
+    cid = client.post(url, json={"profileId": profile_id}, headers=headers).json()["consultationId"]
+    for code, value in (("Q_BREATHING_DIFFICULTY", "NO"), ("Q_DURATION_DAYS", 10)):
+        step = client.post(f"{url}/{cid}/answers", json={"questionCode": code, "value": value},
+                           headers=keyed(headers)).json()["step"]
+    assert step["type"] == "QUESTION" and step["dangerNotice"]["level"] == "URGENT"
+    step = client.post(f"{url}/{cid}/answers/undo", headers=headers).json()["step"]
+    assert step["dangerNotice"]["level"] == "URGENT"
+    answer_all(client, headers, cid, step, {"Q_HEADACHE", "Q_HEAD_BAND"})
+    result = client.get(f"{url}/{cid}/result", headers=headers).json()
+    assert result["resultType"] == "ILLNESS" and result["dangerNotice"]["level"] == "URGENT"
 
 
 def test_baby_profile_is_referred_and_acknowledged(client):

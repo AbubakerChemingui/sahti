@@ -2,7 +2,8 @@
 
 Works on a plain `state` dict that the API stores encrypted. Every path that adds answers goes
 through `_after_answers()`: store → danger check → next step (SDD DR-01). A danger sign raises a
-persistent notice; the consultation continues (FR-18, owner's decision I7-Q4).
+persistent notice and the consultation continues, except for a sign that can be fatal: it ends there, with no illness,
+remedy or medicine (FR-18, owner's decisions I7-Q4 and I10-Q6).
 """
 from __future__ import annotations
 
@@ -26,6 +27,10 @@ REFERRAL_MESSAGES = {
                      "ar": "يجب أن تستشير طبيبًا — لا تعتمد على هذا التطبيق في صحة طفلك الرضيع."},
     "REFERRAL_OUT_OF_SCOPE": {"fr": "Vos symptômes ne correspondent pas aux cas traités. Consultez un médecin.",
                               "ar": "أعراضك لا تتوافق مع الحالات التي يعالجها التطبيق. استشر طبيبًا."},
+    "REFERRAL_DANGER": {"fr": "Sahti s'arrête ici : ce signe peut mettre la vie en danger. Appelez le 190 ou le 198, ou allez aux "
+                              "urgences tout de suite. Par sécurité, aucun remède ni médicament n'est proposé.",
+                        "ar": "يتوقف صحتي هنا: قد تكون هذه العلامة خطرًا على الحياة. اتصل بـ 190 أو 198، أو اذهب إلى قسم الطوارئ فورًا. "
+                              "للسلامة، لا يُقترح أي علاج أو دواء."},
     "REFERRAL_FAILURE": {"fr": "Le service n'a pas pu répondre. Par sécurité, consultez un pharmacien ou un médecin.",
                          "ar": "تعذر على الخدمة الرد. للسلامة، استشر صيدليًا أو طبيبًا."},
 }
@@ -66,6 +71,17 @@ def start(snap: Snapshot, profile: dict, language: str, pregnancy_reconfirmed: s
         return state
     _advance(snap, state)
     return state
+
+
+def refresh_profile(state: dict, profile: dict, pregnancy_reconfirmed: str | None = None) -> None:
+    """FR-13: an unfinished consultation that is resumed uses the profile as it is now, so an allergy or a medicine
+    added in between counts. Its answers and danger signs stay."""
+    if pregnancy_reconfirmed:
+        profile = {**profile, "pregnancy": pregnancy_reconfirmed}
+    state["profile"], state["ageMonths"] = profile, age_in_months(profile["dateOfBirth"])
+    if state["ageMonths"] < 24:   # the date of birth was corrected (FR-14)
+        state["pendingStep"], state["pendingDanger"], state["converted"] = "NONE", [], []
+        _finish_referral(state, "REFERRAL_AGE")
 
 
 # ----------------------------------------------------------------------------- own words
@@ -225,6 +241,11 @@ def _check_danger(snap: Snapshot, state: dict) -> None:
     state["dangerSignCodes"], state["dangerLevel"], state["newDanger"] = codes, level, new
 
 
+def _stops(snap: Snapshot, state: dict) -> bool:
+    """I10-Q6: a sign found so far can be fatal. Which ones do is clinical data (danger_signs.csv)."""
+    return any(d.stops and d.code in state["dangerSignCodes"] for d in snap.danger_signs)
+
+
 def _after_answers(snap: Snapshot, state: dict) -> dict:
     if _danger_checked(snap, state):
         _advance(snap, state)
@@ -232,10 +253,15 @@ def _after_answers(snap: Snapshot, state: dict) -> dict:
 
 
 def _danger_checked(snap: Snapshot, state: dict) -> bool:
-    """The FR-17 check after new answers. False when the check itself failed, and the consultation has then ended."""
+    """The FR-17 check after new answers. False when the consultation has ended there: a sign that can be fatal was
+    found (I10-Q6), or the check itself failed."""
     state["newDanger"] = []   # only the signs of this step are new, also when the check fails
     try:
         _check_danger(snap, state)
+        if _stops(snap, state):
+            state["pendingStep"], state["pendingDanger"], state["converted"] = "NONE", [], []
+            _finish_referral(state, "REFERRAL_DANGER")
+            return False
     except ConsultationError:
         raise
     except Exception:

@@ -65,3 +65,4 @@ Q_SPREADING_REDNESS,"La rougeur s'étend-elle, avec une peau chaude et douloureu
 Q_LARGE_BURN,La brûlure est-elle plus grande que dix paumes de main ?,هل الحرق أكبر من مساحة عشر راحات يد؟,YES_NO_UNSURE,,,,Brûlure étendue,حرق واسع
 Q_BLISTERS,La brûlure a-t-elle des cloques ?,هل توجد فقاعات على الحرق؟,YES_NO_UNSURE,,,,Brûlure avec cloques,حرق مع فقاعات
 Q_RED_SCALP,Votre cuir chevelu est-il rouge ou gonflé ?,هل فروة رأسك حمراء أو منتفخة؟,YES_NO_UNSURE,,,,Cuir chevelu rouge ou gonflé,فروة رأس حمراء أو منتفخة
+Q_BLOOD_VOMIT,"Avez-vous vomi du sang, ou quelque chose qui ressemble à du marc de café ?",هل تقيأت دمًا أو شيئًا يشبه بقايا القهوة؟,YES_NO_UNSURE,,,,Sang dans les vomissements,دم في القيء

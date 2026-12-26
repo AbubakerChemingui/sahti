@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sahti — questionnaire du pharmacien</title>
+<style>
+:root{--ink:#0f1f1a;--green:#0b6b43;--soft:#eef2ef;--line:#c9d3cd;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--soft)}
+header{position:sticky;top:0;background:var(--ink);color:#fff;padding:10px 16px;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header b{flex:1}
+#state{font-size:14px;opacity:.85}
+main{max-width:760px;margin:0 auto;padding:16px}
+button{font:inherit;min-height:48px;padding:8px 16px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+button.main{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+header button{min-height:40px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.toc button{display:flex;justify-content:space-between;width:100%;text-align:left;margin-bottom:6px}
+.card{background:var(--paper);border:1px solid var(--line);padding:0 14px;margin-bottom:10px}
+.card summary{cursor:pointer;padding:12px 0;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.card summary span:last-child{font-weight:400;color:var(--green);white-space:nowrap}
+dl{margin:0 0 12px;background:var(--soft);padding:10px;font-size:15px}
+dt{font-weight:600}dd{margin:0 0 6px;white-space:pre-wrap}
+label,.label{display:block;font-weight:600;font-size:15px;margin:14px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);background:#fffdf0}
+textarea{min-height:84px}
+.choices{display:flex;gap:6px;flex-wrap:wrap}
+.choices button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+h4{margin:22px 0 0;border-top:2px solid var(--ink);padding-top:8px}
+[hidden]{display:none!important}
+button.link{border:0;background:none;text-decoration:underline;color:var(--green);padding:8px 0}
+em{font-style:normal;font-size:13px;background:#fde9a9;padding:2px 6px;margin-left:8px}
+ol.note li{margin:0 0 6px 16px}
+.small{font-size:13px;opacity:.7}
+h2{font-size:20px;margin:14px 0 4px}
+.part{font-weight:600;margin:0 0 6px}
+progress{width:100%;height:8px;accent-color:var(--green)}
+section.card{padding:0 14px 14px;margin-top:12px}
+.nav{position:sticky;bottom:0;display:flex;gap:8px;background:var(--soft);padding:10px 0}
+.nav button{flex:1}
+button:disabled{opacity:.4}
+.choices button{flex:1 1 45%}
+.note{border-left:4px solid var(--green);background:var(--paper);padding:10px 14px}
+.warn{border-color:#c62219}
+@media (max-width:500px){header{padding:6px 12px;flex-wrap:nowrap}header b{font-size:15px}#state{font-size:12px;text-align:right}}
+@media print{header,.row{display:none}}
+summary{padding:12px 0;cursor:pointer}details.card>summary{list-style-position:inside}button.next{width:100%;margin-top:12px}details.card{scroll-margin-top:72px}details details>summary{color:#0b6b45;text-decoration:underline;font-weight:400}
+button.big{display:block;width:100%;margin:10px 0;padding:15px;font-size:1.1rem}
+</style>
+</head>
+<body>
+<header><button id="home" aria-label="Retour au sommaire" hidden>← Retour</button><b>Sahti · revue</b><span id="state" role="status"></span></header>
+<main id="app"></main>
+<input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+<script>
+const DATA = __DATA__;
+const KEY = "sahti-review:" + DATA.version;
+const app = document.getElementById("app");
+const state = document.getElementById("state");
+let store = { answers: {}, section: null, card: null };
+let canSave = true;
+try { Object.assign(store, JSON.parse(localStorage.getItem(KEY) || "{}")); localStorage.setItem(KEY, JSON.stringify(store)); }
+catch (e) { canSave = false; }
+
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); canSave = true; state.textContent = "Enregistré " + new Date().toLocaleTimeString("fr-FR"); }
+  catch (e) { canSave = false; state.textContent = "⚠ Non enregistré : téléchargez vos réponses"; }
+}
+const answered = (card) => card.fields.filter((f) => (store.answers[card.id] || {})[f.k]).length;
+const started = (section) => section.cards.filter((c) => answered(c)).length;
+function set(card, key, value) {
+  const a = store.answers[card.id] || (store.answers[card.id] = {});
+  if (value) a[key] = value; else delete a[key];
+  if (!Object.keys(a).length) delete store.answers[card.id];
+  save();
+}
+function control(card, f, onChoice) {
+  const value = (store.answers[card.id] || {})[f.k] || "";
+  if (f.t === "choice") {
+    const box = el("div", { className: "choices" });
+    f.o.forEach((o) => {
+      const b = el("button", { type: "button", textContent: o });
+      b.setAttribute("aria-pressed", String(o === value));
+      b.onclick = () => {
+        const on = b.getAttribute("aria-pressed") !== "true";
+        box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+        b.setAttribute("aria-pressed", String(on)); set(card, f.k, on ? o : ""); refresh(card);
+        if (onChoice) onChoice();
+      };
+      box.append(b);
+    });
+    return el("div", {}, el("span", { className: "label", textContent: f.l }), box);
+  }
+  const input = f.t === "long" ? el("textarea") : el("input", { type: "text" });
+  input.value = value; input.dir = "auto"; input.placeholder = f.ph || "";
+  input.oninput = () => { set(card, f.k, input.value.trim() ? input.value : ""); refresh(card); };
+  return el("label", {}, f.l, input);
+}
+// One card: the correction box appears with "À corriger"; source and comment stay folded until wanted.
+function fillCard(d, c) {
+  const list = (rows) => el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", { textContent: k.replace("Repère : ", "") }), el("dd", { textContent: v, dir: "auto" })]));
+  const shown = c.context.filter(([k]) => !k.startsWith("Repère")), sums = c.context.filter(([k]) => k.startsWith("Repère"));
+  if (shown.length) d.append(list(shown));
+  if (sums.length) d.append(el("details", {}, el("summary", { textContent: "Voir les calculs en mg" }), list(sums)));
+  const mine = () => store.answers[c.id] || {};
+  const conditional = [], extras = [];
+  const sync = () => conditional.forEach(([node, f]) => { node.hidden = !(mine()["Décision"] === f.when || mine()[f.k]); });
+  c.fields.forEach((f) => {
+    if (f.extra) { extras.push(f); return; }
+    if (f.group) d.append(el("h4", { textContent: f.group }));
+    const node = control(c, f, sync);
+    if (f.when) conditional.push([node, f]);
+    d.append(node);
+  });
+  if (extras.length) {
+    const more = el("div", {}, ...extras.flatMap((f) => [...(f.group ? [el("h4", { textContent: f.group })] : []), control(c, f)]));
+    const toggle = el("button", { type: "button", className: "link", textContent: "+ Ajouter des détails (facultatif)" });
+    more.hidden = !extras.some((f) => mine()[f.k]); toggle.hidden = !more.hidden;
+    toggle.onclick = () => { more.hidden = false; toggle.hidden = true; };
+    d.append(toggle, more);
+  }
+  sync();
+}
+function refresh(card) {
+  const n = app.querySelector(`[data-count="${CSS.escape(card.id)}"]`);
+  if (n) n.textContent = answered(card) ? "✓ " + answered(card) + " réponse(s)" : "";
+}
+const fileName = () => "Sahti_reponses_pharmacien_" + new Date().toISOString().slice(0, 10) + ".json";
+const answersText = () => JSON.stringify({ app: "sahti-review", version: DATA.version, saved: new Date().toISOString(), answers: store.answers }, null, 2);
+// Android's share sheet (WhatsApp, e-mail) refuses .json, so the shared copy is named .txt; both open in the form.
+const sharedFile = () => new File([answersText()], fileName().replace(".json", ".txt"), { type: "text/plain" });
+const canShare = () => { try { return !!navigator.canShare && navigator.canShare({ files: [sharedFile()] }); } catch (e) { return false; } };
+async function send() {
+  try { await navigator.share({ files: [sharedFile()], title: "Mes réponses Sahti" }); }
+  catch (e) { if (e.name !== "AbortError") download(); }
+}
+function download() {
+  const blob = new Blob([answersText()], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: fileName() });
+  document.body.append(a); a.click(); a.remove();
+  state.textContent = "Fichier « " + a.download + " » créé : envoyez-le à Abubaker (dossier Téléchargements).";
+}
+document.getElementById("file").onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  let got;
+  try { got = JSON.parse(await file.text()); if (got.app !== "sahti-review" || typeof got.answers !== "object") throw 0; }
+  catch (x) { return alert("Ce fichier n'est pas un fichier de réponses Sahti."); }
+  if (got.version !== DATA.version && !confirm("Ces réponses concernent une autre version des données. Les ouvrir quand même ?")) return;
+  if (Object.keys(store.answers).length && !confirm("Fusionner avec les réponses déjà sur cet appareil ? Celles du fichier remplacent les mêmes champs.")) return;
+  for (const [id, fields] of Object.entries(got.answers)) store.answers[id] = Object.assign({}, store.answers[id], fields);
+  save(); home();
+};
+// The form is a path of short steps (at most 8 questions), one question per screen, essential parts first.
+const STEPS = DATA.sections.flatMap((s) => {
+  const parts = Math.ceil(s.cards.length / 8), size = Math.ceil(s.cards.length / parts);
+  return Array.from({ length: parts }, (_, p) => ({ title: s.title + (parts > 1 ? " (" + (p + 1) + "/" + parts + ")" : ""),
+    intro: s.intro, essential: s.essential, cards: s.cards.slice(p * size, (p + 1) * size) }));
+});
+const MUST = STEPS.filter((s) => s.essential).length;
+store.done = store.done || {};
+const stepKey = (k) => STEPS[k].cards[0].id;
+const nextStep = () => STEPS.findIndex((_, k) => !store.done[stepKey(k)]);
+const button = (text, onclick, className = "") => el("button", { type: "button", textContent: text, onclick, className });
+const sendButtons = () => (canShare()
+  ? [button("Envoyer mes réponses", send, "main big"), button("Télécharger une copie", download, "big")]
+  : [button("Télécharger mes réponses", download, "main big")]);
+function progress(value, max, label) {
+  const bar = el("progress", { max, value }); bar.setAttribute("aria-label", label); return bar;
+}
+function home() {
+  document.getElementById("home").hidden = true;
+  store.step = null; save();
+  const k = nextStep(), done = STEPS.filter((s, i) => s.essential && store.done[stepKey(i)]).length;
+  const begun = Object.keys(store.answers).length > 0 || done > 0;
+  const nodes = [el("h1", { textContent: "Questionnaire du pharmacien" })];
+  if (!begun) nodes.push(el("p", { textContent: "Sahti conseille des patients pour des maladies bénignes. Ses données ont été rédigées par un étudiant : elles ont besoin de votre avis." }),
+    el("p", { className: "note", textContent: "Une question à la fois, étape par étape. Tout s'enregistre tout seul. Passez ce que vous ne savez pas." }));
+  if (!canSave) nodes.push(el("p", { className: "note warn", textContent: "⚠ Ce navigateur n'enregistre pas. Ouvrez-le avec Chrome, sinon envoyez vos réponses avant de fermer." }));
+  if (done >= MUST) nodes.push(el("p", { className: "note", textContent: "✓ L'essentiel est fait. Merci ! Envoyez vos réponses à Abubaker." }), ...sendButtons());
+  else nodes.push(progress(done, MUST, "Étapes essentielles faites"));
+  if (k >= 0) nodes.push(el("h2", { textContent: "Étape " + (k + 1) + (STEPS[k].essential ? "" : " (facultative)") + " : " + STEPS[k].title }),
+    el("p", { textContent: STEPS[k].cards.length + (STEPS[k].cards.length > 1 ? " questions" : " question") }),
+    button(begun ? "Continuer →" : "Commencer →", () => openStep(k, (STEPS[k].cards.find((c) => !answered(c)) || STEPS[k].cards[0]).id), done >= MUST ? "big" : "main big"));
+  if (begun && done < MUST) nodes.push(el("p", { textContent: "Envoyer ce qui est déjà fait :" }), ...sendButtons());
+  const past = STEPS.map((s, i) => [s, i]).filter(([, i]) => store.done[stepKey(i)]);
+  if (past.length) nodes.push(el("details", {}, el("summary", { textContent: "Revoir une étape" }),
+    el("div", { className: "toc" }, ...past.map(([s, i]) => button("✓ " + s.title, () => openStep(i, s.cards[0].id))))));
+  nodes.push(el("div", { className: "row" }, button("Voir toutes les réponses", report),
+    button("Ouvrir un fichier de réponses", () => document.getElementById("file").click())),
+    el("p", { className: "small", textContent: DATA.version }));
+  app.replaceChildren(...nodes);
+  window.scrollTo(0, 0);
+}
+function openStep(k, cardId) {
+  inside();
+  const s = STEPS[k];
+  const n = Math.max(0, s.cards.findIndex((c) => c.id === cardId));
+  const c = s.cards[n];
+  store.step = k; store.card = c.id; save();
+  const forward = () => (n < s.cards.length - 1 ? openStep(k, s.cards[n + 1].id) : finish(k));
+  const box = el("section", { className: "card" }, el("h2", { textContent: c.title, dir: "auto" }));
+  box.dataset.id = c.id;
+  fillCard(box, c);
+  const main = c.fields.filter((f) => !f.extra && !f.when);
+  if (main.length === 1 && main[0].t === "choice") {
+    box.querySelector(".choices").addEventListener("click", () => {
+      const value = (store.answers[c.id] || {})[main[0].k];
+      if (value && !c.fields.some((f) => f.when === value)) setTimeout(() => { if (box.isConnected) forward(); }, 350);
+    });
+  }
+  const nav = el("div", { className: "nav" }, button("← Précédent", () => openStep(k, s.cards[n - 1].id)), button("Suivant →", forward, "main"));
+  nav.firstChild.disabled = n === 0;
+  app.replaceChildren(el("p", { className: "part", textContent: "Étape " + (k + 1) + " · " + s.title }),
+    el("p", { className: "part", textContent: "Question " + (n + 1) + " sur " + s.cards.length }), progress(n + 1, s.cards.length, "Avancement de l'étape"),
+    ...(n === 0 ? [el("p", { textContent: s.intro })] : []), box, nav);
+  window.scrollTo(0, 0);
+}
+// No stop between steps: the next one starts at once. The only end screen is when the essential steps are done.
+function finish(k) {
+  store.done[stepKey(k)] = true; save();
+  const next = nextStep(), essentialDone = STEPS.every((s, i) => !s.essential || store.done[stepKey(i)]);
+  const justDone = STEPS[k].essential && essentialDone;
+  if (!justDone && next >= 0) return openStep(next, STEPS[next].cards[0].id);
+  inside();
+  store.step = null; save();
+  app.replaceChildren(el("h1", { textContent: "✓ Terminé" }),
+    el("p", { textContent: "L'essentiel est fait. Merci ! Envoyez vos réponses à Abubaker." }), ...sendButtons(),
+    ...(next >= 0 ? [button("Continuer (facultatif) →", () => openStep(next, STEPS[next].cards[0].id), "big")] : []));
+  window.scrollTo(0, 0);
+}
+function report() {
+  inside();
+  const out = [el("h1", { textContent: "Toutes les réponses" }), el("p", { textContent: DATA.version })];
+  DATA.sections.forEach((s) => {
+    const cards = s.cards.filter((c) => answered(c));
+    if (!cards.length) return;
+    out.push(el("h2", { textContent: s.title }));
+    cards.forEach((c) => out.push(el("div", { className: "card" }, el("h3", { textContent: c.title, dir: "auto" }),
+      el("dl", {}, ...c.fields.filter((f) => store.answers[c.id][f.k]).flatMap((f) => [el("dt", { textContent: f.l }), el("dd", { textContent: store.answers[c.id][f.k], dir: "auto" })])))));
+  });
+  if (out.length === 2) out.push(el("p", { textContent: "Aucune réponse pour l'instant." }));
+  app.replaceChildren(...out, el("div", { className: "row" }, el("button", { textContent: "Imprimer / PDF", onclick: () => window.print() })));
+  window.scrollTo(0, 0);
+}
+// Every screen below the start page is one history step, so "← Retour" and Android's back button do the same thing.
+function inside() {
+  document.getElementById("home").hidden = false;
+  if (!(history.state && history.state.inside)) history.pushState({ inside: true }, "");
+}
+window.addEventListener("popstate", () => home());
+document.getElementById("home").onclick = () => (history.state && history.state.inside ? history.back() : home());
+// Resume where the reviewer stopped.
+if (store.step !== null && store.step !== undefined && STEPS[store.step]) openStep(store.step, store.card); else home();
+</script>
+</body>
+</html>

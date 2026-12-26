@@ -18,6 +18,7 @@ sequenceDiagram
   alt danger sign found
     D-->>O: sign codes + level
     Note over O: raiseDanger(): dangerLevel only goes up ·<br/>audit DangerNotice · every following step and the result<br/>carry the notice (EMERGENCY: 190, 198) · consultation continues (ADR-31)
+    Note over O: sign that can be fatal: the consultation ends here,<br/>RESULT = REFERRAL_DANGER, 0 remedies, 0 medicines (I10-Q6)
   else none
     D-->>O: no danger sign
   end

@@ -6,6 +6,7 @@ from datetime import date
 
 from app.clinical import Snapshot
 from app.engine.consultation import ConsultationError, age_in_months
+from app.engine.rules import asks_pregnancy
 
 _NAME = re.compile(r"^[A-Za-zÀ-ÿ؀-ۿ' -]{2,80}$")
 LIST_KINDS = {"allergies": "ALLERGY", "conditions": "CONDITION", "medications": "MEDICATION"}
@@ -30,10 +31,14 @@ def _choice(body: dict, field: str, options: tuple, required: bool = True):
     return value
 
 
-def check_weight(weight: float, relation: str) -> float:
-    """§8.5: CHILD 8–150 kg, adult 30–300 kg (defaults, OQ-14), else E-VAL-002. Also applied to the weight
-    re-confirmed before a consultation (SCR-15), because that weight chooses the dose band."""
-    low, high = (8, 150) if relation == "CHILD" else (30, 300)
+def _is_adult(relation: str, years: int) -> bool:
+    """A child's profile whose child has turned 18 follows the adult ranges (I10-Q5)."""
+    return relation == "SELF" or years >= 18
+
+
+def check_weight(weight: float, adult: bool) -> float:
+    """§8.5: CHILD 8–150 kg, adult 30–300 kg (defaults, OQ-14), else E-VAL-002."""
+    low, high = (30, 300) if adult else (8, 150)
     if not low <= weight <= high:
         raise _bad("weightKg", f"must be {low}–{high} kg", "E-VAL-002")
     return float(weight)
@@ -55,8 +60,15 @@ def _full_name(body: dict) -> str:
     return name
 
 
-def _date_of_birth(body: dict, relation: str) -> tuple[date, int]:
-    """The date of birth and the age in whole years; SELF 18–120, CHILD under 18 (§8.5)."""
+def reconfirmed_weight(weight: float, profile: dict) -> float:
+    """The weight re-confirmed before a consultation (SCR-15): same range as the profile's, because it chooses the
+    dose band."""
+    return check_weight(weight, _is_adult(profile["relation"], age_in_months(profile["dateOfBirth"]) // 12))
+
+
+def _date_of_birth(body: dict, relation: str, saved_birth: str | None) -> tuple[date, int]:
+    """The date of birth and the age in whole years; SELF 18–120, CHILD under 18 (§8.5). A child who has turned 18
+    since the profile was saved (same date of birth) can still be edited (I10-Q5)."""
     try:
         born = date.fromisoformat(str(body.get("dateOfBirth")))
     except ValueError:
@@ -66,20 +78,20 @@ def _date_of_birth(body: dict, relation: str) -> tuple[date, int]:
     years = age_in_months(born.isoformat()) // 12
     if relation == "SELF" and not 18 <= years <= 120:
         raise _bad("dateOfBirth", "your own profile must be 18–120 years old", "E-VAL-002")
-    if relation == "CHILD" and years >= 18:
+    if relation == "CHILD" and years >= 18 and born.isoformat() != saved_birth:
         raise _bad("dateOfBirth", "a child profile must be under 18", "E-VAL-002")
     return born, years
 
 
-def _weight(body: dict, relation: str) -> float:
+def _weight(body: dict, adult: bool) -> float:
     try:
         weight = float(body.get("weightKg"))
     except (TypeError, ValueError):
         raise _bad("weightKg", "a number is required (FR-09)") from None
-    return check_weight(weight, relation)
+    return check_weight(weight, adult)
 
 
-def _height(body: dict, relation: str) -> float | None:
+def _height(body: dict, adult: bool) -> float | None:
     """Optional: CHILD 50–200 cm, adult 120–230 cm (§8.5)."""
     height = body.get("heightCm")
     if height in (None, ""):
@@ -88,7 +100,7 @@ def _height(body: dict, relation: str) -> float | None:
         height = float(height)
     except (TypeError, ValueError):
         raise _bad("heightCm", "must be a number") from None
-    low, high = (50, 200) if relation == "CHILD" else (120, 230)
+    low, high = (120, 230) if adult else (50, 200)
     if not low <= height <= high:
         raise _bad("heightCm", f"must be {low}–{high} cm", "E-VAL-002")
     return height
@@ -110,7 +122,8 @@ def _list_item(field: str, kind: str, item: dict | None, snap: Snapshot) -> dict
 
 
 def _health_list(body: dict, field: str, kind: str, snap: Snapshot) -> tuple[list, bool]:
-    """A list of at most 30 items and its "none" flag, which cannot be set when items are listed (FR-10, FR-11)."""
+    """A list of at most 30 items and its "none" flag. Exactly one of the two: a list left blank is not an answer
+    (§6.2 "explicit none", I10-Q2)."""
     items = body.get(field) or []
     if not isinstance(items, list) or len(items) > 30:
         raise _bad(field, "must be a list of at most 30 items")
@@ -118,20 +131,24 @@ def _health_list(body: dict, field: str, kind: str, snap: Snapshot) -> tuple[lis
     none_flag = bool(body.get(field + "None", False))
     if none_flag and cleaned:
         raise _bad(field + "None", "cannot be true when items are listed")
+    if not none_flag and not cleaned:
+        raise _bad(field, f"list the items, or set {field}None to true")
     return cleaned, none_flag
 
 
-def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
+def validate(body: dict, snap: Snapshot, saved: dict | None = None) -> dict:
     """Return the cleaned profile (API field names) or raise E-VAL-001 / E-VAL-002.
 
-    Fields are checked in a fixed order, so the first problem reported does not depend on the request.
+    Fields are checked in a fixed order, so the first problem reported does not depend on the request. `saved` is the
+    profile being edited: its relation cannot change.
     """
-    relation = relation or _choice(body, "relation", ("SELF", "CHILD"))
+    relation = saved["relation"] if saved else _choice(body, "relation", ("SELF", "CHILD"))
     name = _full_name(body)
-    born, years = _date_of_birth(body, relation)
+    born, years = _date_of_birth(body, relation, saved["dateOfBirth"] if saved else None)
+    adult = _is_adult(relation, years)
     sex = _choice(body, "sex", ("F", "M"))
-    weight = _weight(body, relation)
-    height = _height(body, relation)
+    weight = _weight(body, adult)
+    height = _height(body, adult)
     clean = {
         "relation": relation, "fullName": name, "dateOfBirth": born.isoformat(), "sex": sex,
         "weightKg": weight, "weightUncertain": bool(body.get("weightUncertain", False)), "heightCm": height,
@@ -139,12 +156,26 @@ def validate(body: dict, snap: Snapshot, relation: str | None = None) -> dict:
         "alcoholUse": _choice(body, "alcoholUse", ("NONE", "OCCASIONAL", "REGULAR")),
         "substanceUse": _substance_use(body.get("substanceUse")),   # P3: stored encrypted with the profile
     }
-    if sex == "F" and 12 <= years <= 55:  # FR-12: required iff F and 12–55
+    if asks_pregnancy(sex, age_in_months(born.isoformat())):  # FR-12: required iff F and 12–55
         clean["pregnancyStatus"] = _choice(body, "pregnancyStatus", ("YES", "NO", "NOT_SURE"))
         clean["breastfeedingStatus"] = _choice(body, "breastfeedingStatus", ("YES", "NO", "NOT_SURE"))
     for field, kind in LIST_KINDS.items():
         clean[field], clean[field + "None"] = _health_list(body, field, kind, snap)
     return clean
+
+
+def _blank_lists(profile: dict) -> list:
+    """Lists left blank in a profile saved before a blank list was refused (I10-Q2)."""
+    return [f for f in LIST_KINDS if not profile.get(f) and not profile.get(f + "None")]
+
+
+def missing_answers(profile: dict) -> list:
+    """What the profile must still say before it can be trusted: a list left blank, or pregnancy and breastfeeding for
+    a girl who has turned 12 since it was saved. The app opens the profile on these first."""
+    missing = _blank_lists(profile)
+    if asks_pregnancy(profile["sex"], age_in_months(profile["dateOfBirth"])):
+        missing += [f for f in ("pregnancyStatus", "breastfeedingStatus") if not profile.get(f)]
+    return missing
 
 
 def for_engine(profile: dict) -> dict:
@@ -162,6 +193,7 @@ def for_engine(profile: dict) -> dict:
         "pregnancy": profile.get("pregnancyStatus"),
         "breastfeeding": profile.get("breastfeedingStatus"),
         "items": items,
+        "unanswered": _blank_lists(profile),
     }
 
 
@@ -172,5 +204,5 @@ def summary(profile_id: str, profile: dict, snap: Snapshot) -> dict:
             "ageYears": months // 12, "ageMonths": months, "sex": profile["sex"],
             "eligible": months >= 24,
             "uncodedItems": sum(1 for f in LIST_KINDS for i in profile.get(f, []) if "freeText" in i),
-            "needsPregnancyCheck": "pregnancyStatus" in profile,
+            "needsPregnancyCheck": asks_pregnancy(profile["sex"], months),
             "isChild": profile["relation"] == "CHILD"}

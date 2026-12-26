@@ -46,11 +46,15 @@ const T = {
     historyTitle: "Historique", noHistory: "Aucune consultation pour l'instant.", open: "Ouvrir",
     statusIN_PROGRESS: "En cours", statusABANDONED: "Expirée", statusCOMPLETED: "Terminée", statusAWAITING_ACK: "À lire",
     rtILLNESS: "Résultat", rtUNCERTAIN: "Incertain", rtREFERRAL_AGE: "Médecin (âge)", rtREFERRAL_OUT_OF_SCOPE: "Médecin",
-    rtREFERRAL_FAILURE: "Erreur — médecin", resume: "Reprendre",
+    rtREFERRAL_FAILURE: "Erreur — médecin", rtREFERRAL_DANGER: "Urgence : appelez les secours", resume: "Reprendre",
     settings: "Réglages", deleteAccount: "Supprimer mon compte", deleteHelp: "Toutes vos données seront effacées. Entrez votre mot de passe pour confirmer.",
     language: "Langue", consentMissing: "Votre accord est nécessaire pour enregistrer des données de santé.", giveConsent: "Donner mon accord",
     dataVersion: "Données", genericError: "Erreur technique. Réessayez.",
     netError: "Connexion perdue. Vos réponses sont enregistrées.",
+    offlineTitle: "Pas de connexion", offline: "Sahti n'arrive pas à joindre le serveur. Vous êtes toujours connecté(e) à votre compte.", retry: "Réessayer",
+    listNeeded: "Pour chaque liste, choisissez au moins un élément ou cochez « Aucun(e) » :",
+    completeProfile: "Avant de continuer, complétez ce profil :", resumeHint: "Une consultation n'est pas terminée.",
+    showMore: "Afficher plus",
   },
   ar: {
     draft: "بيانات تجريبية (مسودة) — لا تُستعمل للعلاج الحقيقي",
@@ -95,11 +99,15 @@ const T = {
     historyTitle: "السجل", noHistory: "لا توجد استشارات بعد.", open: "فتح",
     statusIN_PROGRESS: "جارية", statusABANDONED: "منتهية الصلاحية", statusCOMPLETED: "مكتملة", statusAWAITING_ACK: "للقراءة",
     rtILLNESS: "نتيجة", rtUNCERTAIN: "غير مؤكدة", rtREFERRAL_AGE: "طبيب (العمر)", rtREFERRAL_OUT_OF_SCOPE: "طبيب",
-    rtREFERRAL_FAILURE: "خطأ — طبيب", resume: "متابعة",
+    rtREFERRAL_FAILURE: "خطأ — طبيب", rtREFERRAL_DANGER: "حالة طارئة: اتصل بالإسعاف", resume: "متابعة",
     settings: "الإعدادات", deleteAccount: "حذف حسابي", deleteHelp: "ستُمحى كل بياناتك. أدخل كلمة المرور للتأكيد.",
     language: "اللغة", consentMissing: "موافقتك ضرورية لحفظ البيانات الصحية.", giveConsent: "أعطي موافقتي",
     dataVersion: "البيانات", genericError: "خطأ تقني. حاول مرة أخرى.",
     netError: "انقطع الاتصال. إجاباتك محفوظة.",
+    offlineTitle: "لا يوجد اتصال", offline: "تعذر على صحتي الوصول إلى الخادم. ما زلت مسجلًا في حسابك.", retry: "إعادة المحاولة",
+    listNeeded: "في كل قائمة، اختر عنصرًا واحدًا على الأقل أو ضع علامة على «لا شيء»:",
+    completeProfile: "قبل المتابعة، أكمل هذا الملف:", resumeHint: "توجد استشارة لم تكتمل.",
+    showMore: "عرض المزيد",
   },
 };
 
@@ -182,7 +190,13 @@ function refreshTokens() {
   if (!refreshing) {
     const token = S.refresh;
     refreshing = fetch("/api/v1/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
-      .then(async (res) => { if (!res.ok) return false; keepTokens(await res.json()); return true; })
+      .then(async (res) => {
+        if (!res.ok) return false;
+        const pair = await res.json();
+        if (S.refresh !== token) return false;   // logged out meanwhile: the new pair must not sign the user in again
+        keepTokens(pair);
+        return true;
+      })
       .catch(() => false)
       .finally(() => { refreshing = null; });
   }
@@ -231,7 +245,21 @@ async function fetchRetrying(path, init, retry) {
   }
 }
 
+/* A reply that arrives after logging out is dropped: its screen would be drawn over the login page, with the names
+   of the family. The promise stays pending, so the screen that was waiting for it never continues. */
+let signIns = 0;   // changes at each logout
 async function api(method, path, body, key, retried) {
+  const mine = signIns;
+  try {
+    const data = await send(method, path, body, key, retried);
+    return mine === signIns ? data : await new Promise(() => {});
+  } catch (ex) {
+    if (mine !== signIns) await new Promise(() => {});
+    throw ex;
+  }
+}
+
+async function send(method, path, body, key, retried) {
   const headers = { "Content-Type": "application/json" };
   if (S.token) headers.Authorization = "Bearer " + S.token;
   if (key) headers["Idempotency-Key"] = key;
@@ -245,7 +273,7 @@ async function api(method, path, body, key, retried) {
     err.fields = data.error && Array.isArray(data.error.details) ? data.error.details.map((d) => d.field) : [];
     err.status = res.status;
     if (err.code === "E-AUTH-001" && !path.startsWith("/auth/")) {
-      if (!retried && S.refresh && await refreshTokens()) return api(method, path, body, key, true);
+      if (!retried && S.refresh && await refreshTokens()) return send(method, path, body, key, true);
       logout();
     }
     throw err;
@@ -418,6 +446,8 @@ function logout() {
     if (S.token) headers.Authorization = "Bearer " + S.token;
     fetch("/api/v1/auth/logout", { method: "POST", headers, body: JSON.stringify({ refreshToken: S.refresh }) }).catch(() => {});
   }
+  signIns++;
+  NAV.applying = false;   // a screen may have been opening: it will not finish
   S.token = null; S.refresh = null; S.me = null;
   store.set("sahti.token", null); store.set("sahti.refresh", null);
   hideDanger();
@@ -493,7 +523,7 @@ Object.assign(T.fr, {
   st1: "Remèdes d'abord.", st2: "Médicaments ensuite.", st3: "Jamais au hasard.",
   nightLead: "Chaque médicament est vérifié contre vos allergies, vos maladies et vos traitements. Chaque dose vient d'une bande d'âge et de poids — jamais d'un calcul. Pour un enfant au poids incertain, Sahti prend la bande la plus basse.",
   signalTitle: "Si c'est grave, Sahti vous le dit tout de suite.",
-  signalLead: "Difficulté à respirer, nuque raide, sang dans les selles : au moindre signe de danger, un avertissement reste à l'écran jusqu'à la fin de la consultation, avec les numéros d'urgence.",
+  signalLead: "Difficulté à respirer, nuque raide, sang vomi : si un signe peut mettre la vie en danger, Sahti s'arrête et vous donne les numéros d'urgence, sans médicament. Pour les autres signes, un avertissement reste à l'écran jusqu'au résultat.",
   joinTitle: "Commencez votre première consultation", joinLead: "Le compte garde, chiffrés, les profils de santé de votre famille.",
   f1k: "Langues", f1v: "Français et arabe, de droite à gauche", f2k: "Profils", f2v: "Vous et vos enfants, chacun avec son poids et ses traitements",
   f3k: "Données", f3v: "Chiffrées, supprimables à tout moment", f4k: "Démo", f4v: "20 maladies courantes, données non validées",
@@ -511,7 +541,7 @@ Object.assign(T.ar, {
   st1: "العلاجات أولًا.", st2: "ثم الأدوية.", st3: "لا شيء بالصدفة.",
   nightLead: "يُفحص كل دواء مقابل حساسيتك وأمراضك وأدويتك. كل جرعة تأتي من فئة عمر ووزن — لا من حساب. للطفل الذي لا يُعرف وزنه بدقة، يأخذ صحتي الفئة الأدنى.",
   signalTitle: "إذا كان الأمر خطيرًا، يخبرك صحتي فورًا.",
-  signalLead: "صعوبة في التنفس، تصلب الرقبة، دم في البراز: عند أي علامة خطر، يبقى تنبيه على الشاشة حتى نهاية الاستشارة، مع أرقام الطوارئ.",
+  signalLead: "صعوبة في التنفس، تصلب الرقبة، تقيؤ الدم: إذا كانت العلامة قد تهدد الحياة، يتوقف صحتي ويعطيك أرقام الطوارئ، بلا أي دواء. وللعلامات الأخرى، يبقى تنبيه على الشاشة حتى النتيجة.",
   joinTitle: "ابدأ استشارتك الأولى", joinLead: "يحفظ الحساب الملفات الصحية لعائلتك مشفّرة.",
   f1k: "اللغات", f1v: "الفرنسية والعربية، من اليمين إلى اليسار", f2k: "الملفات", f2v: "أنت وأطفالك، لكل واحد وزنه وأدويته",
   f3k: "البيانات", f3v: "مشفّرة، ويمكن حذفها في أي وقت", f4k: "تجريبي", f4v: "20 مرضًا شائعًا، بيانات غير معتمدة",
@@ -854,7 +884,8 @@ async function home() {
       <div class="avatar" aria-hidden="true">${esc((p.fullName || "?").trim().charAt(0).toUpperCase())}</div>
       <h3 data-flip-id="person-${p.profileId}">${esc(p.fullName)}</h3>
       <div class="meta">${esc(t(p.relation === "SELF" ? "you" : "child"))} · ${age(p)}${p.eligible ? "" : ` · ${esc(t("under2"))}`}</div>
-      <div class="actions"><button class="btn" data-start="${p.profileId}">${esc(t("feelSick"))}</button>
+      ${p.unfinishedConsultation ? `<p class="hint">${icon("clock")} ${esc(t("resumeHint"))}</p>` : ""}
+      <div class="actions"><button class="btn" data-start="${p.profileId}">${esc(t(p.unfinishedConsultation ? "resume" : "feelSick"))}</button>
       <button class="btn secondary" data-history="${p.profileId}">${esc(t("history"))}</button>
       <button class="btn quiet" data-edit="${p.profileId}">${esc(t("edit"))}</button></div></article>`).join("");
   const hasSelf = data.items.some((p) => p.relation === "SELF");
@@ -875,7 +906,8 @@ async function home() {
 // ------------------------------------------------------------------ SCR-05 profile editor
 const LISTS = [["allergies", "ALLERGY"], ["conditions", "CONDITION"], ["medications", "MEDICATION"]];
 
-async function profileEditor(profileId, relation) {
+/* `missing`: fields the profile still has to answer before a consultation (API-12 missingAnswers). */
+async function profileEditor(profileId, relation, missing = []) {
   S.route = "profile"; setPath(profileId ? "/profile/" + profileId : "/profile/new/" + relation); mainNav();
   let p = { relation, sex: "", smokingStatus: "NEVER", alcoholUse: "NONE", allergies: [], conditions: [], medications: [] };
   if (profileId) p = await api("GET", "/profiles/" + profileId);
@@ -894,6 +926,7 @@ async function profileEditor(profileId, relation) {
       <p class="hint" id="${field}Hint">${esc(t("otherHint"))}</p></div></fieldset>`;
   };
   render(`<h1>${esc(t(relation === "CHILD" ? "childProfileTitle" : "profileTitle"))}</h1>
+  ${missing.length ? `<div class="note info">${icon("info")}<span>${esc(t("completeProfile"))} ${esc(missing.map((f) => t(FIELD_LABEL[f])).join(S.lang === "ar" ? "، " : ", "))}</span></div>` : ""}
   <form id="f" novalidate>
     <div class="panel">
       <div class="field" style="margin-top:0"><label for="fullName">${esc(t("fullName"))}</label><input id="fullName" type="text" autocomplete="name" value="${esc(p.fullName)}" required></div>
@@ -923,7 +956,12 @@ async function profileEditor(profileId, relation) {
     <p class="error" id="err" role="alert"></p>
     <div class="actions"><button class="btn lg" type="submit" id="submit">${esc(t("save"))}</button><button class="btn quiet" type="button" id="cancel">${esc(t("cancel"))}</button></div>
   </form>`);
-  const ageYears = () => { const d = new Date(document.getElementById("dob").value); return isNaN(d) ? -1 : (Date.now() - d) / 31557600000; };
+  const ageYears = () => {   // whole years, as the server counts them: 55 years and 6 months is 55 (FR-12)
+    const d = new Date(document.getElementById("dob").value + "T00:00"), now = new Date();
+    if (isNaN(d)) return -1;
+    const months = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth() - (now.getDate() < d.getDate() ? 1 : 0);
+    return Math.floor(months / 12);
+  };
   const refresh = () => {
     const a = ageYears();
     document.getElementById("preg").hidden = !(document.getElementById("sex").value === "F" && a >= 12 && a <= 55);
@@ -931,6 +969,12 @@ async function profileEditor(profileId, relation) {
   };
   ["dob", "sex", "weight"].forEach((id) => document.getElementById(id).addEventListener("input", refresh));
   refresh();
+  for (const [field] of LISTS) {   // "None" and an item exclude each other, so one of them is always the answer
+    const none = document.querySelector(`input[name=${field}None]`), other = document.getElementById(field + "Other");
+    const picked = [...document.querySelectorAll(`input[name=${field}]`)];
+    none.addEventListener("change", () => { if (none.checked) { picked.forEach((c) => { c.checked = false; }); other.value = ""; } });
+    [...picked, other].forEach((el) => el.addEventListener("input", () => { if (el === other ? other.value.trim() : el.checked) none.checked = false; }));
+  }
   document.getElementById("cancel").onclick = home;
   document.getElementById("f").onsubmit = (e) => {
     e.preventDefault();
@@ -949,6 +993,12 @@ async function profileEditor(profileId, relation) {
       body[field] = items;
       body[field + "None"] = document.querySelector(`input[name=${field}None]`).checked && items.length === 0;
     }
+    if (profileId) body.version = p.version;
+    const blank = LISTS.map(([f]) => f).filter((f) => !body[f].length && !body[f + "None"]);
+    if (blank.length) {   // the server refuses it too; this says what to do, for every list at once
+      document.getElementById("err").textContent = `${t("listNeeded")} ${blank.map((f) => t(f)).join(S.lang === "ar" ? "، " : ", ")}`;
+      return;
+    }
     busy(document.getElementById("submit"), async () => {
       try {
         if (profileId) await api("PUT", "/profiles/" + profileId, body); else await api("POST", "/profiles", body);
@@ -960,6 +1010,7 @@ async function profileEditor(profileId, relation) {
 
 // ------------------------------------------------------------------ SCR-15 before we start
 async function beforeWeStart(p) {
+  if (p.missingAnswers.length) return profileEditor(p.profileId, null, p.missingAnswers);
   S.route = "consult"; setPath("/start/" + p.profileId); mainNav();
   const stepOpts = { kind: "step" };
   const extra = {};
@@ -970,19 +1021,20 @@ async function beforeWeStart(p) {
   const go = async () => {
     try {
       const out = await api("POST", "/consultations", { profileId: p.profileId, ...extra });
-      S.seenDanger = [];
+      S.seenDanger = (out.step.dangerNotice && out.step.dangerNotice.signCodes) || [];
       if (out.step.type === "RESULT") return resultScreen(out.consultationId);
-      describe(out.consultationId, out.step);
+      if (out.step.canDescribe) return describe(out.consultationId, out.step);
+      next(out.consultationId, out.step);   // the unfinished consultation, where it was left (FR-13)
     } catch (ex) { render(`<p class="error">${esc(ex.message)}</p>`); }
   };
   const head = `<span class="tag">${esc(t("beforeTitle"))} · ${esc(p.fullName)}</span>`;
-  const next = () => {
+  const nextCheck = () => {
     const step = steps.shift();
     if (!step) return go();
     if (step === "pregnancy") {
       render(`${head}<p class="question">${esc(t("pregnantNow"))}</p>
         <div class="answers">${["NO", "YES", "NOT_SURE"].map((v) => `<button class="answer" data-v="${v}"><span class="dot"></span>${esc(t(v === "NOT_SURE" ? "notSure" : v.toLowerCase()))}</button>`).join("")}</div>`, stepOpts);
-      document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { extra.pregnancyReconfirmed = b.dataset.v; next(); });
+      document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { extra.pregnancyReconfirmed = b.dataset.v; nextCheck(); });
     } else if (step === "weight") {
       render(`${head}<p class="question"><label for="w">${esc(t("childWeightNow"))}</label></p>
         <div class="number-entry"><input id="w" type="number" inputmode="decimal" step="0.1" lang="en" class="num"><span class="muted">kg</span></div>
@@ -992,16 +1044,29 @@ async function beforeWeStart(p) {
         const w = document.getElementById("w").value;
         if (w !== "") extra.weightKg = Number(w);
         extra.weightUncertain = b.dataset.sure === "no";
-        next();
+        nextCheck();
       });
     } else {
       render(`${head}<p class="question">${esc(t("newMeds"))}</p>
         <div class="answers"><button class="answer" id="no"><span class="dot"></span>${esc(t("no"))}</button><button class="answer" id="yes"><span class="dot"></span>${esc(t("yes"))} — ${esc(t("updateProfile"))}</button></div>`, stepOpts);
-      document.getElementById("no").onclick = next;
+      document.getElementById("no").onclick = nextCheck;
       document.getElementById("yes").onclick = () => profileEditor(p.profileId);
     }
   };
-  next();
+  nextCheck();
+}
+
+/* The screen can be behind the server: a reply was lost, another tab moved on, or the consultation expired. After such
+   an error the consultation is read again and shown where it really is. */
+async function catchUp(cid, ex, stillHere) {
+  showError("#err", ex);   // at once: reading the consultation can take seconds on a bad network
+  if (!["E-NET-001", "E-CONS-005", "E-CONS-006"].includes(ex.code)) return;
+  try {
+    const s = await api("GET", "/consultations/" + cid);
+    if (s.status === "ABANDONED") return home();   // it says that the consultation expired (RV-32)
+    if (s.status !== "IN_PROGRESS") return resultScreen(cid);
+    if (!stillHere(s.step)) next(cid, s.step);
+  } catch (e) { /* still no network: the message above stays */ }
 }
 
 // ------------------------------------------------------------------ SCR-13 describe
@@ -1028,7 +1093,7 @@ function describe(cid, firstStep) {
         if (out.step.type === "RESULT") return next(cid, out.step);   // a part of the service failed: its guidance
         render(`<div class="note blue">${icon("info")}<span>${esc(t("fallback"))}</span></div>`);
         setTimeout(() => question(cid, out.step), 900);
-      } catch (ex) { showError("#err", ex); }
+      } catch (ex) { await catchUp(cid, ex, (step) => step.canDescribe); }
     });
   };
 }
@@ -1047,12 +1112,12 @@ async function confirmConverted(cid, step) {
     try {
       const out = await api("POST", `/consultations/${cid}/description/confirmations`, { items }, keyOf({ items }));
       next(cid, out.step);
-    } catch (ex) { showError("#err", ex); }
+    } catch (ex) { await catchUp(cid, ex, (s) => s.type === "CONFIRM_CONVERTED"); }
   });
 }
 
 function next(cid, step) {
-  if (step.type === "RESULT") return showDanger(step.dangerNotice).then(() => resultScreen(cid));
+  if (step.type === "RESULT") return resultScreen(cid, step.dangerNotice);
   if (step.type === "CONFIRM_CONVERTED") return confirmConverted(cid, step);
   return question(cid, step);
 }
@@ -1079,14 +1144,14 @@ async function question(cid, step) {
     try {
       const out = await api("POST", `/consultations/${cid}/answers`, reply, keyOf(reply));
       next(cid, out.step);
-    } catch (ex) { showError("#err", ex); }
+    } catch (ex) { await catchUp(cid, ex, (s) => s.question && s.question.code === q.code); }
   });
   document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => answer(b.dataset.v, b));
   const numOk = document.getElementById("num-ok");
   if (numOk) numOk.onclick = () => { const v = document.getElementById("num").value; if (v !== "") answer(Number(v), numOk); else document.getElementById("num").focus(); };
   const undo = document.getElementById("undo");
   if (undo) undo.onclick = () => busy(undo, async () => {
-    try { const out = await api("POST", `/consultations/${cid}/answers/undo`, undefined, keyOf("undo")); question(cid, out.step); } catch (ex) { showError("#err", ex); }
+    try { const out = await api("POST", `/consultations/${cid}/answers/undo`, undefined, keyOf("undo")); question(cid, out.step); } catch (ex) { await catchUp(cid, ex, (s) => s.question && s.question.code === q.code); }
   });
 }
 
@@ -1106,10 +1171,14 @@ function doseLabel(m) {
     <footer><span>${esc(m.schedule)}</span><span>${esc(m.limits)}</span></footer></article>`;
 }
 
-async function resultScreen(cid) {
+/* `notice`: the danger notice of the step that ended the consultation. A sign found on the last question gets its
+   one-time screen first, except when it stopped the consultation: the result is then that warning (I10-Q6). */
+async function resultScreen(cid, notice) {
   S.route = "result"; setPath("/result/" + cid, { replace: /^\/(consult|start)\//.test(currentPath()) }); mainNav();
   let r;
-  try { r = await api("GET", `/consultations/${cid}/result`); } catch (ex) { render(`<p class="error">${esc(ex.message)}</p>`); return; }
+  if (notice) showDanger({ ...notice, newSigns: [] });   // 190 / 198 at once, before the result has loaded
+  try { r = await api("GET", `/consultations/${cid}/result`); } catch (ex) { await showDanger(notice); render(`<p class="error">${esc(ex.message)}</p>`); return; }
+  if (notice && r.resultType !== "REFERRAL_DANGER") await showDanger(notice);
   if (r.dangerNotice) showDanger({ ...r.dangerNotice, newSigns: [] }); else hideDanger();
   const isResult = r.resultType === "ILLNESS" || r.resultType === "UNCERTAIN";
   const remedy = (x) => `<article class="remedy"><h3>${esc(x.label)}</h3><p>${esc(x.instructions)}</p></article>`;
@@ -1157,21 +1226,38 @@ async function historyList(p) {
     if (!p) return home();
   }
   S.route = "history"; setPath("/history/" + p.profileId); mainNav(); hideDanger();
-  const data = await api("GET", `/profiles/${p.profileId}/consultations`);
-  const rows = data.items.map((c) => `<li>
+  const load = (page) => api("GET", `/profiles/${p.profileId}/consultations?page=${page}`);
+  const row = (c) => {   // an unfinished or expired consultation has no result yet: its status is its title
+    const status = t("status" + c.status), title = c.illness || (c.resultType ? t("rt" + c.resultType) : status);
+    return `<li>
       ${c.dangerLevel !== "NONE" ? `<span class="tag important" title="${esc(t("dangerTitle"))}">${icon("alert")}</span>` : ""}
-      <div class="what"><b data-flip-id="cons-${c.consultationId}">${esc(c.illness || t("rt" + c.resultType) || t("status" + c.status))}</b><div class="when"><span class="num">${esc(fmtDate(c.startedAt))}</span> · ${esc(t("status" + c.status))}</div></div>
+      <div class="what"><b data-flip-id="cons-${c.consultationId}">${esc(title)}</b><div class="when"><span class="num">${esc(fmtDate(c.startedAt))}</span>${title === status ? "" : ` · ${esc(status)}`}</div></div>
       ${c.status === "COMPLETED" || c.status === "AWAITING_ACK" ? `<button class="btn secondary" data-open="${c.consultationId}">${esc(t("open"))}</button>` : ""}
-      ${c.status === "IN_PROGRESS" ? `<button class="btn" data-resume="${c.consultationId}">${esc(t("resume"))}</button>` : ""}</li>`).join("");
+      ${c.status === "IN_PROGRESS" ? `<button class="btn" data-resume="${c.consultationId}">${esc(t("resume"))}</button>` : ""}</li>`;
+  };
+  const first = await load(1);
   render(`<h1>${esc(t("historyTitle"))}</h1><p class="lead history-who" data-flip-id="person-${p.profileId}">${esc(p.fullName)}</p>
-    <div class="panel">${rows ? `<ul class="history">${rows}</ul>` : `<p class="muted">${esc(t("noHistory"))}</p>`}</div>
-    <div class="actions"><button class="btn secondary" id="back">${icon("back")} ${esc(t("back"))}</button></div>`);
-  document.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { flipFrom(b.closest("li").querySelector("[data-flip-id]")); resultScreen(b.dataset.open); });
-  document.querySelectorAll("[data-resume]").forEach((b) => b.onclick = async () => {
-    const c = await api("GET", "/consultations/" + b.dataset.resume);
-    S.seenDanger = (c.step.dangerNotice && c.step.dangerNotice.signCodes) || [];
-    next(b.dataset.resume, c.step);
-  });
+    <div class="panel">${first.total ? `<ul class="history"></ul>` : `<p class="muted">${esc(t("noHistory"))}</p>`}</div>
+    <p class="error" id="err" role="alert"></p>
+    <div class="actions"><button class="btn secondary" id="more" hidden>${esc(t("showMore"))}</button>
+      <button class="btn secondary" id="back">${icon("back")} ${esc(t("back"))}</button></div>`);
+  const list = document.querySelector(".history"), more = document.getElementById("more");
+  let page = 0;
+  const add = (data) => {
+    page = data.page;
+    list.insertAdjacentHTML("beforeend", data.items.map(row).join(""));
+    more.hidden = page * data.pageSize >= data.total;
+  };
+  if (list) {
+    add(first);
+    list.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.resume) return beforeWeStart(p);   // the same checks as a start: the profile may have changed
+      flipFrom(b.closest("li").querySelector("[data-flip-id]")); resultScreen(b.dataset.open);
+    });
+  }
+  more.onclick = () => busy(more, async () => { try { add(await load(page + 1)); } catch (ex) { showError("#err", ex); } });
   document.getElementById("back").onclick = home;
 }
 
@@ -1287,6 +1373,20 @@ function initFrameMeter() {
   requestAnimationFrame(tick);
 }
 
+/* A failed first request (no network, server down) does not end the sign-in: the tokens are kept, so the screen says
+   what happened and offers to try again instead of showing the sign-up page. */
+async function openCurrent() {
+  const path = currentPath();
+  try { await applyPath(path); } catch (e) {
+    if (!S.token) { NAV.kind = "initial"; signup(); return; }
+    S.route = ""; nav([[t("logout"), "logout", "out"]]);
+    render(`<h1>${esc(t("offlineTitle"))}</h1><p class="lead">${esc(t("offline"))}</p>
+      <button class="btn lg" type="button" id="retry">${esc(t("retry"))}</button>`);
+    const retry = document.getElementById("retry");
+    retry.onclick = () => busy(retry, openCurrent);
+  }
+}
+
 const ROUTES = { home, settings, logout, login, signup };
 
 // ------------------------------------------------------------------ start
@@ -1300,5 +1400,5 @@ const ROUTES = { home, settings, logout, login, signup };
   });
   document.getElementById("draft-banner").hidden = false; // until /health confirms VALIDATED data
   NAV.kind = "initial";
-  try { await applyPath(currentPath()); } catch (e) { NAV.kind = "initial"; signup(); }
+  await openCurrent();
 })();

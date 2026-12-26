@@ -951,6 +951,7 @@
                   "UNCERTAIN",
                   "REFERRAL_AGE",
                   "REFERRAL_OUT_OF_SCOPE",
+                  "REFERRAL_DANGER",
                   "REFERRAL_FAILURE"
                 ],
                 "type": "string"
@@ -1675,6 +1676,20 @@
             "title": "Ischild",
             "type": "boolean"
           },
+          "missingAnswers": {
+            "items": {
+              "enum": [
+                "allergies",
+                "conditions",
+                "medications",
+                "pregnancyStatus",
+                "breastfeedingStatus"
+              ],
+              "type": "string"
+            },
+            "title": "Missinganswers",
+            "type": "array"
+          },
           "needsPregnancyCheck": {
             "title": "Needspregnancycheck",
             "type": "boolean"
@@ -1702,6 +1717,10 @@
           "uncodedItems": {
             "title": "Uncodeditems",
             "type": "integer"
+          },
+          "unfinishedConsultation": {
+            "title": "Unfinishedconsultation",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1715,7 +1734,9 @@
           "uncodedItems",
           "needsPregnancyCheck",
           "isChild",
-          "expiredConsultations"
+          "expiredConsultations",
+          "missingAnswers",
+          "unfinishedConsultation"
         ],
         "title": "ProfileListItem",
         "type": "object"
@@ -1860,6 +1881,10 @@
             ],
             "title": "Substanceuse"
           },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
           "weightKg": {
             "title": "Weightkg",
             "type": "number"
@@ -1871,6 +1896,7 @@
         },
         "required": [
           "profileId",
+          "version",
           "relation",
           "fullName",
           "dateOfBirth",
@@ -1892,7 +1918,7 @@
       },
       "ProfileUpdateIn": {
         "additionalProperties": false,
-        "description": "API-14: the same body; the relation may be sent but cannot change.",
+        "description": "API-14: the same body; the relation may be sent but cannot change. `version` is the one the form was filled\nfrom (API-13): an outdated form is refused with 409 instead of erasing a newer answer (§8.1, I10-Q3).",
         "properties": {
           "alcoholUse": {
             "enum": [
@@ -2042,6 +2068,11 @@
             ],
             "title": "Substanceuse"
           },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          },
           "weightKg": {
             "title": "Weightkg",
             "type": "number"
@@ -2058,7 +2089,8 @@
           "sex",
           "weightKg",
           "smokingStatus",
-          "alcoholUse"
+          "alcoholUse",
+          "version"
         ],
         "title": "ProfileUpdateIn",
         "type": "object"
@@ -2451,6 +2483,7 @@
               "UNCERTAIN",
               "REFERRAL_AGE",
               "REFERRAL_OUT_OF_SCOPE",
+              "REFERRAL_DANGER",
               "REFERRAL_FAILURE"
             ],
             "title": "Resulttype",
@@ -3245,7 +3278,7 @@
     },
     "/api/v1/consultations": {
       "post": {
-        "description": "API-16 (consent checked by PATIENT_WRITE before the body).",
+        "description": "API-16 (consent checked by PATIENT_WRITE before the body). A profile has one unfinished consultation at a\ntime: starting again returns that one, at the step where it was left (FR-13).",
         "operationId": "start_consultation_api_v1_consultations_post",
         "requestBody": {
           "content": {
@@ -4059,7 +4092,7 @@
         "summary": "Get Profile"
       },
       "put": {
-        "description": "API-14: the same body as API-11; the relation cannot change.",
+        "description": "API-14: the same body as API-11; the relation cannot change. `version` is the one the form was filled from:\na form opened before another device saved is refused, so it cannot erase an allergy added there (I10-Q3).",
         "operationId": "update_profile_api_v1_profiles__profile_id__put",
         "parameters": [
           {

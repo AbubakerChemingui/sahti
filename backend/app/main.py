@@ -108,6 +108,8 @@ MESSAGES = {  # SRS §14.2 (drafts; Arabic needs native review, DQ-03)
     "E-CONS-004": ("Profil introuvable.", "الملف غير موجود."),
     "E-CONS-005": ("Cette consultation est terminée.", "هذه الاستشارة منتهية."),
     "E-CONS-006": ("Veuillez d'abord terminer la confirmation.", "يرجى إكمال التأكيد أولًا."),
+    "E-CONS-007": ("Ce profil a été modifié entre-temps. Rouvrez-le, puis recommencez.",
+                   "تم تعديل هذا الملف في هذه الأثناء. افتحه من جديد ثم أعد المحاولة."),
     "E-DATA-001": ("Import des données cliniques invalide.", "استيراد البيانات السريرية غير صالح."),  # admin only
     "E-DATA-002": ("Service temporairement indisponible.", "الخدمة غير متاحة مؤقتًا."),
     "E-DATA-003": ("Activation refusée.", "تم رفض التفعيل."),  # admin only: the detail names the failed check
@@ -435,17 +437,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit(tx, "DISCLAIMER_ACK", user, "DisclaimerAck", ack_id, {"version": DISCLAIMER_VERSION})
         return ack_id
 
-    def load_profile(user, profile_id: str) -> dict:
+    def load_profile_version(user, profile_id: str) -> tuple[dict, int]:
         row = api.db.one("SELECT * FROM profiles WHERE id = ? AND user_id = ?", (profile_id, user["id"]))
         if row is None:
             fail("E-CONS-004", 404, "profile not found")
-        return api.cipher.decrypt(row["data_enc"])
+        return api.cipher.decrypt(row["data_enc"]), row["version"]
+
+    def load_profile(user, profile_id: str) -> dict:
+        return load_profile_version(user, profile_id)[0]
+
+    def oldest_open() -> str:
+        """FR-23: an unfinished consultation started before this has expired."""
+        return _iso(_now() - timedelta(hours=EXPIRY_HOURS))
 
     def load_consultation(user, consultation_id: str):
-        row = api.db.one("SELECT * FROM consultations WHERE id = ? AND user_id = ?", (consultation_id, user["id"]))
+        query = "SELECT * FROM consultations WHERE id = ? AND user_id = ?"
+        row = api.db.one(query, (consultation_id, user["id"]))
+        if row is not None and row["status"] == "IN_PROGRESS" and row["started_at"] < oldest_open():
+            expire_old(user)   # FR-23: also when no one opened Home or History since
+            row = api.db.one(query, (consultation_id, user["id"]))
         if row is None:
             fail("E-CONS-003", 404)
-        return row, api.cipher.decrypt(row["state_enc"])
+        state = api.cipher.decrypt(row["state_enc"])
+        if row["status"] == "IN_PROGRESS":   # a finished one stays as it was shown (FR-37)
+            state["language"] = user["language"]   # FR-38: changed on the way → the next question follows
+        return row, state
 
     def commit(row_id: str, state: dict, version: int, key: str | None = None, fingerprint: str | None = None,
                reply: dict | None = None, raised=()) -> bool:
@@ -499,15 +515,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 fail("E-DATA-002", 503)
         return snap
 
+    def unfinished(profile_id: str):
+        """FR-13: the unfinished consultation of this profile, if there is one (the newest, for old data)."""
+        return api.db.one("SELECT * FROM consultations WHERE profile_id = ? AND status = 'IN_PROGRESS' "
+                          "ORDER BY started_at DESC", (profile_id,))
+
     def known_names(user) -> list:
         rows = api.db.all("SELECT data_enc FROM profiles WHERE user_id = ?", (user["id"],))
         return [api.cipher.decrypt(r["data_enc"])["fullName"] for r in rows]
 
     def expire_old(user) -> None:
         """FR-23: an unfinished consultation older than 24 h becomes ABANDONED."""
-        limit = _iso(_now() - timedelta(hours=EXPIRY_HOURS))
         old = api.db.all("SELECT id FROM consultations WHERE user_id = ? AND status = 'IN_PROGRESS' AND started_at < ?",
-                         (user["id"], limit))
+                         (user["id"], oldest_open()))
         abandoned = []
         with api.db.transaction() as tx:
             for row in old:   # the version goes up, so an answer being processed now cannot bring it back
@@ -702,7 +722,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                            (row["id"],))
             items.append({**profiles.summary(row["id"], data, snap),
                           "expiredConsultations": [{"consultationId": e["id"], "startedAt": e["started_at"]}
-                                                   for e in expired]})
+                                                   for e in expired],
+                          "missingAnswers": profiles.missing_answers(data),
+                          "unfinishedConsultation": unfinished(row["id"]) is not None})
         return {"items": items}
 
     @app.post("/api/v1/profiles", status_code=201, responses={201: {"model": ProfileCreatedOut}})
@@ -719,19 +741,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/profiles/{profile_id}", responses={200: {"model": ProfileOut}})
     def get_profile(profile_id: str, user=PATIENT):
-        return {"profileId": profile_id, **load_profile(user, profile_id)}
+        profile, version = load_profile_version(user, profile_id)
+        return {"profileId": profile_id, "version": version, **profile}
 
     @app.put("/api/v1/profiles/{profile_id}", responses={200: {"model": VersionOut}})
     def update_profile(profile_id: str, body: ProfileUpdateIn, user=PATIENT_WRITE):
-        """API-14: the same body as API-11; the relation cannot change."""
-        old = load_profile(user, profile_id)
+        """API-14: the same body as API-11; the relation cannot change. `version` is the one the form was filled from:
+        a form opened before another device saved is refused, so it cannot erase an allergy added there (I10-Q3)."""
+        old, version = load_profile_version(user, profile_id)
         if body.relation is not None and body.relation != old["relation"]:
             invalid("relation", "cannot be changed")
-        clean = profiles.validate(body.model_dump(), need_data(), relation=old["relation"])
-        row = api.db.one("SELECT version FROM profiles WHERE id = ?", (profile_id,))
-        api.db.execute("UPDATE profiles SET data_enc = ?, version = ?, updated_at = ? WHERE id = ?",
-                       (api.cipher.encrypt(clean), row["version"] + 1, _iso(_now()), profile_id))
-        return {"version": row["version"] + 1}
+        if body.version != version:
+            fail("E-CONS-007", 409, "the profile changed since this version was read")
+        clean = profiles.validate(body.model_dump(), need_data(), saved=old)
+        data = api.cipher.encrypt(clean)
+        with api.db.transaction() as tx:   # the version is checked again, for two saves at the same moment
+            saved = tx.execute("UPDATE profiles SET data_enc = ?, version = ?, updated_at = ? WHERE id = ? AND version = ?",
+                               (data, version + 1, _iso(_now()), profile_id, version)).rowcount
+        if saved != 1:
+            fail("E-CONS-007", 409, "the profile changed while it was being saved")
+        return {"version": version + 1}
 
     @app.delete("/api/v1/profiles/{profile_id}", status_code=204)
     def delete_profile(profile_id: str, user=PATIENT):
@@ -804,21 +833,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             too_many(int((oldest + timedelta(hours=1) - now).total_seconds()) + 1,
                      f"at most {limit} consultations per hour")
 
+    def resume(row, facts: dict, body: StartIn, user) -> dict | None:
+        """FR-13: the profile's unfinished consultation, with the profile as it is now. None = it changed meanwhile."""
+        _, state = load_consultation(user, row["id"])
+        cons.refresh_profile(state, facts, body.pregnancyReconfirmed)
+        if not commit(row["id"], state, row["version"]):
+            return None
+        return consultation_reply(row["id"], state, snap_for(state))
+
     @app.post("/api/v1/consultations", status_code=201, responses={201: {"model": ConsultationOut}})
     def start_consultation(body: StartIn, user=PATIENT_WRITE):
-        """API-16 (consent checked by PATIENT_WRITE before the body)."""
+        """API-16 (consent checked by PATIENT_WRITE before the body). A profile has one unfinished consultation at a
+        time: starting again returns that one, at the step where it was left (FR-13)."""
         snap = need_data()
         profile = load_profile(user, body.profileId)
-        starts_limit(user)
         if body.weightKg is not None:   # SCR-15: weight re-confirmed before this consultation; it feeds the dose bands
-            profile["weightKg"] = profiles.check_weight(body.weightKg, profile["relation"])
+            profile["weightKg"] = profiles.reconfirmed_weight(body.weightKg, profile)
         if body.weightUncertain is not None:
             profile["weightUncertain"] = body.weightUncertain
-        state = cons.start(snap, profiles.for_engine(profile), user["language"], body.pregnancyReconfirmed)
-        consultation_id, now = uuid.uuid4().hex, _iso(_now())
-        api.db.execute("INSERT INTO consultations (id, user_id, profile_id, status, result_type, started_at, "
-                       "completed_at, state_enc, version) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, 0)",
-                       (consultation_id, user["id"], body.profileId, "IN_PROGRESS", now, api.cipher.encrypt(state)))
+        facts = profiles.for_engine(profile)
+        expire_old(user)
+        for _attempt in range(3):   # a lost race (a second tap, another device) looks again
+            open_row = unfinished(body.profileId)
+            if open_row is not None:
+                reply = resume(open_row, facts, body, user)
+                if reply is not None:
+                    return reply
+                continue
+            starts_limit(user)
+            state = cons.start(snap, facts, user["language"], body.pregnancyReconfirmed)
+            consultation_id, data = uuid.uuid4().hex, api.cipher.encrypt(state)
+            with api.db.transaction() as tx:
+                created = tx.execute(
+                    "INSERT INTO consultations (id, user_id, profile_id, status, result_type, started_at, "
+                    "completed_at, state_enc, version) SELECT ?, ?, ?, 'IN_PROGRESS', NULL, ?, NULL, ?, 0 "
+                    "WHERE NOT EXISTS (SELECT 1 FROM consultations WHERE profile_id = ? AND status = 'IN_PROGRESS')",
+                    (consultation_id, user["id"], body.profileId, _iso(_now()), data, body.profileId)).rowcount
+            if created:
+                break
+        else:
+            fail("E-SYS-001", 500)
         # Sets the status and result type (a baby is referred at once); a danger sign raised here is audited too.
         commit(consultation_id, state, 0, raised=state["dangerSignCodes"])
         events_safely(lambda: started_events(consultation_id, state, snap))

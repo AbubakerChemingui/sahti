@@ -67,7 +67,7 @@ Design documents (source of truth for behaviour):
 - ❌ Any calculated or interpolated dose. Exact band lookup only, by age × weight; an uncertain child weight uses the band for weight − 3 kg.
 - ❌ Using a converted own-words answer before the user confirms it, or converting text before a matched danger word is confirmed.
 - ❌ An ILLNESS or UNCERTAIN result before every required danger-screening question is answered (FR-47).
-- ❌ Removing, hiding or lowering a danger notice once shown, by undo or by the AI. A danger sign shows a persistent notice and the consultation continues (FR-18, owner's decision `I7-Q4`).
+- ❌ Removing, hiding or lowering a danger notice once shown, by undo or by the AI. A danger sign shows a persistent notice and the consultation continues (FR-18, owner's decision `I7-Q4`), except a sign marked `stopsConsultation` in the data (can be fatal): it ends there with no illness, remedy or medicine (`I10-Q6`).
 - ❌ Hard-coding illnesses, questions, medicines, doses, rules, danger signs or thresholds. They are **data** (versioned CSV bundle).
 - ❌ Inventing clinical data or presenting it as validated. The AI is never the clinical reviewer.
 - ❌ External AI services, AI agents or autonomous actions.

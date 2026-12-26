@@ -73,14 +73,39 @@ def _label(clause: str, position: int, keyword: str):
     return _UNSURE if _NEGATED_AFTER.search(after) else YES
 
 
+# Numbers written in words, as `normalise` leaves them (no accents, ة → ه).
+_NUMBER_WORDS = {
+    "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9,
+    "dix": 10, "quinze": 15, "ثلاثه": 3, "ثلاث": 3, "اربعه": 4, "اربع": 4, "خمسه": 5, "خمس": 5, "سته": 6, "ست": 6,
+    "سبعه": 7, "سبع": 7, "ثمانيه": 8, "ثماني": 8, "تسعه": 9, "تسع": 9, "عشره": 10, "عشر": 10}
+_COUNT = r"(\d{1,2}|" + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True)) + ")"
+# « un jour sur deux » is no duration: "one day" counts only after "since", below.
+_DAYS = re.compile(rf"(?<!\w)(?!une? ){_COUNT}\s*(?:jours?|jrs?|يوم|ايام)")
+# Weeks and months count only after "since": « mon fils de 18 mois » is an age.
+_SINCE = r"(?:depuis|ca fait|il y a|منذ|من)\s+(?:environ |presque |plus d[e'] ?|bientot |حوالي |اكثر من )?"
+_LONG = ((7, re.compile(rf"{_SINCE}{_COUNT}\s*(?:semaines?|اسابيع|اسبوع)")),
+         (30, re.compile(rf"{_SINCE}{_COUNT}\s*(?:mois|اشهر|شهر)")))
+# Said without a number, most specific first: « أسبوعين » (two weeks) before « أسبوع » (one).
+_SAID = ((2, re.compile(r"depuis avant[ -]hier|اول امس")), (1, re.compile(r"depuis (?:hier|un jour)|من البارح|(?:منذ|من) (?:ال)?امس")),
+         (2, re.compile(r"(?:منذ|من) يومين")), (14, re.compile(r"(?:منذ|من) اسبوعين")),
+         (7, re.compile(r"(?:منذ|من) اسبوع")), (60, re.compile(r"(?:منذ|من) شهرين")), (30, re.compile(r"(?:منذ|من) شهر")))
+
+
+def _count(written: str) -> int:
+    return int(written) if written.isdigit() else _NUMBER_WORDS[written]
+
+
 def read_numbers(text: str) -> dict:
-    """Deterministic number reader: symptom duration in days (FR-41 step 3b)."""
+    """Deterministic number reader: symptom duration in days (FR-41 step 3b). The user confirms it like the rest."""
     norm = normalise(text).translate(_ARABIC_DIGITS)
-    match = re.search(r"(\d{1,2})\s*(jours?|jrs?|يوم|ايام|أيام)", norm)
-    if match:
-        return {"Q_DURATION_DAYS": int(match.group(1))}
-    if re.search(r"depuis hier|من البارح|منذ الأمس|من امس", norm):
-        return {"Q_DURATION_DAYS": 1}
+    for days, pattern in _LONG:
+        if match := pattern.search(norm):
+            return {"Q_DURATION_DAYS": _count(match.group(1)) * days}
+    if match := _DAYS.search(norm):
+        return {"Q_DURATION_DAYS": _count(match.group(1))}
+    for days, pattern in _SAID:
+        if pattern.search(norm):
+            return {"Q_DURATION_DAYS": days}
     return {}
 
 
