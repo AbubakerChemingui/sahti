@@ -89,7 +89,7 @@ Priorities use **MoSCoW**. The acceptance criteria are Given / When / Then. Each
 | US-02 My profile | As a patient, I want to record my allergies, chronic illnesses and current medicines, so that I am never advised something unsafe for me. | Given I enter a penicillin allergy and save, when I open my profile, then the allergy is shown. Given my allergy is not in the list, when I type it as free text, then it is saved. | Must |
 | US-03 Child profile | As a parent, I want to add my child with their age and weight, so that advice is adapted to them. | Given a child aged 5 without a weight, when I save, then the app asks for the weight. Given a child aged 1, when I start a consultation, then the app says it cannot advise under 2 years and suggests a doctor. | Must |
 | US-04 Guided questions | As a sick user, I want simple questions one at a time, so that I can describe my symptoms easily. | The next question depends on my answer; the app stops when confident enough; after a lost connection I continue from the same question. | Must |
-| US-05 Danger signs | As a user, I want to be told immediately when I need a doctor. | Given I report difficulty breathing, then a "this situation is dangerous" notice with 190 and 198 appears and stays on every screen until my result (`I7-Q4`). | Must |
+| US-05 Danger signs | As a user, I want to be told immediately when I need a doctor. | Given I report difficulty breathing, then a "this situation is dangerous" notice with 190 and 198 appears and the consultation ends, with no medicine (`I10-Q6`). For a less serious sign, a "see a doctor" notice stays on every screen until my result (`I7-Q4`). | Must |
 | US-06 Likely illness | As a user, I want to see the likely illness, how sure the app is, and why. | I see one covered illness, a percentage and the main reasons. Below 60 % confidence I am told the result is uncertain, and I see only what is safe for every illness still likely. | Must |
 | US-07 Safe medicine, dose and timing | As a user, I want to know which medicine to take, how much and when. | No medicine contraindicated for my conditions appears. Each medicine shows the dose, times per day, moment relative to meals and number of days. A child of 18 kg gets the dose of that weight band. | Must |
 | US-08 Natural remedies | As a user, I want natural remedies, so that I can feel better without relying only on medicine. | For a cold, approved remedies appear first. A remedy unsafe in pregnancy does not appear for a pregnant patient. | Must |
@@ -167,7 +167,7 @@ T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL*
 |---|---|
 | Clinical data not validated in time | DRAFT label everywhere; DRAFT is refused in a public deployment; review pack ready |
 | A model is too weak or too large for free hosting | Stand-ins with the same interfaces; base model compared in a bake-off (ADR 0012); size budget of 2 GB (ADR AR-2) |
-| A danger sign under a continued consultation (R-17, owner decision `I7-Q4`) | Persistent notice; results under a notice are counted in the metrics; to be reviewed with the pharmacist |
+| A danger sign under a continued consultation (R-17, owner decision `I7-Q4`) | The signs that can be fatal end the consultation (`I10-Q6`); persistent notice for the others; results under a notice are counted in the metrics; to be reviewed with the pharmacist |
 | Solo developer: a single point of failure | Everything documented (ADRs, AI_CONTEXT, developer guide); CI gates instead of a second reviewer |
 
 ## 9. How AI was used for the requirements

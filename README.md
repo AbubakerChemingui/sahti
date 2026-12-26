@@ -25,7 +25,7 @@ The MVP is a web app served by the FastAPI backend. The v1 target is the Flutter
 - **Sign-up and login.** The sign-up screen has the 18+ check, consent and the disclaimer, and the language choice (Français / العربية, right-to-left) at the bottom.
 - **Profiles.** You can create a profile for yourself and for children: allergies, conditions and current medicines. For a child, the app asks "Are you sure of this weight?".
 - **Consultations.** "Before we start" checks come first. Then you describe how you feel in your own words, and confirm what the app understood, or you answer the button questions. You can go back one question at any time.
-- **Danger notices.** URGENT says "see a doctor"; EMERGENCY says "dangerous" and gives 190 (SAMU) and 198 (civil protection). The notice stays on every screen, and the consultation continues.
+- **Danger notices.** URGENT says "see a doctor"; EMERGENCY says "dangerous" and gives 190 (SAMU) and 198 (civil protection). The notice stays on every screen. A sign that can be fatal, such as trouble breathing or vomiting blood, ends the consultation: call for help, no medicine. After any other sign the consultation continues.
 - **Result.** It shows the likely illness, the confidence level and the reasons. Natural remedies come first, then over-the-counter medicines with the exact dose, schedule and maximum days. Medicines that are unsafe for the profile are listed as excluded, with the reason, and the result ends with follow-up advice. The app gives a referral when the child is under 2, the case is out of scope or the result is uncertain.
 - **History.** You can re-open past consultations. A consultation left unfinished for 24 hours expires with a one-time message.
 
@@ -115,7 +115,7 @@ No account is seeded and no password is stored in the repo. Create a user accoun
 1. Open http://127.0.0.1:8001/ and create an account. Any email works, because nothing is sent.
 2. Create your profile, then click **I feel sick**.
 3. Type, for example, *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »*. Confirm what the app understood, then answer the questions. The result is a sore throat with a "may need a prescription" message.
-4. To see a danger notice, answer **Yes** to "Do you have difficulty breathing right now?".
+4. To see the emergency ending, answer **Yes** to "Do you have difficulty breathing right now?".
 5. Switch to العربية at the bottom of the sign-up screen, or in Settings, to use the app in Arabic.
 
 Data is stored in `sahti.db` in the repo folder. Delete that file to start again.

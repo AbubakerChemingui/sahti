@@ -161,12 +161,24 @@ def test_a_danger_notice_is_recorded_once_even_when_the_answer_is_sent_again(cli
     headers, _ = register(client)
     _, cid = start(client, headers)
     key = keyed(headers)
-    first = client.post(f"/api/v1/consultations/{cid}/answers", json=BREATHLESS, headers=key)
-    again = client.post(f"/api/v1/consultations/{cid}/answers", json=BREATHLESS, headers=key)
+    client.post(f"/api/v1/consultations/{cid}/answers", json={**BREATHLESS, "value": "NO"}, headers=keyed(headers))
+    long = {"questionCode": "Q_DURATION_DAYS", "value": 10}   # URGENT: the consultation continues
+    first = client.post(f"/api/v1/consultations/{cid}/answers", json=long, headers=key)
+    again = client.post(f"/api/v1/consultations/{cid}/answers", json=long, headers=key)
     assert first.status_code == again.status_code == 200 and again.json() == first.json()
     step = client.post(f"/api/v1/consultations/{cid}/answers/undo", headers=headers).json()["step"]
     step = answer_all(client, headers, cid, step, {"Q_HEADACHE", "Q_HEAD_BAND"})
-    assert step["type"] == "RESULT" and step["dangerNotice"]["level"] == "EMERGENCY"
+    assert step["type"] == "RESULT" and step["dangerNotice"]["level"] == "URGENT"
+    assert len(events(client, "DANGER_NOTICE")) == 1
+
+
+def test_a_sign_that_ends_the_consultation_is_recorded_once_too(client):
+    headers, _ = register(client)
+    _, cid = start(client, headers)
+    key = keyed(headers)
+    first = client.post(f"/api/v1/consultations/{cid}/answers", json=BREATHLESS, headers=key).json()
+    again = client.post(f"/api/v1/consultations/{cid}/answers", json=BREATHLESS, headers=key).json()
+    assert first == again and first["status"] == "AWAITING_ACK"
     assert len(events(client, "DANGER_NOTICE")) == 1
 
 

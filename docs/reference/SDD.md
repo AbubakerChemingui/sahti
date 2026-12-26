@@ -473,6 +473,7 @@ classDiagram
     +Level level
     +Condition condition
     +String confirmationQuestionCode
+    +bool stopsConsultation
     +matches(answers, profile) bool
   }
   class DangerTerm {
@@ -685,6 +686,7 @@ flowchart LR
   s6 --> s6
   s6 -- "danger sign" --> s7d["SCR-07 Danger notice<br/>URGENT: see a doctor<br/>EMERGENCY: dangerous · 190 · 198"]
   s7d -- "I understand → continue,<br/>red banner stays" --> s6
+  s6 -- "sign that can be fatal:<br/>ends here, 190 · 198" --> s7r
   s6 --> s8["SCR-08 Result<br/>danger notice on top if any ·<br/>remedies first"]
   s6 -- "out of scope / failure" --> s7r
   s8 --> s4
@@ -729,6 +731,7 @@ sequenceDiagram
   alt danger sign found
     D-->>O: sign codes + level
     Note over O: raiseDanger(): dangerLevel only goes up ·<br/>audit DangerNotice · every following step and the result<br/>carry the notice (EMERGENCY: 190, 198) · consultation continues (ADR-31)
+    Note over O: sign that can be fatal: the consultation ends here,<br/>RESULT = REFERRAL_DANGER, 0 remedies, 0 medicines (I10-Q6)
   else none
     D-->>O: no danger sign
   end
@@ -782,7 +785,7 @@ sequenceDiagram
       O->>A: DangerNotice event (sign code only)
       O-->>App: danger notice: "this situation is dangerous" · 190 · 198
       U->>App: "I understand" (or calls)
-      Note over O: dangerLevel = EMERGENCY, kept to the end ·<br/>consultation continues (ADR-31, I7-Q4)
+      Note over O: this sign can be fatal: the consultation ends here,<br/>RESULT = REFERRAL_DANGER, 0 remedies, 0 medicines (I10-Q6)<br/>any other sign: notice kept, consultation continues (ADR-31, I7-Q4)
     else "No" to every matched sign
       Note over O: danger_word_denied logged (no text)
     end
@@ -802,7 +805,7 @@ sequenceDiagram
   O->>D: check(all answers, profile)
   alt danger sign in confirmed answers
     D-->>O: danger sign
-    Note over O: raiseDanger() → notice now and on every later step
+    Note over O: raiseDanger() → notice now and on every later step,<br/>or the end if the sign can be fatal (I10-Q6)
   else none
     D-->>O: no danger sign
   end
@@ -910,7 +913,7 @@ Design choices visible here: **activation runs four gate checks automatically** 
 | FR-01 – FR-05 | Auth & consent service; User, Consent | §2.2, §3.1a | Gates in the API layer |
 | FR-06 – FR-12, FR-44 | Profile service; PatientProfile, ProfileItem | §3.1a, §4.1 | Field encryption in repositories |
 | FR-12, FR-13, FR-15, FR-23 | ConsultationOrchestrator (`start` with pregnancy re-confirmation); Consultation (State, optimistic lock); Scheduled jobs (24 h expiry) | §3.1b, SD-01 | Idempotency keys for resume |
-| FR-14, FR-17, FR-18, FR-42 | DangerSignChecker; DangerSign, DangerTerm; `afterAnswersAdded()`; `Consultation.raiseDanger()`; ResultAssembler (notice on the result) | SD-01, SD-02 | Runs before the AI on every path that adds answers; the notice persists and the consultation continues (ADR-31) |
+| FR-14, FR-17, FR-18, FR-42 | DangerSignChecker; DangerSign, DangerTerm; `afterAnswersAdded()`; `Consultation.raiseDanger()`; ResultAssembler (notice on the result) | SD-01, SD-02 | Runs before the AI on every path that adds answers; the notice persists and the consultation continues, or ends with REFERRAL_DANGER if the sign can be fatal (ADR-31, `I10-Q6`) |
 | FR-09, FR-28 (uncertain weight) | Profile service (`weightUncertain`); DoseBandResolver | §3.2 | Lower band when the weight is not sure (`I7-Q1`) |
 | FR-15 (undo), FR-23 (expiry message) | ConsultationOrchestrator.undoLastAnswer() (API-29); Scheduled jobs + `expiryNotified` (API-12) | §3.2 | ADR-32; RV-32 |
 | FR-16 | TriageService; StopPolicy; QuestionSelector | §3.1b, SD-01 | Deterministic stop and selection |
@@ -1048,7 +1051,7 @@ OQ-07 base model to fine-tune (method: [[Model Selection — Text Reader]]) · O
 - Reviews so far are self-reviews or reviews by the same model family (Evaluation Run 1); no independent human reviewer.
 - The EV1 fixes are design changes only: none is implemented or tested yet; TC-SAFE-SCREEN and the pending-state tests are the first things to build (EV1 experiment 1).
 - The EV1 suggestions were approved by the product owner on 2026-11-03 (`I6-Q1` – `I6-Q10`).
-- **A danger sign no longer stops the consultation (ADR-31, `I7-Q4`).** This was the owner's decision against the analyst's recommendation; medicines may be shown under a danger notice, which a clinical reviewer or jury may challenge (RE R-17).
+- **Most danger signs do not stop the consultation (ADR-31, `I7-Q4`); the nine that can be fatal do (`I10-Q6`, 2026-12-26).** The first part was the owner's decision against the analyst's recommendation; medicines may be shown under the notice of a sign that is not on the fatal list, which a clinical reviewer or jury may challenge (RE R-17).
 
 **Top 3 ways this design could be wrong**
 1. The text-reader model is too slow or too imprecise in MSA, forcing changes to ADR-04/ADR-05.

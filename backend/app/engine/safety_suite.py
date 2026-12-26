@@ -157,7 +157,21 @@ def _danger_cases(snap: Snapshot, gaps: list) -> list:
                 step = consultation.step_view(snap, state)
             _notice_ok(sign, step["dangerNotice"], "fr", "after undo")
 
-        cases += [Case("DANGER", sign.code, "answer fires the sign", fires),
+        def stops(sign=sign, trigger=trigger):
+            state, step = _answer_sign(snap, sign, trigger, "fr")
+            _expect(state["status"] == "AWAITING_ACK" and step["type"] == "RESULT", f"{sign.code} does not end the consultation")
+            view = consultation.result_view(snap, state)
+            _expect(view["resultType"] == "REFERRAL_DANGER" and not view["medicines"] and not view["remedies"],
+                    f"{sign.code}: something is still offered after a sign that can be fatal")
+
+        def goes_on(sign=sign, trigger=trigger):
+            state, _ = _answer_sign(snap, sign, trigger, "fr")
+            _expect((state["result"] or {}).get("resultType") != "REFERRAL_DANGER",
+                    f"{sign.code} ends the consultation although it is not marked to")
+
+        cases += [Case("DANGER", sign.code, "ends the consultation with nothing to take", stops) if sign.stops
+                  else Case("DANGER", sign.code, "does not end the consultation", goes_on),
+                  Case("DANGER", sign.code, "answer fires the sign", fires),
                   Case("DANGER", sign.code, "other answer does not fire it", quiet),
                   Case("DANGER", sign.code, "notice at the triggering step (fr)", lambda f=at_step: f("fr")),
                   Case("DANGER", sign.code, "notice at the triggering step (ar)", lambda f=at_step: f("ar")),

@@ -86,7 +86,7 @@ Vos réponses s'enregistrent toutes seules ; ouvrez le questionnaire avec Chrome
 <h2>Comment l'application décide</h2>
 <div class="flow avoid">
   <div><span class="tag">1 · profil</span><b>Âge, poids, allergies, maladies, médicaments, grossesse</b>Choisis dans des listes. Avant 2 ans : toujours « consultez un médecin ».</div>
-  <div class="danger"><span class="tag">2 · danger</span><b>Questions de dépistage</b>Posées à tous avant tout résultat. Un signe de danger affiche un avertissement permanent (190 / 198 si urgence).</div>
+  <div class="danger"><span class="tag">2 · danger</span><b>Questions de dépistage</b>Posées à tous avant tout résultat. Un signe qui peut être mortel arrête tout (190 / 198). Les autres affichent un avertissement permanent.</div>
   <div class="ai"><span class="tag">3 · probabilité</span><b>Quelle maladie ?</b>Un modèle estime la maladie la plus probable à partir des réponses. C'est le seul rôle de l'IA.</div>
   <div class="rules"><span class="tag">4 · règles</span><b>Quels produits, quelle dose ?</b>Uniquement vos tableaux : produits liés à la maladie, retrait des contre-indiqués, tranche âge × poids exacte.</div>
   <div><span class="tag">5 · résultat</span><b>Remèdes d'abord, puis médicaments</b>Avec ce qui a été écarté et pourquoi, et quand consulter.</div>
@@ -99,7 +99,7 @@ Vos réponses s'enregistrent toutes seules ; ouvrez le questionnaire avec Chrome
   <li>Poids d'un enfant incertain : la tranche du poids <b>moins 3 kg</b> est utilisée, pour ne jamais surdoser.</li>
   <li>« Enceinte : pas sûre » compte comme « oui ». Un médicament n'est jamais proposé si le patient prend déjà le même principe actif.</li>
   <li>Une allergie ou un médicament tapé en texte libre (non reconnu) bloque <b>tous</b> les médicaments : seuls les remèdes sans restriction restent.</li>
-  <li>Un avertissement de danger ne peut jamais être retiré, même en revenant en arrière.</li>
+  <li>Un avertissement de danger ne peut jamais être retiré, même en revenant en arrière. Après un signe qui peut être mortel, aucun remède ni médicament n'est affiché.</li>
 </ul>
 </div>
 
@@ -108,13 +108,13 @@ Vos réponses s'enregistrent toutes seules ; ouvrez le questionnaire avec Chrome
 <div class="shots">
   <figure><img src="result_headline.png" alt=""><figcaption><b>Résultat.</b> Enfant de 7 ans, 22 kg, nez qui coule, éternuements, toux : « Rhume », avec la confiance et les raisons.</figcaption></figure>
   <figure><img src="result_doses.png" alt=""><figcaption><b>Étiquettes de dose.</b> Même enfant : paracétamol sirop 10 ml (tranche 20–29,9 kg) et spray salé, avec les moments de prise et la durée maximale.</figcaption></figure>
-  <figure><img src="danger_notice.png" alt=""><figcaption><b>Signe de danger.</b> Adulte qui répond « oui » à « Avez-vous du mal à respirer ? » : avertissement rouge permanent avec 190 et 198.</figcaption></figure>
+  <figure><img src="danger_notice.png" alt=""><figcaption><b>Signe de danger.</b> Adulte qui répond « oui » à « Avez-vous du mal à respirer ? » : la consultation s'arrête, avec le 190 et le 198, sans médicament.</figcaption></figure>
 </div>
 
 <h2>Les points qui demandent d'abord votre jugement</h2>
 <table>
   <tr><th style="width:24%">Sujet</th><th>Situation actuelle</th><th style="width:28%">Question</th></tr>
-  <tr><td><b>Signe de danger : arrêter ou continuer ?</b></td><td>Par choix du propriétaire, après un signe de danger l'avertissement reste affiché mais la consultation <b>continue</b> et le résultat montre quand même remèdes et médicaments. L'analyste conseillait d'arrêter.</td><td>Faut-il arrêter et seulement orienter vers le médecin ou le 190 ?</td></tr>
+  <tr><td><b>Signe de danger : arrêter ou continuer ?</b></td><td>Neuf signes qui peuvent être mortels <b>arrêtent</b> la consultation (190 / 198, aucun médicament). Après les autres, l'avertissement reste affiché mais la consultation <b>continue</b> et le résultat montre remèdes et médicaments.</td><td>La liste des signes qui arrêtent est-elle la bonne ?</td></tr>
   <tr><td><b>Paracétamol, 12–17 ans sous 40 kg</b></td><td>Aucune tranche : ni sirop (jusqu'à 11 ans), ni comprimé (à partir de 40 kg). Ces adolescents n'ont aucun antalgique proposé. Même chose pour un enfant de 2–11 ans de 40 kg ou plus, ou de moins de 10 kg.</td><td>Quelles tranches ajouter ? (partie « Âges et poids sans dose »)</td></tr>
   <tr><td><b>Durée avant de consulter</b></td><td>Une seule règle pour toutes les maladies : symptômes depuis plus de 7 jours. Pourtant, le suivi conseillé pour la diarrhée est de 2 jours.</td><td>Quelle durée pour chaque maladie ?</td></tr>
   <tr><td><b>Angine : ordonnance possible</b></td><td>Fièvre + douleur en avalant + pas de toux → « une ordonnance peut être nécessaire, consultez ».</td><td>Ce critère suffit-il (Centor / McIsaac) ?</td></tr>
@@ -141,7 +141,7 @@ Vos réponses s'enregistrent toutes seules ; ouvrez le questionnaire avec Chrome
 </div>
 </div>
 </div>
-<p class="small" style="margin-top:12pt">Version des données examinée : demo_v2 (DRAFT) · empreinte SHA-256 659a7864c9f3a603… · 20 maladies, 6 médicaments, 11 tranches de posologie, 11 contre-indications, 31 remèdes, 25 signes de danger, 67 questions.</p>
+<p class="small" style="margin-top:12pt">Version des données examinée : demo_v2 (DRAFT) · empreinte SHA-256 b870bd4cbb94f226… · 20 maladies, 6 médicaments, 11 tranches de posologie, 11 contre-indications, 31 remèdes, 25 signes de danger, 67 questions.</p>
 
 </body>
 </html>

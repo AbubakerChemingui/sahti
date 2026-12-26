@@ -951,6 +951,7 @@
                   "UNCERTAIN",
                   "REFERRAL_AGE",
                   "REFERRAL_OUT_OF_SCOPE",
+                  "REFERRAL_DANGER",
                   "REFERRAL_FAILURE"
                 ],
                 "type": "string"
@@ -2482,6 +2483,7 @@
               "UNCERTAIN",
               "REFERRAL_AGE",
               "REFERRAL_OUT_OF_SCOPE",
+              "REFERRAL_DANGER",
               "REFERRAL_FAILURE"
             ],
             "title": "Resulttype",

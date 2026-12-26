@@ -46,7 +46,7 @@ const T = {
     historyTitle: "Historique", noHistory: "Aucune consultation pour l'instant.", open: "Ouvrir",
     statusIN_PROGRESS: "En cours", statusABANDONED: "Expirée", statusCOMPLETED: "Terminée", statusAWAITING_ACK: "À lire",
     rtILLNESS: "Résultat", rtUNCERTAIN: "Incertain", rtREFERRAL_AGE: "Médecin (âge)", rtREFERRAL_OUT_OF_SCOPE: "Médecin",
-    rtREFERRAL_FAILURE: "Erreur — médecin", resume: "Reprendre",
+    rtREFERRAL_FAILURE: "Erreur — médecin", rtREFERRAL_DANGER: "Urgence : appelez les secours", resume: "Reprendre",
     settings: "Réglages", deleteAccount: "Supprimer mon compte", deleteHelp: "Toutes vos données seront effacées. Entrez votre mot de passe pour confirmer.",
     language: "Langue", consentMissing: "Votre accord est nécessaire pour enregistrer des données de santé.", giveConsent: "Donner mon accord",
     dataVersion: "Données", genericError: "Erreur technique. Réessayez.",
@@ -99,7 +99,7 @@ const T = {
     historyTitle: "السجل", noHistory: "لا توجد استشارات بعد.", open: "فتح",
     statusIN_PROGRESS: "جارية", statusABANDONED: "منتهية الصلاحية", statusCOMPLETED: "مكتملة", statusAWAITING_ACK: "للقراءة",
     rtILLNESS: "نتيجة", rtUNCERTAIN: "غير مؤكدة", rtREFERRAL_AGE: "طبيب (العمر)", rtREFERRAL_OUT_OF_SCOPE: "طبيب",
-    rtREFERRAL_FAILURE: "خطأ — طبيب", resume: "متابعة",
+    rtREFERRAL_FAILURE: "خطأ — طبيب", rtREFERRAL_DANGER: "حالة طارئة: اتصل بالإسعاف", resume: "متابعة",
     settings: "الإعدادات", deleteAccount: "حذف حسابي", deleteHelp: "ستُمحى كل بياناتك. أدخل كلمة المرور للتأكيد.",
     language: "اللغة", consentMissing: "موافقتك ضرورية لحفظ البيانات الصحية.", giveConsent: "أعطي موافقتي",
     dataVersion: "البيانات", genericError: "خطأ تقني. حاول مرة أخرى.",
@@ -501,7 +501,7 @@ Object.assign(T.fr, {
   st1: "Remèdes d'abord.", st2: "Médicaments ensuite.", st3: "Jamais au hasard.",
   nightLead: "Chaque médicament est vérifié contre vos allergies, vos maladies et vos traitements. Chaque dose vient d'une bande d'âge et de poids — jamais d'un calcul. Pour un enfant au poids incertain, Sahti prend la bande la plus basse.",
   signalTitle: "Si c'est grave, Sahti vous le dit tout de suite.",
-  signalLead: "Difficulté à respirer, nuque raide, sang dans les selles : au moindre signe de danger, un avertissement reste à l'écran jusqu'à la fin de la consultation, avec les numéros d'urgence.",
+  signalLead: "Difficulté à respirer, nuque raide, sang vomi : si un signe peut mettre la vie en danger, Sahti s'arrête et vous donne les numéros d'urgence, sans médicament. Pour les autres signes, un avertissement reste à l'écran jusqu'au résultat.",
   joinTitle: "Commencez votre première consultation", joinLead: "Le compte garde, chiffrés, les profils de santé de votre famille.",
   f1k: "Langues", f1v: "Français et arabe, de droite à gauche", f2k: "Profils", f2v: "Vous et vos enfants, chacun avec son poids et ses traitements",
   f3k: "Données", f3v: "Chiffrées, supprimables à tout moment", f4k: "Démo", f4v: "20 maladies courantes, données non validées",
@@ -519,7 +519,7 @@ Object.assign(T.ar, {
   st1: "العلاجات أولًا.", st2: "ثم الأدوية.", st3: "لا شيء بالصدفة.",
   nightLead: "يُفحص كل دواء مقابل حساسيتك وأمراضك وأدويتك. كل جرعة تأتي من فئة عمر ووزن — لا من حساب. للطفل الذي لا يُعرف وزنه بدقة، يأخذ صحتي الفئة الأدنى.",
   signalTitle: "إذا كان الأمر خطيرًا، يخبرك صحتي فورًا.",
-  signalLead: "صعوبة في التنفس، تصلب الرقبة، دم في البراز: عند أي علامة خطر، يبقى تنبيه على الشاشة حتى نهاية الاستشارة، مع أرقام الطوارئ.",
+  signalLead: "صعوبة في التنفس، تصلب الرقبة، تقيؤ الدم: إذا كانت العلامة قد تهدد الحياة، يتوقف صحتي ويعطيك أرقام الطوارئ، بلا أي دواء. وللعلامات الأخرى، يبقى تنبيه على الشاشة حتى النتيجة.",
   joinTitle: "ابدأ استشارتك الأولى", joinLead: "يحفظ الحساب الملفات الصحية لعائلتك مشفّرة.",
   f1k: "اللغات", f1v: "الفرنسية والعربية، من اليمين إلى اليسار", f2k: "الملفات", f2v: "أنت وأطفالك، لكل واحد وزنه وأدويته",
   f3k: "البيانات", f3v: "مشفّرة، ويمكن حذفها في أي وقت", f4k: "تجريبي", f4v: "20 مرضًا شائعًا، بيانات غير معتمدة",
@@ -1095,7 +1095,7 @@ async function confirmConverted(cid, step) {
 }
 
 function next(cid, step) {
-  if (step.type === "RESULT") return showDanger(step.dangerNotice).then(() => resultScreen(cid));
+  if (step.type === "RESULT") return resultScreen(cid, step.dangerNotice);
   if (step.type === "CONFIRM_CONVERTED") return confirmConverted(cid, step);
   return question(cid, step);
 }
@@ -1149,10 +1149,14 @@ function doseLabel(m) {
     <footer><span>${esc(m.schedule)}</span><span>${esc(m.limits)}</span></footer></article>`;
 }
 
-async function resultScreen(cid) {
+/* `notice`: the danger notice of the step that ended the consultation. A sign found on the last question gets its
+   one-time screen first, except when it stopped the consultation: the result is then that warning (I10-Q6). */
+async function resultScreen(cid, notice) {
   S.route = "result"; setPath("/result/" + cid, { replace: /^\/(consult|start)\//.test(currentPath()) }); mainNav();
   let r;
-  try { r = await api("GET", `/consultations/${cid}/result`); } catch (ex) { render(`<p class="error">${esc(ex.message)}</p>`); return; }
+  if (notice) showDanger({ ...notice, newSigns: [] });   // 190 / 198 at once, before the result has loaded
+  try { r = await api("GET", `/consultations/${cid}/result`); } catch (ex) { await showDanger(notice); render(`<p class="error">${esc(ex.message)}</p>`); return; }
+  if (notice && r.resultType !== "REFERRAL_DANGER") await showDanger(notice);
   if (r.dangerNotice) showDanger({ ...r.dangerNotice, newSigns: [] }); else hideDanger();
   const isResult = r.resultType === "ILLNESS" || r.resultType === "UNCERTAIN";
   const remedy = (x) => `<article class="remedy"><h3>${esc(x.label)}</h3><p>${esc(x.instructions)}</p></article>`;

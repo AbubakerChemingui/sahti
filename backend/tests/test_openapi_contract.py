@@ -284,7 +284,7 @@ def consultation_replies(client, headers, adult, child, baby, monkeypatch):
     assert result["illness"]["code"] == "SORE_THROAT" and result["prescriptionMessage"]
     assert result["remedies"] and result["medicines"] and result["exclusions"]   # ibuprofen: the NSAID allergy
 
-    # Danger words are confirmed first (FR-42); the EMERGENCY notice stays on every later step (FR-17, FR-18).
+    # Danger words are confirmed first (FR-42). This sign can be fatal: the consultation ends there (FR-18, I10-Q6).
     danger = start(client, headers, adult, pregnancyReconfirmed="NO")["consultationId"]
     described = client.post(f"{url}/{danger}/description", json={"text": "J'ai du mal à respirer et le nez qui coule"},
                             headers=headers).json()
@@ -294,9 +294,10 @@ def consultation_replies(client, headers, adult, child, baby, monkeypatch):
     notice = reply["step"]["dangerNotice"]
     assert notice["level"] == "EMERGENCY" and notice["newSigns"] == ["DS_BREATHING"]
     assert notice["emergencyNumbers"] == [190, 198]
-    step = confirm_all(client, headers, danger, reply["step"]["converted"])
-    answer_all(client, headers, danger, step, COLD)
-    assert result_of(client, headers, danger)["dangerNotice"]["level"] == "EMERGENCY"
+    assert reply["status"] == "AWAITING_ACK" and reply["step"]["type"] == "RESULT"
+    result = result_of(client, headers, danger)
+    assert result["resultType"] == "REFERRAL_DANGER" and result["dangerNotice"]["level"] == "EMERGENCY"
+    assert result["medicines"] == result["remedies"] == []
 
     # An URGENT sign, an undo sent twice with one key (undone once), then an UNCERTAIN result.
     uncertain = start(client, headers, adult, pregnancyReconfirmed="NO")["consultationId"]

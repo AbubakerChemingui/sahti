@@ -32,7 +32,8 @@ YesNoNotSure = Literal["YES", "NO", "NOT_SURE"]
 DataStatus = Literal["DRAFT", "VALIDATED"]   # the clinical data's review status (NFR-23)
 Status = Literal["IN_PROGRESS", "AWAITING_ACK", "COMPLETED", "ABANDONED"]
 PendingStep = Literal["NONE", "DANGER_CONFIRMATION", "CONVERTED_CONFIRMATION"]
-ResultType = Literal["ILLNESS", "UNCERTAIN", "REFERRAL_AGE", "REFERRAL_OUT_OF_SCOPE", "REFERRAL_FAILURE"]
+ResultType = Literal["ILLNESS", "UNCERTAIN", "REFERRAL_AGE", "REFERRAL_OUT_OF_SCOPE", "REFERRAL_DANGER",
+                     "REFERRAL_FAILURE"]
 
 
 class Out(BaseModel):

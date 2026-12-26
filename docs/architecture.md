@@ -175,7 +175,7 @@ erDiagram
 
 ## 5. Key flows
 
-**Button answers → result (SD-01, UC-03).** Every answer goes through the same path: store, then danger check, then the next step. Danger questions come first (screening gate). A danger sign adds a notice that stays on every later screen.
+**Button answers → result (SD-01, UC-03).** Every answer goes through the same path: store, then danger check, then the next step. Danger questions come first (screening gate). A danger sign adds a notice that stays on every later screen; one that can be fatal ends the consultation there, with nothing to take.
 
 ```mermaid
 sequenceDiagram
@@ -198,6 +198,7 @@ sequenceDiagram
   alt danger sign found
     D-->>O: sign codes + level
     Note over O: raiseDanger(): dangerLevel only goes up ·<br/>audit DangerNotice · every following step and the result<br/>carry the notice (EMERGENCY: 190, 198) · consultation continues (ADR-31)
+    Note over O: sign that can be fatal: the consultation ends here,<br/>RESULT = REFERRAL_DANGER, 0 remedies, 0 medicines (I10-Q6)
   else none
     D-->>O: no danger sign
   end
@@ -250,7 +251,7 @@ sequenceDiagram
       O->>A: DangerNotice event (sign code only)
       O-->>App: danger notice: "this situation is dangerous" · 190 · 198
       U->>App: "I understand" (or calls)
-      Note over O: dangerLevel = EMERGENCY, kept to the end ·<br/>consultation continues (ADR-31, I7-Q4)
+      Note over O: this sign can be fatal: the consultation ends here,<br/>RESULT = REFERRAL_DANGER, 0 remedies, 0 medicines (I10-Q6)<br/>any other sign: notice kept, consultation continues (ADR-31, I7-Q4)
     else "No" to every matched sign
       Note over O: danger_word_denied logged (no text)
     end
@@ -270,7 +271,7 @@ sequenceDiagram
   O->>D: check(all answers, profile)
   alt danger sign in confirmed answers
     D-->>O: danger sign
-    Note over O: raiseDanger() → notice now and on every later step
+    Note over O: raiseDanger() → notice now and on every later step,<br/>or the end if the sign can be fatal (I10-Q6)
   else none
     D-->>O: no danger sign
   end
@@ -294,7 +295,7 @@ Both models run in the backend on our own server; no text or health data goes to
 ## 7. Known trade-offs / open questions
 
 - **No clinical data yet** (OQ-01 – OQ-05): the code can be built and tested with fixture data only; every bundle is DRAFT until a pharmacist validates it.
-- **Danger sign does not stop the consultation** (design ADR-31, owner's decision `I7-Q4`): the notice persists, but medicines can be shown under it — risk RE R-17, to review with the clinical reviewer.
+- **Only the danger signs that can be fatal stop the consultation** (design ADR-31, owner's decisions `I7-Q4` and `I10-Q6`): after any other sign the notice persists, but medicines can be shown under it — risk RE R-17, to review with the clinical reviewer.
 - **Reader measured, not deployed**: speed, size and accuracy are in [ADR 0012](decisions/0012-text-reader-base-model.md). The classifier is not trained, so its figures are still estimates (AR-1, AR-2).
 - **SQLite → PostgreSQL** later: no database-specific SQL allowed until then.
 - **Flutter project** not generated yet; CI runs the backend, Lab 4 and browser tests.

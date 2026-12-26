@@ -63,11 +63,13 @@ If an answer shows a danger sign, a notice appears at once:
 - **URGENT — "Consultez un médecin"** (see a doctor soon).
 - **EMERGENCY — "Cette situation est dangereuse"** with two call buttons: **190 (SAMU)** and **198 (Civil protection)**.
 
-Press **Je continue** (I continue) to go on. The notice **stays at the top of every screen and on the result**; going back does not remove it. Sahti still shows advice, so you are not left with nothing, but **the notice comes first: call or see a doctor.**
+**Some signs can be fatal:** trouble breathing, chest pain on effort, a stiff neck, a sudden very strong headache, confusion, a swollen face or tongue, a rash all over the body or fainting, coughing up or vomiting blood. If you answer *yes* or *I don't know* to one of these, **the consultation ends there**: call 190 or 198, or go to the emergency department. Sahti gives no remedy and no medicine.
 
-| The notice | The result, with the notice above it |
+After any other sign, press **Je continue** (I continue) to go on. The notice **stays at the top of every screen and on the result**; going back does not remove it. Sahti still shows advice, but **the notice comes first: see a doctor.**
+
+| A sign that can be fatal | Another sign: the result, with the notice above it |
 |---|---|
-| ![Emergency notice](images/user-guide/11_danger_notice.jpg) | ![Result under a danger notice](images/user-guide/12_result_with_notice.jpg) |
+| ![Emergency ending](images/user-guide/11_danger_notice.jpg) | ![Result under a danger notice](images/user-guide/12_result_with_notice.jpg) |
 
 ## 5. Read the result
 

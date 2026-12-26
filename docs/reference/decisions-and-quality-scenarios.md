@@ -35,7 +35,7 @@ ASRs are the requirements that most constrain the architecture. Selection is INF
 
 | ASR | Quality attribute | Driven by (FACT) | Why architecturally significant (INFERENCE) |
 |---|---|---|---|
-| ASR-01 | Safety — danger notice | SRS FR-17, FR-18, FR-42, FR-47, BR-02, AC-08, AC-25, AC-30 | Must hold on every input path (buttons and own words) and whatever the AI returns; since `I7-Q4` the notice does not stop the consultation |
+| ASR-01 | Safety — danger notice | SRS FR-17, FR-18, FR-42, FR-47, BR-02, AC-08, AC-25, AC-30 | Must hold on every input path (buttons and own words) and whatever the AI returns; since `I7-Q4` the notice does not stop the consultation, except for the signs that can be fatal (`I10-Q6`) |
 | ASR-02 | Safety — AI containment | SRS AI-03, AI-08, BR-06, BR-16; LOG K3, I2-Q1 | Decides where the AI sits and what it may influence |
 | ASR-03 | Safety — fail-safe | SRS NFR-17, BR-15, AC-24 | Every component needs a defined failure outcome |
 | ASR-04 | Performance on weak networks | SRS NFR-01, NFR-02, NFR-02a, NFR-03 | Bounds the number of model calls and round trips per step |
@@ -53,7 +53,7 @@ Response measures are FACTS from the SRS unless labelled. A prime (′) marks a 
 
 | QAS | ASR | Source | Stimulus | Environment | Artifact | Response | Response measure |
 |---|---|---|---|---|---|---|---|
-| QAS-01′ | ASR-01 | Patient or parent | Answers a question, or confirms an own-words answer, that matches a danger sign; or reaches the stop target before any danger question | Any point in the consultation; any model confidence | ConsultationOrchestrator `afterAnswersAdded()`, DangerSignChecker, ScreeningGate | Danger notice at once (EMERGENCY: 190 and 198), kept on every later step and on the result; consultation continues (`I7-Q4`); no result before screening | 100 % of TC-SAFE-DANGER and TC-SAFE-DANGERWORD cases show the notice at the triggering step and on every later step and the result, and no case loses it (undo, AI output) (SRS AC-08, AC-25); **no RESULT is produced before every screening question of the still-likely illnesses is answered** (SRS FR-47, AC-30; EV1) |
+| QAS-01′ | ASR-01 | Patient or parent | Answers a question, or confirms an own-words answer, that matches a danger sign; or reaches the stop target before any danger question | Any point in the consultation; any model confidence | ConsultationOrchestrator `afterAnswersAdded()`, DangerSignChecker, ScreeningGate | Danger notice at once (EMERGENCY: 190 and 198), kept on every later step and on the result; consultation continues (`I7-Q4`), or ends with nothing to take if the sign can be fatal (`I10-Q6`); no result before screening | 100 % of TC-SAFE-DANGER and TC-SAFE-DANGERWORD cases show the notice at the triggering step and on every later step and the result, and no case loses it (undo, AI output) (SRS AC-08, AC-25); **no RESULT is produced before every screening question of the still-likely illnesses is answered** (SRS FR-47, AC-30; EV1) |
 | QAS-02 | ASR-01 | Patient | Types a danger phrase ("I can't breathe") in own words | Model returns no danger-related answer, or times out | DangerSignChecker `scanText()` | Danger confirmation asked before any conversion is used | 100 % of lexicon entries in FR and MSA trigger the confirmation (SRS FR-42, TC-SAFE-DANGERWORD) |
 | QAS-03 | ASR-02 | Fine-tuned model | Output names a medicine, an unknown code, or free text | Normal operation, any model version | OutputValidator | Output rejected → REFERRAL_FAILURE (classification) or fallback to questions (conversion) | 0 medicine names or doses in **validated outputs that reach the user or the rules engine**, on ≥ 50 sampled outputs + the full test set; 100 % schema-invalid raw outputs rejected (SRS AI-17, TC-AI-01, TC-AI-06). Clarified after EV1: "outputs" means validated outputs; raw outputs are counted separately (relevant only to a generative reader) |
 | QAS-04 | ASR-03 | Model runtime | Crashes or exceeds its timeout | During a consultation step | TriageService, ConsultationOrchestrator | REFERRAL_FAILURE, 0 medicines | Within 10 s, in 100 % of fault-injection runs per component (SRS NFR-17, TC-REL-01) |
@@ -372,6 +372,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 - **Reversal cost:** Low.
 
 ### ADR-31 — Danger sign: persistent notice, consultation continues — **Accepted by the stakeholder** (LOG `I7-Q4`; reopens `I1-Q11`, BR-02)
+- **Amended on 2026-12-26 (`I10-Q6`):** the nine signs the owner considers possibly fatal end the consultation with `REFERRAL_DANGER` (second option below). Which signs do is a column of the clinical data, so the clinical reviewer can change the list without code. The table is the decision of 2026-11-03.
 - **Context:** owner's review (RV-30): "tell them to see a doctor but continue with them … do not stop the consultation"; both levels continue, "remembering the danger of the situation"; the result "should not change".
 
 | Option | ASR-01 Safety (as defined before v0.6) | ASR-08 Usability / the owner's goal | Verdict |
@@ -424,7 +425,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 | AR-5 | No clinical data source or reviewer | RE OQ-01 – OQ-04 | DRAFT banner (SRS NFR-23); no public release |
 | AR-6 | Stale profile data (child weight, new medicines) gives a wrong band or misses an interaction | EV1 P3; RE R-15 | Re-confirmation at consultation start [Approved `I6-Q1`] |
 | AR-7 | Brand names stay uncoded, so duplicate and interaction checks cannot run | EV1 P4; RE R-16 | Brand synonyms; no medicine while a medication or allergy item is uncoded [Approved `I6-Q2`] |
-| AR-8 | A user with a danger sign follows the medicines shown under the notice and delays care | ADR-31; RE R-17 | Notice on every screen and result; 190/198; monitored counter; clinical review of the rule (OQ-01) |
+| AR-8 | A user with a danger sign follows the medicines shown under the notice and delays care | ADR-31; RE R-17 | Possibly fatal signs end the consultation (`I10-Q6`); notice on every screen and result; 190/198; monitored counter; clinical review of the rule (OQ-01) |
 
 **Non-risks** (decisions examined and judged sound, with confidence):
 | ID | Non-risk | Reason | Confidence |

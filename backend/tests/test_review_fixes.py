@@ -8,10 +8,10 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import profiles
+from app import clinical, profiles
 from app.clinical import load_bundle
 from app.config import Settings
-from app.engine import danger, reader, rules
+from app.engine import danger, reader, rules, safety_suite
 from app.engine import consultation as cons
 from app.main import create_app
 
@@ -109,19 +109,88 @@ def test_fr42_ordinary_words_still_raise_no_danger_question(text):
     assert danger.scan_text(SNAP, text) == []
 
 
-def test_vomiting_blood_is_an_emergency_with_a_source_and_stays_on_the_result(client):
+# ------------------------------------------------------------------ I10-Q6: a sign that can be fatal ends the consultation
+FATAL = {"DS_BREATHING", "DS_CHEST_PAIN", "DS_STIFF_NECK", "DS_SUDDEN_HEADACHE", "DS_CONFUSION", "DS_FACE_SWELLING",
+         "DS_SEVERE_ALLERGY", "DS_BLOOD_COUGH", "DS_BLOOD_VOMIT"}   # the owner's list
+
+
+def test_i10q6_the_signs_that_stop_are_the_owners_list():
+    assert {d.code for d in SNAP.danger_signs if d.stops} == FATAL
+    assert all(d.level == "EMERGENCY" for d in SNAP.danger_signs if d.stops)
+
+
+def sign(code):
+    return next(d for d in SNAP.danger_signs if d.code == code)
+
+
+@pytest.mark.parametrize("language", ["fr", "ar"])
+@pytest.mark.parametrize("value", ["YES", "UNSURE"])
+@pytest.mark.parametrize("code", sorted(FATAL))
+def test_i10q6_a_fatal_sign_ends_it_with_no_illness_no_medicine_no_remedy(code, value, language):
+    state = cons.start(SNAP, profiles.for_engine(ADULT), language)
+    state["answers"] = {"Q_SORE_THROAT": "YES", "Q_FEVER": "YES", "Q_PAIN_SWALLOWING": "YES"}
+    state["currentQuestion"] = sign(code).question
+    step = cons.answer(SNAP, state, sign(code).question, value)
+    assert step["type"] == "RESULT" and state["status"] == "AWAITING_ACK"
+    view = cons.result_view(SNAP, state)
+    assert view["resultType"] == "REFERRAL_DANGER" and view["message"]
+    assert view["medicines"] == view["remedies"] == [] and "illness" not in view
+    assert view["dangerNotice"]["emergencyNumbers"] == [190, 198] and view["dangerNotice"]["signCodes"] == [code]
+    with pytest.raises(cons.ConsultationError):   # going back cannot reopen it
+        cons.undo(SNAP, state)
+
+
+@pytest.mark.parametrize("code", sorted({d.code for d in SNAP.danger_signs} - FATAL))
+def test_i10q6_every_other_sign_keeps_the_notice_and_continues(code):
+    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    state["currentQuestion"] = sign(code).question
+    step = cons.answer(SNAP, state, sign(code).question, 30 if sign(code).operator == "GT" else "YES")
+    assert step["type"] == "QUESTION" and step["dangerNotice"]["signCodes"] == [code]
+
+
+def test_i10q6_a_no_continues():
+    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    assert cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "NO")["type"] == "QUESTION"
+
+
+def test_i10q6_the_first_fatal_word_confirmed_ends_it_before_the_other_questions(client):
     headers = sign_up(client)
-    started = start(client, headers, add_profile(client, headers)).json()
-    cid = started["consultationId"]
-    step = client.post(f"/api/v1/consultations/{cid}/description",
-                       json={"text": "j'ai mal à la gorge et je vomis du sang"}, headers=headers).json()["step"]
-    step = answer(client, headers, cid, step["question"]["code"], "YES").json()["step"]
-    assert step["dangerNotice"]["level"] == "EMERGENCY" and step["dangerNotice"]["emergencyNumbers"] == [190, 198]
-    assert step["type"] == "CONFIRM_CONVERTED"
-    step = client.post(f"/api/v1/consultations/{cid}/description/confirmations", headers=headers,
-                       json={"items": [{"questionCode": "Q_SORE_THROAT", "confirmed": True}]}).json()["step"]
-    result = finish(client, headers, {"consultationId": cid, "step": step})
-    assert "DS_BLOOD_VOMIT" in result["dangerNotice"]["signCodes"]
+    profile_id = add_profile(client, headers)
+    cid = start(client, headers, profile_id).json()["consultationId"]
+    url = f"/api/v1/consultations/{cid}"
+    text = "j'ai mal à la gorge, je vomis du sang et j'ai du sang dans mes selles"
+    words = client.post(url + "/description", json={"text": text}, headers=headers).json()
+    assert len(words["dangerConfirmations"]) == 2
+    step = client.get(url, headers=headers).json()["step"]
+    if step["question"]["code"] == "Q_BLOOD_IN_STOOL":   # not fatal: the next danger word is asked
+        step = answer(client, headers, cid, "Q_BLOOD_IN_STOOL", "YES").json()["step"]
+    assert step["question"]["code"] == "Q_BLOOD_VOMIT"
+    ended = answer(client, headers, cid, "Q_BLOOD_VOMIT", "YES").json()
+    assert ended["status"] == "AWAITING_ACK" and ended["step"]["type"] == "RESULT"
+    result = client.get(url + "/result", headers=headers).json()
+    assert result["resultType"] == "REFERRAL_DANGER" and result["medicines"] == [] and result["remedies"] == []
+    assert client.post(url + "/acknowledgement", headers=headers).json() == {"status": "COMPLETED"}
+    item = client.get(f"/api/v1/profiles/{profile_id}/consultations", headers=headers).json()["items"][0]
+    assert (item["resultType"], item["illness"], item["dangerLevel"]) == ("REFERRAL_DANGER", None, "EMERGENCY")
+
+
+@pytest.mark.parametrize("change, issue", [
+    (lambda row: row.removesuffix("true") + "maybe", "stopsConsultation"),
+    (lambda row: row.replace("EMERGENCY", "URGENT"), "EMERGENCY"),
+])
+def test_i10q6_the_import_refuses_a_stop_it_cannot_trust(change, issue):
+    files = clinical.bundle_files(clinical.BUNDLE_DIR / "demo_v2")
+    text = files["danger_signs.csv"].decode()
+    row = next(line for line in text.splitlines() if line.startswith("DS_BLOOD_VOMIT"))
+    with pytest.raises(clinical.BundleError, match=issue):
+        clinical.load_files({**files, "danger_signs.csv": text.replace(row, change(row)).encode()}, version="x")
+
+
+def test_i10q6_the_safety_suite_checks_the_stop_of_every_sign(monkeypatch):
+    names = {(c.item, c.name) for c in safety_suite.build(SNAP)[0] if c.group == "DANGER"}
+    assert {i for i, n in names if n == "ends the consultation with nothing to take"} == FATAL
+    monkeypatch.setattr(cons, "_stops", lambda snap, state: False)
+    assert {f["item"] for f in safety_suite.run(SNAP)["failed"]} == FATAL
 
 
 # ------------------------------------------------------------------ S2, I10-Q2: lists left blank (§6.2 FR-08)
@@ -279,12 +348,12 @@ def test_fr13_a_resumed_consultation_keeps_its_answers_and_its_danger_notice(cli
     headers = sign_up(client)
     profile_id = add_profile(client, headers)
     first = start(client, headers, profile_id).json()
-    assert first["step"]["question"]["code"] == "Q_BREATHING_DIFFICULTY"
-    answer(client, headers, first["consultationId"], "Q_BREATHING_DIFFICULTY", "YES")
+    answer(client, headers, first["consultationId"], "Q_BREATHING_DIFFICULTY", "NO")
+    answer(client, headers, first["consultationId"], "Q_DURATION_DAYS", 10)
     again = start(client, headers, profile_id, pregnancyReconfirmed="YES").json()
-    assert again["step"]["dangerNotice"]["level"] == "EMERGENCY"
+    assert again["consultationId"] == first["consultationId"] and again["step"]["dangerNotice"]["level"] == "URGENT"
     result = finish(client, headers, again)
-    assert result["dangerNotice"]["signCodes"] == ["DS_BREATHING"] and codes(result) == [PARACETAMOL]
+    assert result["dangerNotice"]["signCodes"] == ["DS_LONG_DURATION"] and codes(result) == [PARACETAMOL]
 
 
 def test_fr13_two_starts_at_the_same_moment_give_one_consultation(client):

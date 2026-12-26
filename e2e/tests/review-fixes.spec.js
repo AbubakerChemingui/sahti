@@ -177,3 +177,20 @@ test("the questions follow a language changed during a consultation", async ({ p
   await expect(page.locator("#qtext")).toBeVisible();
   await expect(page.locator("#qtext")).not.toHaveText(/[A-Za-z]/);
 });
+
+test("a sign that can be fatal ends the consultation: 190 / 198, nothing to take", async ({ page, context, request }) => {
+  await atHome({ page, context, request });
+  await begin(page);
+  await page.fill("#txt", "j'ai mal à la gorge et je vomis du sang");
+  await page.click("#send");
+  await expect(page.locator("#qtext")).toContainText("vomi du sang");
+  await page.click("button.answer[data-v=YES]");
+  await expect(page.locator(".illness")).toHaveText("Urgence : appelez les secours");
+  await expect(page.locator("#app a[href='tel:190']").first()).toBeVisible();
+  await expect(page.locator("#app a[href='tel:198']").first()).toBeVisible();
+  await expect(page.locator("#qtext, .remedy, .section-title, .reveal")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".illness")).toHaveText("Urgence : appelez les secours");
+  await page.click("#ack");
+  await expect(page.locator("[data-start]")).toHaveText("Je me sens malade");
+});

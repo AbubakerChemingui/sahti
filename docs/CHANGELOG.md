@@ -6,8 +6,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
-### Safety (review of 2026-12-26, `test_review_fixes.py`, decisions `I10-Q1` – `I10-Q4`)
+### Safety (review of 2026-12-26, `test_review_fixes.py`, decisions `I10-Q1` – `I10-Q4`, `I10-Q6`)
 - **Danger signs typed in free text were missed** (FR-42): « je vomis du sang », « mes lèvres ont gonflé », « je me suis évanoui », « du sang dans mes selles », « je n'arrive plus à respirer », « ضيق تنفس » and others. 49 phrases and a new EMERGENCY sign for vomiting blood (from nhs.uk) added to `demo_v2`. DRAFT: a pharmacist must confirm them.
+- **Nine danger signs that can be fatal now end the consultation** (FR-18, owner's decision `I10-Q6`): 190 / 198, no illness, no remedy, no medicine (`REFERRAL_DANGER`), and no way back. Before, someone vomiting blood could still be shown ibuprofen. The signs are data: a new required column, `stopsConsultation`, in `danger_signs.csv` (a data version imported before must be imported again with it). Every other sign keeps its notice and the consultation continues (`I7-Q4`).
 - **Allergies, illnesses and medicines could be left blank**, and medicines were still offered. A list now needs an item or an explicit "none" (§6.2). A profile saved before with a blank list gets no medicine until it is completed.
 - **An outdated form could erase an allergy** added on another device. A profile update now carries the version it was filled from (API-14 `version`, required); an older one gets 409 `E-CONS-007`.
 - **A girl's profile saved before she was 12 was never asked about pregnancy.** A missing answer at 12 – 55 now counts as "not sure" (FR-12), and the app asks for it before the consultation.

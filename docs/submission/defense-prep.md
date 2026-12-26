@@ -17,9 +17,9 @@
 | 1:00 | Create a profile: no allergy, no condition | "Every medicine will be checked against this profile." |
 | 1:30 | **I feel sick** → type *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »* → confirm | "The AI reads my words, but nothing is used until I confirm it. Note that 'je ne tousse pas' is read as a no." |
 | 2:15 | Answer the danger questions → result | "Danger questions always come first. The result is a sore throat, with the confidence and the reasons. Remedies come first, then OTC medicines with the exact dose. The AI didn't choose these: the rules engine did, from data." Answer **Oui** to « Avez-vous mal en avalant ? » to also show the "a doctor may need to prescribe" message. |
-| 3:15 | New consultation → answer **Oui** to "Avez-vous du mal à respirer ?" | "A danger sign: 190 and 198. The notice stays on every screen and on the result; even 'back' can't remove it." |
+| 3:15 | New consultation → answer **Oui** to "Avez-vous du mal à respirer ?" | "This sign can be fatal, so Sahti stops: 190 and 198, no illness, no medicine. 'Back' can't undo it. After a less serious sign, the consultation continues under a red notice." |
 | 4:00 | Settings → العربية → open the home screen | "Fully right-to-left Arabic." |
-| 4:30 | CI page or the report | "641 tests, 94 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
+| 4:30 | CI page or the report | "702 tests, 94 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
 
 **If something fails live:** stay calm, open the [user guide](../user-guide.md), which has screenshots of every step, and continue from it.
 
@@ -41,8 +41,10 @@
 
 **Safety**
 
-- **A danger sign doesn't stop the consultation. Isn't that risky?**
-  It was my decision (`I7-Q4`), against the analyst's advice. Stopping the app leaves a frightened person with nothing. The notice with 190 / 198 stays on every screen, so the person is told clearly and still gets safe advice. The risk is recorded (R-17), the logs count every result shown under a notice, and I'll review it with the pharmacist.
+- **What happens when there is a danger sign?**
+  Nine signs that can be fatal, such as trouble breathing or vomiting blood, end the consultation: 190 and 198, no medicine (`I10-Q6`). After any other sign, a red notice stays on every screen and the consultation continues (`I7-Q4`), so the person isn't left with nothing.
+- **Why did you change that rule?**
+  First I let every consultation continue, against the analyst's advice. Then the code review showed ibuprofen still listed for someone vomiting blood, so I limited "continue" to signs that are not fatal. The list is data, so the pharmacist can change it without code. The remaining risk is recorded (R-17), and the logs count every result shown under a notice.
 - **How do you know a refactor didn't break safety?**
   The tests pass, but I also compared the old and new functions on random inputs. For example, `recommend` was compared on 20 000 random profiles, with identical output (report §2). CI also enforces ≥ 95 % branch coverage on the safety modules.
 - **How can it cover 20 illnesses without a pharmacist?**
