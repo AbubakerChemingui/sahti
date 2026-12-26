@@ -18,7 +18,15 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **A confusion, a sudden headache or a stiff neck written in one's own words was often missed** (FR-42, `I11-Q4`): « je suis confus » led to a sore throat result with ibuprofen. 81 phrases added in French and Arabic. DRAFT: a pharmacist must confirm them.
 - With an item that cannot be checked, a remedy that has a rule on allergies, medicines or illnesses is withheld too (FR-11, `I6-Q2`). No remedy had such a rule before, so nothing was shown wrongly.
 
+### Security (`test_hardening.py`, `page-policy.spec.js`, [ADR 0006](decisions/0006-api-hardening.md))
+- The page may run only its own scripts (Content-Security-Policy with a hash for each inline script). Every reply forbids framing, type guessing and referrers, and no API reply is kept by a browser or a proxy (`Cache-Control: no-store`).
+- Guessing the password to delete an account is locked after 5 tries, like the login (SEC-02).
+- `cryptography` 46.0.3 → 51.0.1: the old version had seven published advisories.
+
 ### Fixed
+- Two sign-ups with the same email at the same moment: the second one got an error 500, now 409. Two saves of one's own profile at the same moment made two profiles, now one.
+- A weight of 14.95 kg fell between two dose bands (14.9 and 15 kg), so no dose was shown. Weights are kept to 100 g and rounded down.
+- The emergency numbers in the red banner and the greyed times of day on a dose label were too pale to read easily (WCAG AA).
 - The profile form writes the age under the date of birth, and for a child under 2 that Sahti will send to a doctor. A wrong year is now visible at once.
 - Arabic numbers follow the grammar: « قرصان (2) », « 7 سنوات », « بعد يومين » instead of « 2 أقراص », « 7 سنة », « بعد 2 أيام ». A dose always keeps its digit.
 

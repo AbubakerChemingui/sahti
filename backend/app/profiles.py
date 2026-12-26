@@ -1,6 +1,7 @@
 """Profile validation (SRS FR-08 – FR-12, FR-44, §8.5) and conversion to the rules engine's view."""
 from __future__ import annotations
 
+import math
 import re
 from datetime import date
 
@@ -38,11 +39,12 @@ def _is_adult(relation: str, years: int) -> bool:
 
 
 def check_weight(weight: float, adult: bool) -> float:
-    """§8.5: CHILD 8–150 kg, adult 30–300 kg (defaults, OQ-14), else E-VAL-002."""
+    """§8.5: CHILD 8–150 kg, adult 30–300 kg (defaults, OQ-14), else E-VAL-002. Kept to 100 g, as the dose bands are
+    (14.9, then 15 kg), and rounded down, so that no weight falls between two bands and none gets a larger dose."""
     low, high = (30, 300) if adult else (8, 150)
     if not low <= weight <= high:
         raise _bad("weightKg", f"must be {low}–{high} kg", "E-VAL-002")
-    return float(weight)
+    return math.floor(round(weight * 10, 6)) / 10
 
 
 def _substance_use(value) -> list | None:

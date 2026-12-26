@@ -93,7 +93,7 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .draft-banner { background: var(--amber-bg); color: var(--amber-ink); font-size: .88rem; font-weight: 600; text-align: center; padding: 7px 16px; border-bottom: 1px solid #F0D58A; }
 .danger-banner { background: var(--red); color: #fff; font-weight: 600; position: sticky; top: 64px; z-index: 15; }
 .danger-banner .inner { max-width: 1040px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.danger-banner a { color: #fff; font-weight: 700; background: rgba(255,255,255,.18); border-radius: 8px; padding: 2px 10px; text-decoration: none; }
+.danger-banner a { color: #fff; font-weight: 700; background: rgba(0,0,0,.22); border-radius: 8px; padding: 2px 10px; text-decoration: none; }
 main:focus, main:focus-visible { outline: none; }
 main { max-width: 600px; margin: 0 auto; padding: var(--s6) 16px 96px; outline: none; }
 main.wide { max-width: 1040px; }
@@ -242,7 +242,7 @@ legend { font-weight: 700; margin-bottom: var(--s2); padding: 0; }
 .dose-label .amount { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
 .dose-label .per { color: var(--ink-2); font-weight: 500; }
 .day-strip { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.slot { padding: 10px 6px; text-align: center; font-size: .85rem; color: #8592A6; display: grid; justify-items: center; gap: 4px; }
+.slot { padding: 10px 6px; text-align: center; font-size: .85rem; color: #5A6678; display: grid; justify-items: center; gap: 4px; }
 .slot + .slot { border-inline-start: 1px solid var(--line); }
 .slot svg { width: 24px; height: 24px; }
 .slot.on { color: var(--ink); background: var(--green-soft); font-weight: 600; }

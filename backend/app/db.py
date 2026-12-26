@@ -56,6 +56,10 @@ MIGRATIONS = (
 )
 
 
+# Raised when a row breaks a UNIQUE rule: two requests wrote the same thing at the same moment.
+Conflict = sqlite3.IntegrityError
+
+
 class Transaction:
     """Statements run inside Database.transaction(): committed together or not at all."""
 

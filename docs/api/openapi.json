@@ -3230,7 +3230,7 @@
     },
     "/api/v1/auth/login": {
       "post": {
-        "description": "API-02. SEC-02: 5 failed logins for an email within 15 min lock it for 15 min (429 E-SYS-002).",
+        "description": "API-02, with the lockout of SEC-02.",
         "operationId": "login_api_v1_auth_login_post",
         "requestBody": {
           "content": {

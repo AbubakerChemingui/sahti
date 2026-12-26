@@ -4,6 +4,7 @@ Run locally:  uvicorn app.main:app --reload --app-dir backend --port 8001   → 
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -14,6 +15,7 @@ import time
 import traceback
 import uuid
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 from typing import Literal, NoReturn
@@ -32,7 +34,7 @@ from app import __version__, limits, observability, profiles
 from app.clinical import BundleError, Snapshot
 from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport, write_audit
 from app.config import Settings, _flag
-from app.db import Database
+from app.db import Conflict, Database
 from app.engine import consultation as cons, rules
 from app.engine.consultation import ConsultationError
 from app.responses import (AcknowledgementOut, ActivationOut, AuditLogOut, ConsentOut, ConsultationOut,
@@ -78,6 +80,20 @@ def idempotency_header(required: bool) -> dict:
         "schema": {"type": "string", "format": "uuid"},
         "description": "A UUID, the same one when the request is sent again: the repeat gets the first reply "
                        "instead of being applied twice."}]}
+
+
+BROWSER_HEADERS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+                   "Permissions-Policy": "camera=(), microphone=(), geolocation=()"}
+
+
+@lru_cache(maxsize=2)
+def _page_policy(page: Path, _changed: int) -> str:
+    """The page may load only this server's files, and run only its own scripts: the files under /static and the inline
+    ones that index.html holds, each named by its hash. Injected code would not run."""
+    inline = re.findall(r"<script>(.*?)</script>", page.read_text(encoding="utf-8"), re.S)
+    hashes = " ".join(f"'sha256-{base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()}'" for code in inline)
+    return ("default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; "
+            f"img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' {hashes}")
 
 
 def _web_dir() -> Path:
@@ -296,6 +312,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception as exc:   # logged here once, then the request line below with status 500 and latency
             response = unexpected(request, exc)
         response.headers["X-Trace-Id"] = tid
+        response.headers.update(BROWSER_HEADERS)
         if api.settings.public_deployment:
             # SEC-06 / NFR-07: browsers then use HTTPS only for this host. TLS itself is ended by the host, which
             # must refuse or redirect plain HTTP. TODO(abubaker): should the app also refuse a request that reached
@@ -307,6 +324,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         elif path.startswith("/static/") or path == "/":
             response.headers["Cache-Control"] = "no-cache"   # revalidate app code on every load
+        elif path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"   # health data: never kept by a browser or a proxy
         if request.url.path.startswith("/api/"):
             # Path with ids hashed, status and latency only — never a body (NFR-09).
             path = _hashed_path(request.url.path)
@@ -418,6 +437,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def account_hash(email: str) -> str:
         """The email's hash for the lockout counters and the security log (SEC-02, SEC-13)."""
         return keyed_hash(api.settings.jwt_secret, "account:" + email)
+
+    def check_password(account: str, password: str, password_hash: str | None, now: datetime) -> None:
+        """SEC-02: 5 wrong passwords for an account within 15 min lock it for 15 min (429 E-SYS-002), wherever the
+        password is asked. `password_hash` is None for an unknown email, which gets the same answer in the same time."""
+        wait = limits.locked_for(api.db, account, now)
+        if wait:   # even the right password waits, so the lockout cannot be used to test passwords
+            security_log.warning("login.blocked account=%s", account)
+            too_many(wait, "too many failed logins: try again later")
+        if verify_password(password, password_hash or api.dummy_hash) and password_hash:
+            return
+        security_log.info("login.failure account=%s", account)
+        if limits.record_failure(api.db, account, now):
+            security_log.warning("login.locked account=%s", account)
+        fail("E-AUTH-003", 401)
 
     def audit(tx, action: str, actor=None, entity_type: str | None = None, entity_ref: str | None = None,
               summary: dict | None = None, actor_type: str = "USER") -> None:
@@ -570,35 +603,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user_id, now = uuid.uuid4().hex, _iso(_now())
         account = {"id": user_id, "audit_key": uuid.uuid4().hex}
         password_hash = hash_password(password)   # slow on purpose, so not while the database is locked
-        with api.db.transaction() as tx:   # the account, its audit events (SEC-14) and its first sign-in together
-            tx.execute("INSERT INTO users (id, email, password_hash, language, consent_at, disclaimer_at, "
-                       "disclaimer_version, audit_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                       (user_id, email, password_hash, lang, now if consented else None, now, DISCLAIMER_VERSION,
-                        account["audit_key"], now))
-            audit(tx, "REGISTER")
-            if consented:
-                consent_event(tx, account, body.consent.textVersion, lang)
-            disclaimer_event(tx, account)
-            tokens = issue_tokens(user_id, db=tx)
+        try:
+            with api.db.transaction() as tx:   # the account, its audit events (SEC-14) and its first sign-in together
+                tx.execute("INSERT INTO users (id, email, password_hash, language, consent_at, disclaimer_at, "
+                           "disclaimer_version, audit_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                           (user_id, email, password_hash, lang, now if consented else None, now, DISCLAIMER_VERSION,
+                            account["audit_key"], now))
+                audit(tx, "REGISTER")
+                if consented:
+                    consent_event(tx, account, body.consent.textVersion, lang)
+                disclaimer_event(tx, account)
+                tokens = issue_tokens(user_id, db=tx)
+        except Conflict:   # the same email, signed up at the same moment
+            fail("E-AUTH-004", 409)
         security_log.info("register account=%s", account_hash(email))
         return {"userId": user_id, **tokens, "consentActive": consented}
 
     @app.post("/api/v1/auth/login", responses={200: {"model": TokensOut}}, dependencies=[Depends(throttle_ip)])
     def login(body: LoginIn):
-        """API-02. SEC-02: 5 failed logins for an email within 15 min lock it for 15 min (429 E-SYS-002)."""
+        """API-02, with the lockout of SEC-02."""
         email = body.email.strip().lower()
         account, now = account_hash(email), _now()
-        wait = limits.locked_for(api.db, account, now)
-        if wait:   # even the right password waits, so the lockout cannot be used to test passwords
-            security_log.warning("login.blocked account=%s", account)
-            too_many(wait, "too many failed logins: try again later")
         row = api.db.one("SELECT * FROM users WHERE email = ?", (email,))
-        password_ok = verify_password(body.password, row["password_hash"] if row else api.dummy_hash)
-        if row is None or not password_ok:
-            security_log.info("login.failure account=%s", account)
-            if limits.record_failure(api.db, account, now):
-                security_log.warning("login.locked account=%s", account)
-            fail("E-AUTH-003", 401)  # same answer for unknown email and wrong password
+        check_password(account, body.password, row["password_hash"] if row else None, now)
         limits.forget(api.db, account)
         api.db.execute("DELETE FROM refresh_tokens WHERE expires_at <= ?", (_iso(now),))   # housekeeping
         security_log.info("login.success account=%s", account)
@@ -686,8 +713,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """API-09 / FR-04: with the password, everything of the user is erased in one transaction (AC-03), with the
         consent withdrawal and the deletion audited (SEC-14). The account row goes with its audit key, so its audit
         events, these two included, can no longer be linked to anyone."""
-        if not verify_password(body.password, user["password_hash"]):
-            fail("E-AUTH-003", 401)
+        check_password(account_hash(user["email"]), body.password, user["password_hash"], _now())
         with api.db.transaction() as tx:
             tx.execute("DELETE FROM idempotency_keys WHERE consultation_id IN "
                        "(SELECT id FROM consultations WHERE user_id = ?)", (user["id"],))
@@ -748,12 +774,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def create_profile(body: ProfileIn, user=PATIENT_WRITE):
         """API-11 (consent checked by PATIENT_WRITE before the body)."""
         clean = profiles.validate(body.model_dump(), need_data())
-        if clean["relation"] == "SELF" and api.db.one(
-                "SELECT id FROM profiles WHERE user_id = ? AND relation = 'SELF'", (user["id"],)):
-            fail("E-VAL-001", 400, "you already have your own profile")
         profile_id, now = uuid.uuid4().hex, _iso(_now())
-        api.db.execute("INSERT INTO profiles VALUES (?, ?, ?, ?, 1, ?, ?)",
-                       (profile_id, user["id"], clean["relation"], api.cipher.encrypt(clean), now, now))
+        with api.db.transaction() as tx:   # one statement, so two saves at the same moment cannot both add an own profile
+            added = tx.execute("INSERT INTO profiles SELECT ?, ?, ?, ?, 1, ?, ? WHERE ? <> 'SELF' OR NOT EXISTS "
+                               "(SELECT 1 FROM profiles WHERE user_id = ? AND relation = 'SELF')",
+                               (profile_id, user["id"], clean["relation"], api.cipher.encrypt(clean), now, now,
+                                clean["relation"], user["id"])).rowcount
+        if added != 1:
+            fail("E-VAL-001", 400, "you already have your own profile")
         return {"profileId": profile_id, "version": 1, **profiles.summary(profile_id, clean, api.snap)}
 
     @app.get("/api/v1/profiles/{profile_id}", responses={200: {"model": ProfileOut}})
@@ -1175,7 +1203,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.get("/", include_in_schema=False)
         def index():
-            return FileResponse(web_dir / "index.html")
+            page = web_dir / "index.html"
+            return FileResponse(page, headers={"Content-Security-Policy": _page_policy(page, page.stat().st_mtime_ns)})
 
     return app
 

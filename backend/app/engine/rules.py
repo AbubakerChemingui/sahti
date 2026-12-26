@@ -147,7 +147,7 @@ def _dose_weight(snap: Snapshot, profile: dict, age_months: int) -> tuple[float,
     weight = float(profile["weightKg"])
     uncertain_weight = age_months < 216 and profile.get("weightUncertain")
     if uncertain_weight:  # I7-Q1: use the band of the lower weight so the dose cannot be too high
-        weight -= snap.setting("uncertainWeightMarginKg")
+        weight = round(weight - snap.setting("uncertainWeightMarginKg"), 1)   # 17.9 - 3 is 14.899999…
     return weight, uncertain_weight
 
 
