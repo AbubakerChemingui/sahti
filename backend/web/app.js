@@ -190,7 +190,13 @@ function refreshTokens() {
   if (!refreshing) {
     const token = S.refresh;
     refreshing = fetch("/api/v1/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
-      .then(async (res) => { if (!res.ok) return false; keepTokens(await res.json()); return true; })
+      .then(async (res) => {
+        if (!res.ok) return false;
+        const pair = await res.json();
+        if (S.refresh !== token) return false;   // logged out meanwhile: the new pair must not sign the user in again
+        keepTokens(pair);
+        return true;
+      })
       .catch(() => false)
       .finally(() => { refreshing = null; });
   }
@@ -239,7 +245,21 @@ async function fetchRetrying(path, init, retry) {
   }
 }
 
+/* A reply that arrives after logging out is dropped: its screen would be drawn over the login page, with the names
+   of the family. The promise stays pending, so the screen that was waiting for it never continues. */
+let signIns = 0;   // changes at each logout
 async function api(method, path, body, key, retried) {
+  const mine = signIns;
+  try {
+    const data = await send(method, path, body, key, retried);
+    return mine === signIns ? data : await new Promise(() => {});
+  } catch (ex) {
+    if (mine !== signIns) await new Promise(() => {});
+    throw ex;
+  }
+}
+
+async function send(method, path, body, key, retried) {
   const headers = { "Content-Type": "application/json" };
   if (S.token) headers.Authorization = "Bearer " + S.token;
   if (key) headers["Idempotency-Key"] = key;
@@ -253,7 +273,7 @@ async function api(method, path, body, key, retried) {
     err.fields = data.error && Array.isArray(data.error.details) ? data.error.details.map((d) => d.field) : [];
     err.status = res.status;
     if (err.code === "E-AUTH-001" && !path.startsWith("/auth/")) {
-      if (!retried && S.refresh && await refreshTokens()) return api(method, path, body, key, true);
+      if (!retried && S.refresh && await refreshTokens()) return send(method, path, body, key, true);
       logout();
     }
     throw err;
@@ -426,6 +446,8 @@ function logout() {
     if (S.token) headers.Authorization = "Bearer " + S.token;
     fetch("/api/v1/auth/logout", { method: "POST", headers, body: JSON.stringify({ refreshToken: S.refresh }) }).catch(() => {});
   }
+  signIns++;
+  NAV.applying = false;   // a screen may have been opening: it will not finish
   S.token = null; S.refresh = null; S.me = null;
   store.set("sahti.token", null); store.set("sahti.refresh", null);
   hideDanger();

@@ -1,7 +1,7 @@
 // Sign-in in the web client (SRS SEC-01, API-03, API-05; ADR 0006): the access token is renewed without the user
 // noticing, and logging out ends the sign-in on the server.
 const { test, expect } = require("@playwright/test");
-const { register, signedIn } = require("./helpers");
+const { ADULT, api, register, signedIn } = require("./helpers");
 
 test("an expired access token is renewed without the user noticing", async ({ page, context, request }) => {
   const account = await register(request);
@@ -20,6 +20,24 @@ test("an expired access token is renewed without the user noticing", async ({ pa
     sessionStorage.getItem("sahti.refresh")]);
   expect(token.split(".")).toHaveLength(3);   // a new JWT access token
   expect(refresh).not.toBe(account.refreshToken);   // the refresh token is used up and replaced (rotation)
+});
+
+test("a reply that arrives after logging out never shows the profiles again", async ({ page, context, request }) => {
+  const account = await register(request);
+  await signedIn(context, account);
+  await api(request, "POST", "/profiles", { ...ADULT, fullName: "Amel Test" }, account.accessToken);
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route("**/api/v1/profiles", async (route) => { await held; await route.continue(); });
+  await page.goto("/#/");
+  await page.click('#nav [data-nav="logout"]');
+  await expect(page.locator("#submit")).toBeVisible();
+  const late = page.waitForResponse((r) => r.url().endsWith("/api/v1/profiles"));
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(300);   // time for the late reply to be drawn, if it were
+  await expect(page.locator("#submit")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Amel Test");
 });
 
 test("logging out sends the refresh token and ends the sign-in on the server", async ({ page, context, request }) => {
