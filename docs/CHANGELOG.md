@@ -41,6 +41,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Fixed (questions that were already answered, `I11-Q9`)
+- « Votre fièvre dépasse-t-elle 39 °C ? » is no longer asked after « Avez-vous de la fièvre ? Non », nor « le problème touche-t-il la gorge ? » after « mal à la gorge ». Two optional columns of `questions.csv` say which answer settles which question. The history still shows only what the user said, and a danger question that can be fatal is never skipped.
+
 ### Added (two problems at once, `I11-Q8`)
 - **A result names the symptoms it does not explain** (`unexplained`): with a sore throat and diarrhoea, « Ce résultat n'explique pas : Selles liquides. » and what to do. Before, the second problem was silently left out.
 

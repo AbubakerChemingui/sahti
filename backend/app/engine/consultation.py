@@ -285,12 +285,20 @@ def _known_answers(snap: Snapshot, state: dict) -> dict:
 
     Such a question is one whose YES points, more likely than not, only to illnesses limited to the other sex. Age
     limits are not used here, on purpose: a girl younger than the limit is asked, and is then referred (FR-46). The
-    added answers are never stored: the history shows only what the user said."""
+    added answers are never stored: the history shows only what the user said.
+
+    An answer can also settle another question (`implies`, `onlyIf` in the data): someone who wrote "sore throat" is not
+    asked whether the problem is in the throat, and without a fever nobody is asked whether it is above 39 °C."""
     sex, implied = state["profile"]["sex"], {}
     for question, table in snap.likelihoods.items():
         about = [c for c, p in table.items() if p >= 0.5]
         if about and all(c in snap.illnesses and snap.illnesses[c].sex not in ("ANY", sex) for c in about):
-            implied[question] = "NO"
+            implied[question] = NO
+    for q in snap.questions.values():
+        if state["answers"].get(q.code) == YES:
+            implied.update(dict.fromkeys(q.implies, YES))
+        if q.only_if and state["answers"].get(q.only_if) == NO:
+            implied[q.code] = NO
     return {**implied, **state["answers"]}
 
 
@@ -320,7 +328,7 @@ def _finish(snap: Snapshot, state: dict) -> None:
     if any(rules.outside_limits(snap, ill, age, profile["sex"]) for ill in group):  # FR-46
         _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
         return
-    recommendation = rules.recommend(snap, group, profile, age, state["answers"], lang)
+    recommendation = rules.recommend(snap, group, profile, age, _known_answers(snap, state), lang)
     state["result"] = {"resultType": result_type, "classification": result, "group": group,
                        "recommendation": recommendation}
     state["status"], state["currentQuestion"] = "COMPLETED", None
@@ -340,7 +348,8 @@ def screening_complete(snap: Snapshot, state: dict) -> bool | None:
     if result.get("resultType") not in ("ILLNESS", "UNCERTAIN"):
         return None
     required = list(snap.screening.get("ALL", [])) + [q for ill in result["group"] for q in snap.screening.get(ill, [])]
-    return all(q in state["answers"] for q in required)
+    known = _known_answers(snap, state)
+    return all(q in known for q in required)
 
 
 def _answer_label(snap: Snapshot, question: str, value, lang: str) -> str:

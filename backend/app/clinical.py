@@ -49,6 +49,8 @@ class Question:
     min: float | None = None
     max: float | None = None
     unit: str = ""
+    implies: tuple = ()   # questions that a YES here also answers with YES: a sore throat is a problem of the throat
+    only_if: str = ""     # a NO to that question answers this one with NO: no fever, so no fever above 39 °C
 
 
 @dataclass(frozen=True)
@@ -489,7 +491,8 @@ def _question(snap: Snapshot, r: dict) -> None:
         raise BundleError(f"question {r['code']}: answerType must be YES_NO_UNSURE or NUMBER", column="answerType")
     snap.questions[r["code"]] = Question(
         r["code"], _fr_ar(r, "text"), _fr_ar(r, "label"), r["answerType"],
-        _float(r, "min") if r["min"] else None, _float(r, "max") if r["max"] else None, r["unit"])
+        _float(r, "min") if r["min"] else None, _float(r, "max") if r["max"] else None, r["unit"],
+        tuple(c for c in (r.get("implies") or "").split("|") if c), r.get("onlyIf") or "")
 
 
 def _likelihood(snap: Snapshot, r: dict) -> None:
@@ -697,6 +700,10 @@ def load_files(files: dict, version: str) -> Snapshot:
     snap = Snapshot(version=version, review_status=_manifest(ld, files), settings={})
     for stage in _STAGES:
         stage(ld, snap)
+    for q in snap.questions.values():
+        for other in filter(None, (*q.implies, q.only_if)):
+            if other not in snap.questions or {q.answer_type, snap.questions[other].answer_type} != {"YES_NO_UNSURE"}:
+                ld.add("questions.csv", None, "implies", f"question {q.code} refers to {other}, which is no yes/no question")
     for issue in _screening_issues(snap):
         ld.add("screening_questions.csv", None, None, issue)
     if ld.errors:

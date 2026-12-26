@@ -101,3 +101,46 @@ def test_i11q8_a_second_problem_written_in_the_text_is_named():
     view = cons.result_view(SNAP, state)
     assert state["result"]["group"] == ["SORE_THROAT"] and view["unexplained"] == ["Selles liquides"]
 
+
+# ------------------------------------------------------------------ I11-Q9: an answer settles what follows from it
+def test_i11q9_the_place_is_not_asked_after_a_symptom_that_says_it():
+    state = cons.start(SNAP, _profile(), "fr")
+    reply = cons.describe(SNAP, state, "j'ai mal à la gorge", [])
+    cons.confirm_converted(SNAP, state, [i["questionCode"] for i in reply["converted"]])
+    asked = []
+    while state["status"] == "IN_PROGRESS":
+        asked.append(state["currentQuestion"])
+        cons.answer(SNAP, state, asked[-1], 2 if asked[-1] == "Q_DURATION_DAYS" else "NO")
+    assert NOSE not in asked and state["result"]["group"] == ["SORE_THROAT"]
+    assert NOSE not in state["answers"]   # the history shows only what the user said
+
+
+@pytest.mark.parametrize("yes", [["Q_HEADACHE"], [NOSE, "Q_SORE_THROAT"], ["Q_MOUTH_SORE"], [SKIN, "Q_INSECT"], []])
+def test_i11q9_no_question_about_something_the_user_does_not_have(yes):
+    """« Votre fièvre dépasse-t-elle 39 °C ? » was asked right after « Avez-vous de la fièvre ? Non »."""
+    state, asked = visit(*yes)
+    for question in SNAP.questions.values():
+        if question.only_if in asked and question.only_if not in yes:
+            assert question.code not in asked[asked.index(question.only_if):], question.code
+
+
+def test_i11q9_a_high_fever_counts_as_a_fever_for_the_doctor_message():
+    state = cons.start(SNAP, _profile(), "fr")
+    state["answers"] = {"Q_HIGH_FEVER": "YES", "Q_MOUTH_SORE": "YES"}
+    assert cons._known_answers(SNAP, state)["Q_FEVER"] == "YES"
+    state["answers"]["Q_FEVER"] = "NO"   # what the user said always wins
+    assert cons._known_answers(SNAP, state)["Q_FEVER"] == "NO"
+
+
+def test_i11q9_a_danger_question_that_can_be_fatal_is_never_skipped():
+    fatal = {d.question for d in SNAP.danger_signs if d.stops}
+    assert [q.code for q in SNAP.questions.values() if q.only_if and q.code in fatal] == []
+
+
+@pytest.mark.parametrize("cell", ["Q_NOPE", "Q_DURATION_DAYS"])
+def test_i11q9_a_link_to_something_else_than_a_yes_no_question_is_refused(cell):
+    files = clinical.bundle_files(clinical.BUNDLE_DIR / "demo_v2")
+    files["questions.csv"] = files["questions.csv"].replace(b"Q_AREA_NOSE_THROAT,\n", cell.encode() + b",\n", 1)
+    with pytest.raises(clinical.BundleError):
+        clinical.load_files(files, "t")
+

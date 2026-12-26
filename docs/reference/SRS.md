@@ -443,7 +443,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Processing:** After each answer, CMP-TRIAGE first applies FR-47 (unanswered required screening questions are asked before anything else and block `CLASSIFY`). Before `CLASSIFY`, it also asks the unanswered questions of any prescription pattern (FR-43) that can still match for the illnesses of the result (`I8-Q3`). Once the screening set is complete, it returns `CLASSIFY` if confidence ≥ stop target, or if the probability of "outside the list" ≥ `outOfScopeStop` (a setting of the version, 70 % in `demo_v2`; without it, no such stop) (`I11-Q7`), or if no remaining allowed question has expected gain ≥ ε, or if no allowed question remains; otherwise `ASK` the question with the highest expected gain.
 - **Outputs:** Next question, or the result.
 - **Business rules:** —
-- **Alternative flows:** Result below 60 % after stopping → FR-22.
+- **Alternative flows:** An answer settles the questions that follow from it (`implies`, `onlyIf` in `questions.csv`, `I11-Q9`): they are not asked, count in the probabilities, and are never stored. Result below 60 % after stopping → FR-22.
 - **Exception handling:** CMP-CONS enforces a technical ceiling equal to the bank size (no question asked twice), so the loop always ends.
 - **Acceptance criteria:** AC-06.
 - **Traceability:** UN-01, UN-14 · `I2-Q15`, `I3-Q5`, `I3-Q11` · UC-03 · CMP-CONS, CMP-TRIAGE · API-18 · SCR-06 · TC-FR-16, TC-AI-09.
@@ -1023,7 +1023,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | PrescriptionPattern | dataVersion, code, illnessCode, condition json, source | PD-19, FR-43 |
 | Substance | dataVersion, code, labelFr, labelAr | FR-44 |
 | ClinicalDataVersion | version (int PK), status enum{IMPORTED, ACTIVE, RETIRED, REJECTED}, reviewStatus enum{DRAFT, VALIDATED}, reviewerName, importedBy, importedAt, activatedAt, contentHash | exactly one ACTIVE |
-| Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit | question bank [Proposed: PD-05] |
+| Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit, implies (codes, optional), onlyIf (code, optional) | question bank [Proposed: PD-05] |
 | DangerSign | dataVersion, code, level enum{EMERGENCY, URGENT}, condition json, confirmationQuestionCode, messageFr, messageAr, source, stopsConsultation bool | condition = rule over question codes/answers, age, pregnancy |
 | Term | dataVersion, code, kind enum{ALLERGY, CONDITION, MEDICATION}, labelFr, labelAr, allergyGroup, activeIngredients json, medicineClasses json, synonyms json, checked bool, quickPick bool | list items for FR-11; `synonyms` = brand names [Approved `I6-Q2`], abbreviations and other names; a name belongs to one term of its kind; `checked` = classified for the rules (`I11-Q2`); `quickPick` = shown before anything is typed |
 | ScreeningQuestion | dataVersion, illnessCode (or `ALL` for general screening), questionCode, order | FR-47 [EV1] |
