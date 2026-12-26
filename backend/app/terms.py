@@ -65,6 +65,9 @@ def _spellings(text: str, kind: str):
     while kind == "MEDICATION" and len(words) > 1 and (words[-1] in _TRAIL or _NUMBER.fullmatch(words[-1])):
         words.pop()
         yield " ".join(words)
+    yield from _unjoined(key)[1:]   # « للبنسلين »
+    if len(key) > 5 and key[-1] in "sx":
+        yield key[:-1]   # « dolipranes »
 
 
 def _one(names: dict, kind: str, text: str) -> str | None:

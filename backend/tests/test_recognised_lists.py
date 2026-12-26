@@ -289,3 +289,11 @@ def test_i11q1_a_text_saved_before_the_name_was_listed_is_recognised_when_read()
     old = {**BODY, "conditions": [{"freeText": "épilepsie"}], "conditionsNone": False}
     assert profiles.for_engine(old, short)["items"] == [{"kind": "CONDITION", "freeText": "épilepsie"}]
     assert profiles.for_engine(old, SNAP)["items"] == [{"kind": "CONDITION", "termCode": "CND_EPILEPSY"}]
+
+
+@pytest.mark.parametrize("kind, text, code", [
+    ("MEDICATION", "dolipranes", "MDT_PARACETAMOL"), ("ALLERGY", "للبنسلين", "ALG_PENICILLIN"), ("CONDITION", "بالسكري", "CND_DIABETES")])
+def test_a_plural_and_a_joined_arabic_word_are_recognised(kind, text, code):
+    from app import terms
+    from app.clinical import load_bundle
+    assert terms.recognise(load_bundle().names, kind, text) == [{"termCode": code}]
