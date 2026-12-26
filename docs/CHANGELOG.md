@@ -41,6 +41,16 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Fixed (hostile situations, `hostile.spec.js`)
+- Without a network, a tapped button stayed silent for 7 seconds. The screen now says at once that it tries again.
+- A question already answered in another tab was refused with "Vérifiez ce champ" for ever; the screen now moves on.
+- The danger window did not take the keyboard focus, and the page behind it could still be used with the keyboard.
+- A refused value is explained under its field (« Entre 30 et 300 kg. ») and the field gets the focus.
+- A child's weight out of range before starting led to a screen with no way out; it is now asked again.
+- The "OK" key of a phone keyboard sends a number.
+- A very long word left the screen, and with large text the hidden "skip to content" link covered the logo.
+- An automatic dark theme no longer changes the colours: red keeps meaning danger.
+
 ### Added (screens promised by SRS §13 that were missing)
 - **Delete one profile** from its form, asked twice (API-15). Before, only the whole account could be deleted.
 - Settings show the consent for health data, and give it if it is missing (SCR-11).

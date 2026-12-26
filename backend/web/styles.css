@@ -64,15 +64,15 @@ html.lenis body {
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; color-scheme: only light; }   /* no automatic dark theme: red must stay red */
 html, body { overflow-x: clip; }   /* both: a screen that slides in must not make the page wider for a moment */
 body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.55; min-height: 100dvh; }
 :lang(ar) body, [dir=rtl] body { line-height: 1.75; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--blue); }
 :focus-visible { outline: 3px solid #5B9BD5; outline-offset: 2px; border-radius: 6px; }
-.skip { position: absolute; inset-inline-start: 8px; top: -60px; background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 50; }
-.skip:focus { top: 8px; }
+.skip { position: absolute; inset-inline-start: 8px; top: 0; transform: translateY(-110%); background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 50; }
+.skip:focus { top: 8px; transform: none; }
 .num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -136,6 +136,11 @@ textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
 .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; font-weight: 500; }
 .chip input { width: 18px; height: 18px; accent-color: var(--blue); margin: 0; }
 .chip:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); }
+.chip { max-width: 100%; }
+.chip input { flex: none; }
+.chip span, .picker-notes { min-width: 0; overflow-wrap: anywhere; }
+.net { position: fixed; inset-inline: 0; bottom: 0; z-index: 45; padding: 12px 16px; text-align: center; background: var(--ink); color: #fff; font-weight: 600; }
+[aria-invalid=true] { border-color: var(--red) !important; box-shadow: 0 0 0 1px var(--red); }
 .chip.unknown { border-style: dashed; }
 .picker .chips { margin-top: var(--s4); }
 .pw { position: relative; }

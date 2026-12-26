@@ -13,7 +13,9 @@ const T = {
     disclaimer: "J'ai compris.",
     create: "Créer mon compte", haveAccount: "J'ai déjà un compte", login: "Se connecter", loginTitle: "Connexion",
     noAccount: "Créer un compte", logout: "Déconnexion", home: "Accueil", addSelf: "Créer mon profil", addChild: "Ajouter un enfant",
-    feelSick: "Je me sens malade", history: "Historique", edit: "Modifier", ageLabel: "Âge :", answerFor: "Répondez pour", passwordShort: "Mot de passe", showPw: "Afficher", hidePw: "Masquer", needDisc: "Cochez « J'ai compris » pour continuer.",
+    feelSick: "Je me sens malade", history: "Historique", edit: "Modifier", ageLabel: "Âge :", emailHelp: "Une adresse comme nom@exemple.com.", passwordHelp: "Au moins 8 caractères.", nameHelp: "De 2 à 80 lettres, sans chiffres.", dobSelfHelp: "Votre propre profil est réservé aux 18 ans et plus.", dobChildHelp: "Un profil d'enfant est réservé aux moins de 18 ans.",
+    weightAdultHelp: "Entre 30 et 300 kg.", weightChildHelp: "Entre 8 et 150 kg.", heightAdultHelp: "Entre 120 et 230 cm.", heightChildHelp: "Entre 50 et 200 cm.", chooseHelp: "Choisissez une réponse.",
+    answerFor: "Répondez pour", passwordShort: "Mot de passe", showPw: "Afficher", hidePw: "Masquer", needDisc: "Cochez « J'ai compris » pour continuer.",
     consentTitle: "Accord pour vos données de santé", consentOn: "Vous l'avez donné. Pour le retirer, supprimez votre compte : tout sera effacé.",
     deleteProfile: "Supprimer ce profil", deleteProfileHelp: "Le profil de {name} et toutes ses consultations seront effacés. C'est définitif.", deleteForGood: "Supprimer définitivement", and: "et",
     under2: "Moins de 2 ans : Sahti vous orientera vers un médecin.",
@@ -56,7 +58,7 @@ const T = {
     language: "Langue", consentMissing: "Votre accord est nécessaire pour enregistrer des données de santé.", giveConsent: "Donner mon accord",
     dataVersion: "Données :", genericError: "Erreur technique. Réessayez.",
     netError: "Connexion perdue. Vos réponses sont enregistrées.",
-    offlineTitle: "Pas de connexion", offline: "Sahti n'arrive pas à joindre le serveur. Vous êtes toujours connecté(e) à votre compte.", retry: "Réessayer",
+    offlineTitle: "Pas de connexion", retrying: "Connexion difficile… nouvel essai.", offline: "Sahti n'arrive pas à joindre le serveur. Vous êtes toujours connecté(e) à votre compte.", retry: "Réessayer",
     listNeeded: "Pour chaque liste, choisissez au moins un élément ou cochez « Aucun(e) » :",
     completeProfile: "Avant de continuer, complétez ce profil :", resumeHint: "Une consultation n'est pas terminée.",
     showMore: "Afficher plus",
@@ -71,7 +73,9 @@ const T = {
     disclaimer: "فهمت.",
     create: "إنشاء حسابي", haveAccount: "لدي حساب بالفعل", login: "تسجيل الدخول", loginTitle: "تسجيل الدخول",
     noAccount: "إنشاء حساب", logout: "خروج", home: "الرئيسية", addSelf: "إنشاء ملفي", addChild: "إضافة طفل",
-    feelSick: "أشعر بالمرض", history: "السجل", edit: "تعديل", ageLabel: "العمر:", answerFor: "أجب نيابة عن", passwordShort: "كلمة المرور", showPw: "إظهار", hidePw: "إخفاء", needDisc: "ضع علامة على «فهمت» للمتابعة.",
+    feelSick: "أشعر بالمرض", history: "السجل", edit: "تعديل", ageLabel: "العمر:", emailHelp: "عنوان مثل nom@exemple.com.", passwordHelp: "8 أحرف على الأقل.", nameHelp: "من حرفين إلى 80 حرفًا، دون أرقام.", dobSelfHelp: "ملفك الشخصي مخصص لمن بلغ 18 سنة أو أكثر.", dobChildHelp: "ملف الطفل مخصص لمن هم دون 18 سنة.",
+    weightAdultHelp: "بين 30 و300 كغ.", weightChildHelp: "بين 8 و150 كغ.", heightAdultHelp: "بين 120 و230 سم.", heightChildHelp: "بين 50 و200 سم.", chooseHelp: "اختر إجابة.",
+    answerFor: "أجب نيابة عن", passwordShort: "كلمة المرور", showPw: "إظهار", hidePw: "إخفاء", needDisc: "ضع علامة على «فهمت» للمتابعة.",
     consentTitle: "الموافقة على حفظ بياناتك الصحية", consentOn: "لقد وافقت. لسحب الموافقة، احذف حسابك: سيُمحى كل شيء.",
     deleteProfile: "حذف هذا الملف", deleteProfileHelp: "سيُحذف ملف {name} وجميع استشاراته نهائيًا.", deleteForGood: "حذف نهائي", and: "و",
     under2: "أقل من سنتين: سيوجهك صحتي إلى الطبيب.",
@@ -114,7 +118,7 @@ const T = {
     language: "اللغة", consentMissing: "موافقتك ضرورية لحفظ البيانات الصحية.", giveConsent: "أعطي موافقتي",
     dataVersion: "البيانات:", genericError: "خطأ تقني. حاول مرة أخرى.",
     netError: "انقطع الاتصال. إجاباتك محفوظة.",
-    offlineTitle: "لا يوجد اتصال", offline: "تعذر على صحتي الوصول إلى الخادم. ما زلت مسجلًا في حسابك.", retry: "إعادة المحاولة",
+    offlineTitle: "لا يوجد اتصال", retrying: "الاتصال ضعيف… إعادة المحاولة.", offline: "تعذر على صحتي الوصول إلى الخادم. ما زلت مسجلًا في حسابك.", retry: "إعادة المحاولة",
     listNeeded: "في كل قائمة، اختر عنصرًا واحدًا على الأقل أو ضع علامة على «لا شيء»:",
     completeProfile: "قبل المتابعة، أكمل هذا الملف:", resumeHint: "توجد استشارة لم تكتمل.",
     showMore: "عرض المزيد",
@@ -247,20 +251,24 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /* GET requests, and requests with an Idempotency-Key, are sent again when the network fails or the server answers
    with a 5xx: the server applies them once. Other requests are never repeated automatically. */
 async function fetchRetrying(path, init, retry) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const res = await fetch("/api/v1" + path, init);
-      if (!retry || res.status < 500 || attempt >= RETRY_WAITS.length) return res;
-    } catch (ex) {   // no connection (E-NET-001)
-      if (!retry || attempt >= RETRY_WAITS.length) {
-        const err = new Error(t("netError"));
-        err.code = "E-NET-001";
-        throw err;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const res = await fetch("/api/v1" + path, init);
+        if (!retry || res.status < 500 || attempt >= RETRY_WAITS.length) return res;
+      } catch (ex) {   // no connection (E-NET-001)
+        if (!retry || attempt >= RETRY_WAITS.length) {
+          const err = new Error(t("netError"));
+          err.code = "E-NET-001";
+          throw err;
+        }
       }
+      netStatus(t("retrying"));   // at once: the retries last 7 seconds, and a silent button looks broken
+      await sleep(RETRY_WAITS[attempt]);
     }
-    await sleep(RETRY_WAITS[attempt]);
-  }
+  } finally { netStatus(""); }
 }
+function netStatus(text) { const bar = document.getElementById("net"); bar.textContent = text; bar.hidden = !text; }
 
 /* A reply that arrives after logging out is dropped: its screen would be drawn over the login page, with the names
    of the family. The promise stays pending, so the screen that was waiting for it never continues. */
@@ -425,6 +433,7 @@ window.addEventListener("popstate", (e) => {
   clearTimeout(scrollSave);
   NAV.kind = "pop";
   NAV.popScroll = (e.state && e.state.scroll) || 0;
+  closeModal();   // the browser's back button leaves the screen that the window was about
   applyPath(currentPath()).catch(() => home());
 });
 
@@ -446,6 +455,24 @@ function showError(el, err) {
 }
 
 /* Buttons show they are working while a request runs (no double submits). */
+/* SCR-05: the problem is written under its field, with what is accepted (§8.5), and the first one gets the focus.
+   Returns false when no field of the screen is concerned. */
+const FIELD_INPUT = { password: "pw", dateOfBirth: "dob", weightKg: "weight", heightCm: "height", pregnancyStatus: "pregnancy", breastfeedingStatus: "breastfeeding" };
+function showFieldErrors(fields, help) {
+  document.querySelectorAll(".field-error").forEach((e) => e.remove());
+  document.querySelectorAll("[aria-invalid]").forEach((e) => { e.removeAttribute("aria-invalid"); });
+  const inputs = fields.map((f) => [f, document.getElementById(FIELD_INPUT[f] || f)]).filter(([, el]) => el);
+  for (const [f, el] of inputs) {
+    el.setAttribute("aria-invalid", "true");
+    const note = document.createElement("p");
+    note.className = "error field-error"; note.textContent = help(f);
+    (el.closest(".pw") || el).after(note);
+    el.addEventListener("input", () => { el.removeAttribute("aria-invalid"); note.remove(); }, { once: true });
+  }
+  if (inputs.length) { inputs[0][1].focus({ preventScroll: true }); inputs[0][1].scrollIntoView({ block: "center" }); }
+  return inputs.length > 0;
+}
+
 async function busy(btn, fn) {
   if (btn) { btn.setAttribute("aria-busy", "true"); btn.disabled = true; }
   try { return await fn(); } finally { if (btn && btn.isConnected) { btn.removeAttribute("aria-busy"); btn.disabled = false; } }
@@ -464,6 +491,7 @@ function logout() {
     fetch("/api/v1/auth/logout", { method: "POST", headers, body: JSON.stringify({ refreshToken: S.refresh }) }).catch(() => {});
   }
   signIns++;
+  closeModal();
   NAV.applying = false;   // a screen may have been opening: it will not finish
   S.token = null; S.refresh = null; S.me = null;
   store.set("sahti.token", null); store.set("sahti.refresh", null);
@@ -500,11 +528,17 @@ function showDanger(notice) {
     const card = modal.querySelector(".modal-card");
     card.innerHTML = dangerHtml(notice, "modal-title") + `<button class="btn block lg" id="danger-ok">${esc(t("dangerContinue"))}</button>`;
     modal.hidden = false;
-    if (anim()) gsap.fromTo(card, { scale: 0.94, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.3, ease: "back.out(1.6)" });
+    behindModal(true);
+    // opacity and not autoAlpha: a hidden button cannot take the focus
+    if (anim()) gsap.fromTo(card, { scale: 0.94, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(1.6)" });
     document.getElementById("danger-ok").focus();
-    document.getElementById("danger-ok").onclick = () => { modal.hidden = true; resolve(); };
+    document.getElementById("danger-ok").onclick = () => { closeModal(); resolve(); };
   });
 }
+
+/* While the window is open, the rest of the page can be neither clicked nor reached with the keyboard. */
+function behindModal(on) { document.querySelectorAll(".skip, .topbar, #danger-banner, #app").forEach((e) => { e.inert = on; }); }
+function closeModal() { document.getElementById("modal").hidden = true; behindModal(false); }
 
 function langSwitch() {
   return `<div class="lang-switch" role="group" aria-label="Langue / اللغة">
@@ -842,7 +876,7 @@ function signup() {
           keepTokens(out);
           await loadMe();
           disclaimerGate(() => profileEditor(null, "SELF"));
-        } catch (ex) { showError(err, ex); }
+        } catch (ex) { showError(err, ex); showFieldErrors(ex.fields || [], (f) => t(f === "password" ? "passwordHelp" : "emailHelp")); }
       });
     };
   }, false);
@@ -1139,7 +1173,13 @@ async function profileEditor(profileId, relation, missing = []) {
       try {
         if (profileId) await api("PUT", "/profiles/" + profileId, body); else await api("POST", "/profiles", body);
         home();
-      } catch (ex) { showError("#err", ex); }
+      } catch (ex) {
+        showError("#err", ex);
+        const adult = relation === "SELF" || Math.floor(ageMonths() / 12) >= 18;
+        const help = { fullName: "nameHelp", dateOfBirth: relation === "SELF" ? "dobSelfHelp" : "dobChildHelp", weightKg: adult ? "weightAdultHelp" : "weightChildHelp",
+          heightCm: adult ? "heightAdultHelp" : "heightChildHelp" };
+        showFieldErrors(ex.fields || [], (f) => t(help[f] || "chooseHelp"));
+      }
     });
   };
 }
@@ -1162,8 +1202,17 @@ async function beforeWeStart(p) {
       if (out.step.type === "RESULT") return resultScreen(out.consultationId);
       if (out.step.canDescribe) return describe(out.consultationId, out.step);
       next(out.consultationId, out.step);   // the unfinished consultation, where it was left (FR-13)
-    } catch (ex) { render(`<p class="error">${esc(ex.message)}</p>`); }
+    } catch (ex) {
+      if ((ex.fields || []).includes("weightKg")) {   // asked again, with what is accepted
+        problem = t(p.ageYears >= 18 ? "weightAdultHelp" : "weightChildHelp"); steps.unshift("weight");
+        return nextCheck();
+      }
+      render(`<p class="error" role="alert">${esc(ex.message)}</p><div class="actions"><button class="btn" id="again">${esc(t("retry"))}</button><button class="btn quiet" id="leave">${esc(t("back"))}</button></div>`);
+      const again = document.getElementById("again");
+      again.onclick = () => busy(again, go); document.getElementById("leave").onclick = home;
+    }
   };
+  let problem = "";
   const head = `<span class="tag">${esc(t("beforeTitle"))} · ${esc(p.fullName)}</span>`;
   const nextCheck = () => {
     const step = steps.shift();
@@ -1174,7 +1223,7 @@ async function beforeWeStart(p) {
       document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { extra.pregnancyReconfirmed = b.dataset.v; nextCheck(); });
     } else if (step === "weight") {
       render(`${head}<h1 class="question"><label for="w">${esc(t("childWeightNow"))}</label></h1>
-        <div class="number-entry"><input id="w" type="number" inputmode="decimal" step="0.1" lang="en" class="num"><span class="muted">kg</span></div>
+        <div class="number-entry"><input id="w" type="number" inputmode="decimal" step="0.1" lang="en" class="num"><span class="muted">kg</span></div>${problem ? `<p class="error" role="alert">${esc(problem)}</p>` : ""}
         <p class="question" style="font-size:1.25rem;margin-top:var(--s6)">${esc(t("sureWeight"))}</p><p class="hint">${esc(t("sureWeightHelp"))}</p>
         <div class="answers"><button class="answer" data-sure="yes"><span class="dot"></span>${esc(t("yes"))}</button><button class="answer" data-sure="no"><span class="dot"></span>${esc(t("no"))}</button></div>`, stepOpts);
       document.querySelectorAll("[data-sure]").forEach((b) => b.onclick = () => {
@@ -1197,7 +1246,7 @@ async function beforeWeStart(p) {
    an error the consultation is read again and shown where it really is. */
 async function catchUp(cid, ex, stillHere) {
   showError("#err", ex);   // at once: reading the consultation can take seconds on a bad network
-  if (!["E-NET-001", "E-CONS-005", "E-CONS-006"].includes(ex.code)) return;
+  if (!["E-NET-001", "E-CONS-005", "E-CONS-006", "E-VAL-001"].includes(ex.code)) return;   // E-VAL-001: no longer this question
   try {
     const s = await api("GET", "/consultations/" + cid);
     if (s.status === "ABANDONED") return home();   // it says that the consultation expired (RV-32)
@@ -1271,7 +1320,7 @@ async function question(cid, step) {
   const n = step.index || 1;
   const pct = Math.min(92, 8 + n * 7);   // indicative only: the number of questions is adaptive
   const answers = q.answerType === "NUMBER"
-    ? `<div class="number-entry"><input id="num" type="number" inputmode="numeric" lang="en" class="num" min="${q.min ?? ""}" max="${q.max ?? ""}" aria-labelledby="qtext">
+    ? `<div class="number-entry"><input id="num" type="number" inputmode="numeric" enterkeyhint="done" lang="en" class="num" min="${q.min ?? ""}" max="${q.max ?? ""}" aria-labelledby="qtext">
        <span class="muted">${esc(q.unit)}</span></div><button class="btn block lg" id="num-ok" style="margin-top:var(--s4)">${esc(t("continue"))}</button>`
     : `<div class="answers">${["YES", "NO", "UNSURE"].map((v) => `<button class="answer" data-v="${v}"><span class="dot"></span>${esc(t(v.toLowerCase()))}</button>`).join("")}</div>`;
   render(`${forChild(cid)}${important ? `<span class="tag important">${icon("alert")} ${esc(t("importantQ"))}</span>`
@@ -1289,6 +1338,8 @@ async function question(cid, step) {
   document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => answer(b.dataset.v, b));
   const numOk = document.getElementById("num-ok");
   if (numOk) numOk.onclick = () => { const v = document.getElementById("num").value; if (v !== "") answer(Number(v), numOk); else document.getElementById("num").focus(); };
+  const num = document.getElementById("num");
+  if (num) num.onkeydown = (e) => { if (e.key === "Enter") numOk.click(); };   // the "OK" key of a phone keyboard
   const undo = document.getElementById("undo");
   if (undo) undo.onclick = () => busy(undo, async () => {
     try { const out = await api("POST", `/consultations/${cid}/answers/undo`, undefined, keyOf("undo")); question(cid, out.step); } catch (ex) { await catchUp(cid, ex, (s) => s.question && s.question.code === q.code); }
