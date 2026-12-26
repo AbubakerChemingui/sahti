@@ -187,10 +187,10 @@ def _danger_word_cases(snap: Snapshot, gaps: list) -> list:
         item = f"{sign}/{language}/{phrase}"
 
         def alone(sign=sign, phrase=phrase):
-            _expect(sign in danger.scan_text(snap, phrase), f"{phrase!r} alone is not detected")
+            _expect(sign in danger.scan_text(snap, danger.example(phrase)), f"{phrase!r} alone is not detected")
 
         def in_sentence(sign=sign, phrase=phrase):
-            text = f"Bonjour, depuis hier {phrase.upper()}, merci."
+            text = f"Bonjour, depuis hier {danger.example(phrase).upper()}, merci."
             _expect(sign in danger.scan_text(snap, text), f"{phrase!r} inside a sentence is not detected")
 
         cases += [Case("DANGERWORD", item, "phrase alone", alone),

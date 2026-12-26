@@ -564,12 +564,20 @@
             },
             "title": "Signcodes",
             "type": "array"
+          },
+          "signMessages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Signmessages",
+            "type": "array"
           }
         },
         "required": [
           "level",
           "message",
           "signCodes",
+          "signMessages",
           "newSigns"
         ],
         "title": "DangerNotice",

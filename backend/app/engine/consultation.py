@@ -357,11 +357,14 @@ def _question_view(snap: Snapshot, state: dict, code: str) -> dict:
             "unit": q.unit, "important": state["pendingStep"] == "DANGER_CONFIRMATION"}
 
 
-def danger_notice(state: dict) -> dict | None:
+def danger_notice(state: dict, snap: Snapshot | None = None) -> dict | None:
+    """The notice and what caused it. Without the clinical data (a failed consultation) the signs have no text."""
     level = state["dangerLevel"]
     if level == "NONE":
         return None
     notice = {"level": level, "message": NOTICE[level][state["language"]], "signCodes": list(state["dangerSignCodes"]),
+              "signMessages": [d.message[state["language"]] for d in (snap.danger_signs if snap else [])
+                               if d.code in state["dangerSignCodes"]],
               "newSigns": list(state.get("newDanger", []))}
     if level == "EMERGENCY":
         notice["emergencyNumbers"] = [190, 198]
@@ -370,7 +373,7 @@ def danger_notice(state: dict) -> dict | None:
 
 def step_view(snap: Snapshot, state: dict) -> dict:
     """What the app shows next (API-16/17/18 `step`)."""
-    view = {"status": state["status"], "pendingStep": state["pendingStep"], "dangerNotice": danger_notice(state)}
+    view = {"status": state["status"], "pendingStep": state["pendingStep"], "dangerNotice": danger_notice(state, snap)}
     if state["status"] != "IN_PROGRESS":
         view["type"] = "RESULT"
     elif state["pendingStep"] == "CONVERTED_CONFIRMATION":
@@ -390,7 +393,7 @@ def result_view(snap: Snapshot, state: dict) -> dict:
     """API-19: what was decided, in the user's language; remedies before medicines (FR-45)."""
     lang = state["language"]
     res = state["result"]
-    out = {"resultType": res["resultType"], "dangerNotice": danger_notice(state), "disclaimer": DISCLAIMER[lang],
+    out = {"resultType": res["resultType"], "dangerNotice": danger_notice(state, snap), "disclaimer": DISCLAIMER[lang],
            "dataStatus": state["dataStatus"], "dataVersion": state["dataVersion"],
            "remedies": [], "medicines": [], "exclusions": []}
     cls = res.get("classification")

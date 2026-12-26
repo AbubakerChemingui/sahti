@@ -41,6 +41,13 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Safety (emergencies in the user's own words, `I11-Q6`, `test_danger_words.py`)
+- **An emergency is recognised however it is written.** Of 364 ordinary ways of describing a danger sign (French, Arabic, Tunisian), the phrases alone found 66: « mon visage est gonflé » or « قلبي يوجع فيا » asked nothing. 163 word groups find the words in any order. On 46 sentences written after the groups, 37 were found (6 before); those are now covered too, so the real rate for a new sentence is about 8 in 10. The screening questions of each illness still catch the rest.
+- **Four signs that only the text can reveal:** signs of a stroke, convulsions, a dangerous product or too much medicine, thoughts of dying or self-harm. Nobody is asked these questions unless the text mentions them. A yes, or "I don't know", ends the consultation with 190 and 198. *Owner to confirm.*
+- **The danger notice says which sign was found** (« Nuque raide. »), on the notice and on the result (`dangerNotice.signMessages`). These texts were in the clinical data but were never shown.
+- 49 ordinary complaints ask no danger question, so the scan stays quiet when nothing is wrong.
+- A badly written word group is refused when the clinical data is imported.
+
 ### Fixed (own words, `I11-Q5`)
 - 67 more ways of saying a symptom are read (« enrhumé », « tordu la cheville », « كرشي جارية »…). For 80 sentences of ordinary patients with the 20 illnesses, the reader now finds something in 78 (59 before). DRAFT, like the other keywords.
 - Nothing is proposed from a vaccine (« vacciné contre la grippe »), from last month, or from a fever that is gone; an illness name alone (« j'ai la grippe ») proposes nothing, because it is not a symptom.

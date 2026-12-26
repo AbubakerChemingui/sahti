@@ -18,6 +18,7 @@ from pathlib import Path
 from collections.abc import Callable
 
 from app import terms
+from app.engine import danger as danger_words
 
 BUNDLE_DIR = Path(__file__).resolve().parent.parent / "clinical_data"
 DEFAULT_BUNDLE = "demo_v2"
@@ -530,6 +531,11 @@ def _danger_term(snap: Snapshot, r: dict) -> None:
         raise BundleError(f"danger term for unknown sign {r['dangerSignCode']}", column="dangerSignCode")
     if not r["phrase"].strip():
         raise BundleError("a danger term needs a phrase", column="phrase")
+    if danger_words.is_group(r["phrase"]):
+        try:
+            danger_words.group(r["phrase"])
+        except ValueError as error:
+            raise BundleError(f"danger term {r['phrase']!r}: {error}", column="phrase") from None
     snap.danger_terms.append((r["dangerSignCode"], r["language"], r["phrase"].strip()))
 
 

@@ -121,9 +121,10 @@ def test_fr42_ordinary_words_still_raise_no_danger_question(text):
 # ------------------------------------------------------------------ I10-Q6: a sign that can be fatal ends the consultation
 FATAL = {"DS_BREATHING", "DS_CHEST_PAIN", "DS_STIFF_NECK", "DS_SUDDEN_HEADACHE", "DS_CONFUSION", "DS_FACE_SWELLING",
          "DS_SEVERE_ALLERGY", "DS_BLOOD_COUGH", "DS_BLOOD_VOMIT"}   # the owner's list
+FATAL |= {"DS_STROKE", "DS_SEIZURE", "DS_POISONING", "DS_SELF_HARM"}   # added with the wider own-words scan (I11-Q6)
 
 
-def test_i10q6_the_signs_that_stop_are_the_owners_list():
+def test_i10q6_the_signs_that_stop_are_the_owners_list_and_the_four_of_i11q6():
     assert {d.code for d in SNAP.danger_signs if d.stops} == FATAL
     assert all(d.level == "EMERGENCY" for d in SNAP.danger_signs if d.stops)
 
@@ -153,7 +154,7 @@ def test_i11q4_every_sign_that_ends_the_consultation_is_recognised_in_free_text_
     """A sign that can be fatal must not wait for its question: someone may only write it (FR-42)."""
     listed = {(code, language) for code, language, _ in SNAP.danger_terms}
     fatal = [s.code for s in SNAP.danger_signs if s.stops]
-    assert len(fatal) == 9 and [c for c in fatal if not {(c, "fr"), (c, "ar")} <= listed] == []
+    assert len(fatal) == 13 and [c for c in fatal if not {(c, "fr"), (c, "ar")} <= listed] == []
 
 
 @pytest.mark.parametrize("code", sorted({d.code for d in SNAP.danger_signs} - FATAL))

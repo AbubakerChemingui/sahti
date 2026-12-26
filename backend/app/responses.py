@@ -199,6 +199,7 @@ class DangerNotice(Out):
     level: Literal["URGENT", "EMERGENCY"]
     message: str
     signCodes: list[str]
+    signMessages: list[str]         # the same signs in words, in the consultation's language
     newSigns: list[str]             # raised by the last step: shown once
     emergencyNumbers: list[int] | None = None   # EMERGENCY only: 190 and 198
 

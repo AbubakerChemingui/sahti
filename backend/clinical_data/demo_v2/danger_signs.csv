@@ -24,3 +24,7 @@ DS_LARGE_BURN,URGENT,Q_LARGE_BURN,IN,YES|UNSURE,Brûlure étendue.,حرق واس
 DS_BLISTERS,URGENT,Q_BLISTERS,IN,YES|UNSURE,Brûlure avec des cloques.,حرق مع فقاعات.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/ampoules-cloques/que-faire-quand-consulter,false
 DS_RED_SCALP,URGENT,Q_RED_SCALP,IN,YES|UNSURE,Cuir chevelu rouge ou gonflé.,فروة رأس حمراء أو منتفخة.,DEMO — not validated; drafted from nhs.uk/conditions/dandruff,false
 DS_BLOOD_VOMIT,EMERGENCY,Q_BLOOD_VOMIT,IN,YES|UNSURE,Vomissement de sang.,تقيؤ الدم.,DEMO — not validated; drafted from nhs.uk/conditions/vomiting-blood,true
+DS_STROKE,EMERGENCY,Q_STROKE,IN,YES|UNSURE,"Un côté du corps faible, ou du mal à parler.",ضعف في جانب من الجسم أو صعوبة في الكلام.,DEMO — not validated; drafted from nhs.uk/conditions/stroke/symptoms,true
+DS_SEIZURE,EMERGENCY,Q_SEIZURE,IN,YES|UNSURE,Convulsions.,نوبة تشنج.,DEMO — not validated; drafted from msdmanuals.com/fr/accueil (convulsions chez l'enfant),true
+DS_POISONING,EMERGENCY,Q_POISONING,IN,YES|UNSURE,Produit dangereux ou trop de médicaments avalés.,ابتلاع مادة خطرة أو كمية زائدة من الأدوية.,DEMO — not validated; drafted from ordre.pharmacien.fr (paracétamol : attention aux intoxications),true
+DS_SELF_HARM,EMERGENCY,Q_SELF_HARM,IN,YES|UNSURE,Vous n'êtes pas seul. Parlez maintenant à une personne de confiance et restez près d'elle.,لست وحدك. تحدث الآن إلى شخص تثق به وابقَ قريبًا منه.,DEMO — not validated; drafted from nhs.uk/conditions/suicide,true

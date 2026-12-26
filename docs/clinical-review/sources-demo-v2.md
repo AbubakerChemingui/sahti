@@ -23,7 +23,12 @@
 ## Added on 2026-12-26
 
 - **Vomiting blood** (`DS_BLOOD_VOMIT`, EMERGENCY): [nhs.uk: vomiting-blood](https://www.nhs.uk/conditions/vomiting-blood/). The page always asks for medical help, and for 999 or A&E with other symptoms. The reviewer confirms the level.
-- **131 danger phrases** in French and Arabic, and 68 keywords of the text reader: written by the AI, with no source. The last 82 are for confusion, a sudden headache, a stiff neck and losing control of the bladder. A phrase never decides: it only makes the app ask the sign's question first.
+- **Four signs that only the patient's own words can reveal** (EMERGENCY, `I11-Q6`). No illness asks these questions; they come only when the text mentions them:
+  - one side of the body weak, or trouble speaking (`DS_STROKE`): [nhs.uk: stroke symptoms](https://www.nhs.uk/conditions/stroke/symptoms/);
+  - convulsions (`DS_SEIZURE`): [msdmanuals.com: convulsions chez l'enfant](https://www.msdmanuals.com/fr/accueil/problèmes-de-santé-infantiles/troubles-neurologiques-chez-l-enfant/convulsions-chez-l-enfant), which asks for an ambulance at a first one;
+  - a dangerous product or too much medicine (`DS_POISONING`): [ordre.pharmacien.fr: paracétamol](https://www.ordre.pharmacien.fr/les-communications/focus-sur/les-actualites/paracetamol-attention-aux-intoxications-volontaires-par-des-enfants-et-des-adolescents);
+  - thoughts of dying or self-harm (`DS_SELF_HARM`): [nhs.uk: help for suicidal thoughts](https://www.nhs.uk/conditions/suicide/).
+- **359 danger entries** (196 phrases and 163 word groups) in French, Arabic and Tunisian, and 68 keywords of the text reader: written by the AI, with no source. An entry never decides: it only makes the app ask the sign's question first.
 
 ## The lists of the profile (2026-12-26, `I11-Q1`, `I11-Q2`)
 

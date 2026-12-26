@@ -509,7 +509,8 @@ function dangerHtml(notice, titleId) {
   if (!notice) return "";
   const em = notice.level === "EMERGENCY";
   return `<div class="alert ${em ? "emergency" : "urgent"}" role="alert">${icon("alert")}
-    <div style="flex:1"><span class="title" ${titleId ? `id="${titleId}"` : ""}>${esc(t(em ? "emergencyTitle" : "urgentTitle"))}</span>${esc(notice.message)}${em ? telLinks() : ""}</div></div>`;
+    <div style="flex:1"><span class="title" ${titleId ? `id="${titleId}"` : ""}>${esc(t(em ? "emergencyTitle" : "urgentTitle"))}</span>${esc(notice.message)}${(notice.signMessages || []).length
+    ? `<ul class="signs">${notice.signMessages.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}${em ? telLinks() : ""}</div></div>`;
 }
 
 /* The danger notice stays on every later screen (FR-18): a sticky banner, plus a one-time

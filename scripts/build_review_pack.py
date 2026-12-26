@@ -589,10 +589,11 @@ def build(bundle: Path, out: Path) -> Path:
     ws = wb.create_sheet("Mots de danger")
     lang = {"fr": "Français", "ar": "Arabe standard", "dialect": "Tunisien (darija)"}
     ds_msg = {r["code"]: r["messageFr"] for r in d["danger_signs"]}
-    rows = [[ds_msg.get(r["dangerSignCode"], r["dangerSignCode"]), lang.get(r["language"], r["language"]), r["phrase"]]
-            for r in d["danger_terms"]]
-    table(ws, [("Signe de danger", 34), ("Langue", 18), ("Mot ou phrase", 40)], rows,
+    rows = [[ds_msg.get(r["dangerSignCode"], r["dangerSignCode"]), lang.get(r["language"], r["language"]),
+             r["phrase"].replace("|", " / ").replace("*", "…").replace(" + ", "  +  ")] for r in d["danger_terms"]]
+    table(ws, [("Signe de danger", 34), ("Langue", 18), ("Mot ou phrase", 60)], rows,
           draft_note + " Si le patient écrit l'un de ces mots, l'app lui demande de confirmer le danger avant tout. "
+          "« visage / lèvre…  +  gonfl… » veut dire : un mot de chaque côté du +, dans n'importe quel ordre, dans la même phrase. "
           "Ajoutez les formulations fréquentes au comptoir.", "Mots qui déclenchent une confirmation de danger",
           rtl_cols=(3,))
 

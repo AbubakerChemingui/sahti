@@ -482,7 +482,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user, parent.
 - **Preconditions:** FR-17 returned at least one sign.
 - **Inputs:** `dangerSignIds[]`.
-- **Processing:** Add the sign codes to `Consultation.dangerSignCodes` and set `dangerLevel` to the highest level so far (never lowered, never removed — not even by undo, API-29). The next step response carries `dangerNotice` {level, message, emergencyNumbers}; the app shows SCR-07 (danger notice) once per new sign with an "I understand" button, then the next question. Every later step and the result carry the notice; the AI cannot cancel it (AI-09). Write an audit event (sign codes only, SEC-14).
+- **Processing:** Add the sign codes to `Consultation.dangerSignCodes` and set `dangerLevel` to the highest level so far (never lowered, never removed — not even by undo, API-29). The next step response carries `dangerNotice` {level, message, signMessages, emergencyNumbers} — `signMessages` says in words which signs were found; the app shows SCR-07 (danger notice) once per new sign with an "I understand" button, then the next question. Every later step and the result carry the notice; the AI cannot cancel it (AI-09). Write an audit event (sign codes only, SEC-14).
 - **Outputs:** Danger notice (SCR-07), then the next question; red banner on SCR-06 and SCR-08 until the end.
 - **Business rules:** BR-02.
 - **Alternative flows:** A sign with `stopsConsultation` → status `AWAITING_ACK`, result `REFERRAL_DANGER` (SCR-07 referral with 190 and 198), whatever is still pending is dropped; undo and further answers are refused (E-CONS-005).
@@ -580,7 +580,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** —
 - **Preconditions:** FR-41 text received.
 - **Inputs:** Raw text (before name removal).
-- **Processing:** Normalise (lower case, Arabic letter variants, diacritics removed); match lexicon entries. Any match → `pendingStep = DANGER_CONFIRMATION`; the danger signs' confirmation questions are asked one at a time through API-18, before any conversion and before any other question (yes / no / not sure) [EV1]. "Yes" or "not sure" → FR-18. When every matched sign is answered "no", conversion (FR-41 steps 2–4) runs on the stored text and its items are returned for confirmation.
+- **Processing:** Normalise (lower case, Arabic letter variants, diacritics removed); match lexicon entries: a phrase as it is, or a **word group** — one word of every part, in any order, in the same sentence and at most 8 words apart (`I11-Q6`). Any match → `pendingStep = DANGER_CONFIRMATION`; the danger signs' confirmation questions are asked one at a time through API-18, before any conversion and before any other question (yes / no / not sure) [EV1]. "Yes" or "not sure" → FR-18. When every matched sign is answered "no", conversion (FR-41 steps 2–4) runs on the stored text and its items are returned for confirmation.
 - **Outputs:** Danger confirmation questions, possibly a danger notice (FR-18).
 - **Business rules:** BR-02.
 - **Alternative flows:** User answers "no" to the confirmation → the consultation continues; the match is logged as `danger_word_denied` (no text logged). A denied danger word is still covered by the mandatory screening questions (FR-47).
@@ -1019,7 +1019,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | Entity | Key attributes | Notes |
 |---|---|---|
 | Illness | dataVersion, code, labelFr, labelAr, rank, active, minAgeMonths, maxAgeMonths, sexRestriction enum{ANY, F, M} | PD-16; per-illness limits (FR-46, `I5-Q2`); v1 = the 20 illnesses of RE §1.1 |
-| DangerTerm | dataVersion, dangerSignCode, language, phrase | PD-20, FR-42 |
+| DangerTerm | dataVersion, dangerSignCode, language, phrase (a phrase, or a word group `a\|b* + c*`) | PD-20, FR-42 |
 | PrescriptionPattern | dataVersion, code, illnessCode, condition json, source | PD-19, FR-43 |
 | Substance | dataVersion, code, labelFr, labelAr | FR-44 |
 | ClinicalDataVersion | version (int PK), status enum{IMPORTED, ACTIVE, RETIRED, REJECTED}, reviewStatus enum{DRAFT, VALIDATED}, reviewerName, importedBy, importedAt, activatedAt, contentHash | exactly one ACTIVE |

@@ -219,6 +219,8 @@ legend { font-weight: 700; margin-bottom: var(--s2); padding: 0; }
 .alert.urgent { background: var(--red-soft); color: var(--red); border: 2px solid var(--red); }
 .alert.emergency { background: var(--red); color: #fff; }
 .alert .title { font-size: 1.2rem; font-weight: 700; display: block; margin-bottom: 2px; }
+.alert .signs { list-style: none; margin: var(--s2) 0 0; padding: 0; font-weight: 700; }
+.alert .signs li { padding-block: 2px; }
 .tel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: var(--s4); }
 .tel a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 72px; background: #fff; color: var(--red); border-radius: 12px; text-decoration: none; font-weight: 700; line-height: 1.2; }
 .tel a b { font-size: 1.6rem; }
