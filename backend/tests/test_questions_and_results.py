@@ -82,3 +82,22 @@ def test_fr47_screening_for_an_unknown_illness_is_still_refused():
     files["screening_questions.csv"] += b"NOPE,Q_CONFUSED,1\n"
     with pytest.raises(clinical.BundleError):
         clinical.load_files(files, "t")
+
+
+# ------------------------------------------------------------------ I11-Q8: two problems at once
+@pytest.mark.parametrize("yes", [[NOSE, "Q_SORE_THROAT", "Q_PAIN_SWALLOWING", "Q_FEVER"], [NOSE, "Q_RUNNY_NOSE", "Q_SNEEZING", "Q_COUGH"]])
+def test_i11q8_nothing_is_added_when_the_result_explains_everything(yes):
+    state, _asked = visit(*yes)
+    assert cons.result_view(SNAP, state)["unexplained"] == []
+
+
+def test_i11q8_a_second_problem_written_in_the_text_is_named():
+    state = cons.start(SNAP, _profile(), "fr")
+    reply = cons.describe(SNAP, state, "j'ai mal à la gorge quand j'avale et de la diarrhée", [])
+    cons.confirm_converted(SNAP, state, [i["questionCode"] for i in reply["converted"]])
+    while state["status"] == "IN_PROGRESS":
+        code = state["currentQuestion"]
+        cons.answer(SNAP, state, code, 2 if code == "Q_DURATION_DAYS" else ("YES" if code == NOSE else "NO"))
+    view = cons.result_view(SNAP, state)
+    assert state["result"]["group"] == ["SORE_THROAT"] and view["unexplained"] == ["Selles liquides"]
+

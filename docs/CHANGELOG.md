@@ -41,6 +41,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Added (two problems at once, `I11-Q8`)
+- **A result names the symptoms it does not explain** (`unexplained`): with a sore throat and diarrhoea, « Ce résultat n'explique pas : Selles liquides. » and what to do. Before, the second problem was silently left out.
+
 ### Fixed (questions and results, `I11-Q7`, `test_questions_and_results.py`)
 - **The main symptom alone is enough.** A runny nose, a sore throat or a pressure in the face, with nothing else, ended with "see a doctor" after 20 to 35 questions. They now give the cold, the sore throat, the sinusitis.
 - **Someone outside the 20 illnesses is told so sooner:** at most 30 questions instead of 53. Four danger questions are asked first (chest pain, confusion, fainting, severe belly pain), so an emergency gets 190 and 198 and not only "see a doctor".

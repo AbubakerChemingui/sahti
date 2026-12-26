@@ -170,6 +170,13 @@ def classify(snap: Snapshot, answers: dict) -> dict:
     }
 
 
+def unexplained(snap: Snapshot, answers: dict, group: list) -> list:
+    """What the user said yes to and none of the illnesses of the result explains: someone can have two problems at once,
+    and a result is about one."""
+    return [q for q, v in answers.items() if v == YES and q in snap.likelihoods
+            and max(snap.likelihoods[q][c] for c in group) <= 0.10]
+
+
 def reasons(snap: Snapshot, answers: dict, illness: str, limit: int = 4) -> list:
     """Answered questions whose removal lowers the top illness's probability most (leave-one-out, FR-21)."""
     base = probabilities(snap, answers)[illness]

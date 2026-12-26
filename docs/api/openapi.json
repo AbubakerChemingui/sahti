@@ -2538,6 +2538,20 @@
             ],
             "title": "Uncheckedprofileitems"
           },
+          "unexplained": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unexplained"
+          },
           "weightUncertainUsed": {
             "anyOf": [
               {

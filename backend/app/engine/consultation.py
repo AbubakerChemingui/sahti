@@ -405,6 +405,7 @@ def result_view(snap: Snapshot, state: dict) -> dict:
             "stillLikely": [{"code": c, "label": snap.illnesses[c].label[lang]} for c in res["group"]],
             "confidence": cls["confidence"],
             "reasons": [_answer_label(snap, q, state["answers"][q], lang) for q in cls["reasons"]],
+            "unexplained": [snap.questions[q].label[lang] for q in classifier.unexplained(snap, state["answers"], res["group"])],
             "remedies": rec["remedies"], "medicines": rec["medicines"],
             "exclusions": [{k: v for k, v in e.items() if k != "reasonCode"} for e in rec["exclusions"]],
             "noSafeMedicine": rec["noSafeMedicine"], "followUp": rec["followUp"],

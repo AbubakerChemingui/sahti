@@ -527,7 +527,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Processing:** Keep only reasons whose question ID was answered in this consultation (groundedness check); render each as question text + answer in the chosen language.
 - **Outputs:** Reasons list.
 - **Business rules:** —
-- **Alternative flows:** Fewer than 2 valid reasons → show those available and log `reason_shortfall`.
+- **Alternative flows:** The user also said yes to a symptom that no illness of the result explains (probability ≤ 10 % for each) → it is named, with the advice to start another consultation or ask a doctor (`I11-Q8`). Fewer than 2 valid reasons → show those available and log `reason_shortfall`.
 - **Exception handling:** —
 - **Acceptance criteria:** AC-10.
 - **Traceability:** UN-01 · `ASM-15` · UC-03 · CMP-TRIAGE · API-19 · SCR-08 · TC-FR-21.
