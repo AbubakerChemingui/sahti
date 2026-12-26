@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:   # app.clinical checks the lexicon with this module
@@ -47,6 +48,7 @@ def is_group(phrase: str) -> bool:
     return any(mark in phrase for mark in ("+", "|", "*"))
 
 
+@lru_cache(maxsize=4096)
 def group(phrase: str) -> list:
     """[["visage", "langue"], ["gonfl*", "enfl*"]] — raises ValueError when a part or a choice is empty."""
     parts = [[normalise(choice.strip()) for choice in part.split("|")] for part in phrase.split("+")]
@@ -62,15 +64,30 @@ def example(phrase: str) -> str:
 
 
 def _sentences(norm: str) -> list:
-    """Every sentence as a list of words; an Arabic word comes with its forms without a joined "and", "with" or "the"."""
-    return [[{w} | {short for p in _AR_PREFIXES if len(short := p.sub("", w)) >= 2} for w in re.findall(r"\w+", sentence)]
-            for sentence in re.split(r"[.!?؟;]", norm)]
+    """Every sentence as {word: places}; an Arabic word is also listed without a joined "and", "with" or "the"."""
+    sentences = []
+    for sentence in re.split(r"[.!?؟;]", norm):
+        places: dict = {}
+        for i, word in enumerate(re.findall(r"\w+", sentence)):
+            for form in {word} | {short for p in _AR_PREFIXES if len(short := p.sub("", word)) >= 2}:
+                places.setdefault(form, []).append(i)
+        sentences.append(places)
+    return sentences
 
 
-def _has_group(parts: list, sentence: list) -> bool:
-    places = [[i for i, forms in enumerate(sentence)
-               if any(f.startswith(c[:-1]) if c.endswith("*") else f == c for c in part for f in forms)] for part in parts]
-    return all(places) and any(all(any(abs(i - j) <= WINDOW for j in other) for other in places[1:]) for i in places[0])
+def _places(choice: str, sentence: dict) -> list:
+    if choice.endswith("*"):
+        return [i for word, places in sentence.items() if word.startswith(choice[:-1]) for i in places]
+    return sentence.get(choice, [])
+
+
+def _has_group(parts: list, sentence: dict) -> bool:
+    found = []
+    for part in parts:
+        found.append([i for choice in part for i in _places(choice, sentence)])
+        if not found[-1]:
+            return False
+    return any(all(any(abs(i - j) <= WINDOW for j in other) for other in found[1:]) for i in found[0])
 
 
 def scan_text(snap: Snapshot, text: str) -> list:
