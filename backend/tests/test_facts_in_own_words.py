@@ -101,3 +101,27 @@ def test_an_arabic_no_leaves_the_name_out(text, codes):
 def test_asthma_written_after_an_allergy_withholds_ibuprofen():
     _state, view = result(THROAT + ", je suis allergique à la pénicilline et asthmatique")
     assert "MED_IBU_200" not in [m["code"] for m in view["medicines"]]
+
+
+@pytest.mark.parametrize("text, codes", [
+    ("je prends 2 dolipranes par jour", ["MDT_PARACETAMOL"]), ("j'ai un ulcère à l'estomac", ["CND_GASTRIC_ULCER"]),
+    ("عندي قرحة في المعدة", ["CND_GASTRIC_ULCER"]), ("je suis malade du cœur", ["CND_CARDIOMYOPATHY"]), ("مريض بالقلب", ["CND_CARDIOMYOPATHY"]),
+    ("je prends des anti-inflammatoires", ["MDT_ANTI_INFLAMMATORY"]), ("je suis sous antidépresseurs", ["MDT_ANTIDEPRESSANT"]),
+    ("je prends un diurétique", ["MDT_DIURETIC"]), ("je prends un médicament pour la tension", ["MDT_BLOOD_PRESSURE"]),
+    ("آخذ دواء للضغط", ["MDT_BLOOD_PRESSURE"]), ("je prends des antibiotiques", ["MDT_ANTIBIOTIC"])])
+def test_the_everyday_name_of_an_illness_or_of_a_group_of_medicines_is_recognised(text, codes):
+    assert named(text) == codes
+
+
+@pytest.mark.parametrize("text, codes", [
+    ("aucune allergie sauf la pénicilline", ["ALG_PENICILLIN"]), ("aucune allergie sauf pénicilline", ["ALG_PENICILLIN"]),
+    ("ما عندي حساسية إلا البنسلين", ["ALG_PENICILLIN"]), ("pas d'allergie, pas de diabète", []),
+    ("je ne suis pas allergique à la pénicilline mais aux œufs", ["ALG_EGG"]), ("pas allergique à la pénicilline", []),
+    ("je ne suis pas allergique, je suis asthmatique", ["CND_ASTHMA"])])
+def test_an_exception_to_a_no_counts(text, codes):
+    assert named(text) == codes
+
+
+def test_a_patient_on_anti_inflammatories_is_not_offered_ibuprofen():
+    _state, view = result(THROAT + ", je prends des anti-inflammatoires")
+    assert "MED_IBU_200" not in [m["code"] for m in view["medicines"]]

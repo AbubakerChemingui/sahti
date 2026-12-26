@@ -32,7 +32,7 @@
 
 ## The lists of the profile (2026-12-26, `I11-Q1`, `I11-Q2`)
 
-`terms.csv` holds 136 illnesses, 62 allergies and 816 medicines (active ingredients and combinations), with 3,004 other names: brands, abbreviations, Arabic names.
+`terms.csv` holds 136 illnesses, 62 allergies and 822 medicines (active ingredients, combinations and six everyday group names such as « anti-inflammatoire »), with 3,391 other names: brands, abbreviations, Arabic names.
 
 | What | Where it comes from |
 |---|---|

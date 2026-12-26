@@ -96,6 +96,7 @@ _NOT_ME = {"pas", "aucun", "aucune", "sans", "ni", "jamais", "ليس", "لست",
 _HAVE = {"اعاني", "يعاني", "تعاني", "اشكو", "يشكو", "تشكو", "يوجد", "توجد"}
 _TAKE = {"prends", "prend", "prenons", "اخذ", "ياخذ", "تاخذ", "ناخذ", "ناخو", "اتناول", "يتناول", "تتناول", "استعمل", "نستعمل"}
 _WHEN = {"quand", "lorsque", "si", "que", "qu", "عندما", "اذا", "كي", "وقت"}
+_EXCEPT = {"sauf", "excepte", "hormis", "part", "الا", "ماعدا", "سوي"}   # « aucune allergie sauf… », « … à part … »
 _LIST = {"a", "au", "aux", "et", "من"}   # « allergique aux fraises, à la pénicilline »
 # Arabic writes "and", "with", "to" and the article in one word with the name: والربو, بالسكري, للبنسلين.
 _JOINED = ("و", "ب", "ل", "ف", "ال", "لل", "وب", "ول", "وال", "بال", "فال", "ولل", "وبال")
@@ -112,7 +113,10 @@ def _unjoined(word: str) -> list:
 
 def _said_no(before: list) -> bool:
     """True when the words just before a name say that the user does not have it."""
-    near = [_unjoined(w)[-1] if w in ("وليس", "ولست", "وبدون", "ومش", "وما") else "لا" if w == "ولا" else w for w in before[-3:]]
+    near = before[-3:]
+    if _EXCEPT & set(near):
+        return False
+    near = [_unjoined(w)[-1] if w in ("وليس", "ولست", "وبدون", "ومش", "وما") else "لا" if w == "ولا" else w for w in near]
     return bool(_NOT_ME & set(near)) or near[-1:] == ["لا"] or any(a == "لا" and b in _HAVE | _TAKE for a, b in zip(near, near[1:], strict=False))
 
 
@@ -123,23 +127,27 @@ def mentioned(names: dict, text: str, symptoms: frozenset | set = frozenset()) -
     word, a medicine is what the user cannot take, so it is looked for among the allergies, never as a treatment, until
     « et je prends ». A name just after "pas", "sans"… is left out, and so are `symptoms`: normalised names that are
     also words of the text reader ("constipation" is what the user has today, not a chronic illness)."""
-    found, allergic, separator = [], False, ""
+    found, allergic, denied, separator = [], False, False, ""
     parts = _CLAUSE.split(text.lower())
     for n in range(0, len(parts), 2):
         words, i = normalise(parts[n]).split(), 0
-        listed = allergic and separator in (",", "،", ":") and (len(words) <= 3 or words[0] in _LIST)
+        denied = denied and separator in (",", "،", ":")   # « pas allergique au lait mais aux œufs »
+        listed = allergic and separator not in tuple(".;!?؟\n") and (len(words) <= 3 or words[0] in _LIST)
         allergic = listed
         while i < len(words):
             if _TAKE & set(_unjoined(words[i])) and not _WHEN & set(words[max(0, i - 3):i]):
                 allergic = listed = False
-            allergic = allergic or bool(_ALLERGIC.search(words[i]))
+            if _ALLERGIC.search(words[i]):
+                allergic, denied = True, _said_no(words[:i])
+            denied = denied and words[i] not in _EXCEPT
             kinds = ("CONDITION", "MEDICATION") if not allergic else ("ALLERGY", "CONDITION", "MEDICATION") if listed else ("ALLERGY", "CONDITION")
             for size in range(min(_LONGEST, len(words) - i), 0, -1):
                 tries = [" ".join([first, *words[i + 1:i + size]]) for first in _unjoined(words[i])]
+                tries += [name[:-1] for name in tries if len(name) > 5 and name[-1] in "sx"]   # « 2 dolipranes »
                 hit = next(((kind, names[kind, name]) for name in tries for kind in kinds
                             if (kind, name) in names and len(name) > 2 and name not in _EVERYDAY and name not in symptoms), None)
                 if hit:
-                    if not _said_no(words[:i]) and hit not in found:
+                    if not (_said_no(words[:i]) or denied and hit[0] == "ALLERGY") and hit not in found:
                         found.append(hit)
                     i += size - 1
                     break

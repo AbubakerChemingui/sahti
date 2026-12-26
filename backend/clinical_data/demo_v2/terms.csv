@@ -62,10 +62,10 @@ ALG_WOOL,ALLERGY,Allergie à la laine,حساسية من الصوف,WOOL,,,laine|
 ALG_PLANT,ALLERGY,"Allergie à une plante (menthe, eucalyptus, camomille)",حساسية من النباتات (النعناع، الكينا، البابونج),PLANT,,,menthe|eucalyptus|camomille|thym|romarin|lavande|plantes|huiles essentielles|نعناع|كاليتوس,false,false
 ALG_VACCINE,ALLERGY,Allergie à un vaccin,حساسية من لقاح,VACCINE,,,vaccin|vaccins|لقاح طبي|تلقيح,true,false
 CND_ASTHMA,CONDITION,Asthme,ربو,,,,asthmatique|asthme allergique|crise d'asthme|الربو|ضيقة,true,true
-CND_GASTRIC_ULCER,CONDITION,Ulcère de l'estomac,قرحة المعدة,,,,ulcere|ulcere gastrique|ulcere duodenal|ulcere gastro-duodenal|قرحة,true,true
+CND_GASTRIC_ULCER,CONDITION,Ulcère de l'estomac,قرحة المعدة,,,,ulcere|ulcere gastrique|ulcere duodenal|ulcere gastro-duodenal|قرحة|ulcère à l'estomac|ulcère d'estomac|ulcère du duodénum|قرحة في المعدة|قرحة بالمعدة,true,true
 CND_LIVER_DISEASE,CONDITION,Maladie du foie,مرض الكبد,,,,insuffisance hépatique|foie|probleme de foie|maladie hépatique|الكبد|قصور كبدي,true,true
 CND_KIDNEY_DISEASE,CONDITION,Maladie des reins,مرض الكلى,,,,maladie rénale|reins|probleme de reins|néphropathie|الكلى|مرض كلوي,true,true
-CND_HYPERTENSION,CONDITION,Hypertension,ارتفاع ضغط الدم,,,,hypertension artérielle|hta|tension|tension élevée|hypertendu|ضغط الدم|الضغط|ضغط,true,true
+CND_HYPERTENSION,CONDITION,Hypertension,ارتفاع ضغط الدم,,,,hypertension artérielle|hta|tension|tension élevée|hypertendu|ضغط الدم|الضغط|ضغط|trop de tension|tension haute|j'ai de la tension|الضغط مرتفع|ضغط عالي|مرض الضغط,true,true
 CND_ALLERGIC_RHINITIS,CONDITION,Rhinite allergique chronique (rhume des foins),التهاب الأنف التحسسي المزمن (حمى القش),,,,rhinite allergique|rhinite chronique|rhume des foins|allergie respiratoire|rhinite|حساسية الأنف,true,false
 CND_CHRONIC_SINUSITIS,CONDITION,Sinusite chronique ou polypes du nez,التهاب الجيوب المزمن أو سليلات الأنف,,,,sinusite chronique|polypes du nez|polypose nasale|polypes nasaux|polype|جيوب أنفية مزمنة,true,false
 CND_COPD,CONDITION,Bronchite chronique (BPCO),الانسداد الرئوي المزمن,,,,bpco|bronchite chronique|emphysème|emphysème pulmonaire|insuffisance respiratoire|bronchopneumopathie|التهاب شعبي مزمن,true,false
@@ -103,7 +103,7 @@ CND_HEART_FAILURE,CONDITION,Insuffisance cardiaque,قصور القلب,,,,insuff
 CND_CORONARY,CONDITION,"Maladie des artères du cœur (angine de poitrine, infarctus)",مرض شرايين القلب (ذبحة أو جلطة قلبية),,,,angor|angine de poitrine|infarctus|infarctus du myocarde|crise cardiaque|maladie coronarienne|coronaropathie|stent|pontage|cardiopathie ischémique|جلطة قلبية|ذبحة صدرية,true,false
 CND_ARRHYTHMIA,CONDITION,Trouble du rythme cardiaque,اضطراب نظم القلب,,,,arythmie|fibrillation auriculaire|fa|tachycardie|palpitations|trouble du rythme|extrasystoles|flutter|دقات القلب غير المنتظمة,true,false
 CND_VALVE_DISEASE,CONDITION,Maladie d'une valve du cœur,مرض صمامات القلب,,,,valvulopathie|valve cardiaque|prothèse valvulaire|prolapsus mitral|rétrécissement aortique|insuffisance mitrale|صمام القلب,true,false
-CND_CARDIOMYOPATHY,CONDITION,Maladie du cœur (cardiopathie),مرض القلب,,,,cardiopathie|maladie cardiaque|maladie du coeur|probleme cardiaque|probleme de coeur|cardiaque|cardiomyopathie|pacemaker|مرض القلب|القلب,true,false
+CND_CARDIOMYOPATHY,CONDITION,Maladie du cœur (cardiopathie),مرض القلب,,,,cardiopathie|maladie cardiaque|maladie du coeur|probleme cardiaque|probleme de coeur|cardiaque|cardiomyopathie|pacemaker|مرض القلب|القلب|malade du coeur|problème au coeur|problèmes cardiaques|مريض بالقلب|مريض القلب,true,false
 CND_CONGENITAL_HEART,CONDITION,Malformation du cœur à la naissance,عيب خلقي في القلب,,,,cardiopathie congénitale|malformation cardiaque|souffle au coeur,false,false
 CND_RHEUMATIC_FEVER,CONDITION,Rhumatisme articulaire aigu,الحمى الرثوية,,,,raa|حمى روماتيزمية,false,false
 CND_STROKE,CONDITION,Accident vasculaire cérébral (AVC),جلطة دماغية,,,,avc|ait|accident vasculaire cérébral|attaque cérébrale|hémiplégie|جلطة دماغية|سكتة دماغية,true,false
@@ -113,7 +113,7 @@ CND_VARICOSE,CONDITION,Varices (insuffisance veineuse),الدوالي (القص�
 CND_HYPOTENSION,CONDITION,Tension basse,انخفاض ضغط الدم,,,,hypotension|ضغط منخفض,true,false
 CND_CHOLESTEROL,CONDITION,Cholestérol ou triglycérides élevés,ارتفاع الكولسترول أو الدهون الثلاثية,,,,cholestérol|hypercholesterolemie|hyperlipidemie|dyslipidemie|triglycérides|hypertriglyceridemie|كولسترول|الكولسترول|دهون الدم,true,true
 CND_OEDEMA,CONDITION,Œdèmes (rétention d'eau),انتفاخ واحتباس السوائل,,,,oedeme|oedemes|rétention d'eau|احتباس السوائل,true,false
-CND_DIABETES,CONDITION,Diabète,السكري,,,,diabète type 1|diabète type 2|diabète de type 1|diabète de type 2|diabète insulinodépendant|diabète gestationnel|diabétique|sucre|dt1|dt2|سكر|سكري|مرض السكر|السكر,true,true
+CND_DIABETES,CONDITION,Diabète,السكري,,,,diabète type 1|diabète type 2|diabète de type 1|diabète de type 2|diabète insulinodépendant|diabète gestationnel|diabétique|sucre|dt1|dt2|سكر|سكري|مرض السكر|السكر|sokkor|sokor|sokkar,true,true
 CND_PREDIABETES,CONDITION,Prédiabète,مرحلة ما قبل السكري,,,,intolérance au glucose|insulinoresistance|resistance a l'insuline,true,false
 CND_OBESITY,CONDITION,Obésité,السمنة,,,,surpoids|سمنة,true,false
 CND_HYPOTHYROID,CONDITION,Hypothyroïdie,قصور الغدة الدرقية,,,,thyroïdite de hashimoto|hashimoto|hashimoto thyroïdite|خمول الغدة الدرقية,true,true
@@ -159,7 +159,7 @@ CND_THALASSAEMIA,CONDITION,Thalassémie,الثلاسيميا,,,,bêta-thalassém
 CND_SICKLE_CELL,CONDITION,Drépanocytose,فقر الدم المنجلي,,,,anémie falciforme|أنيميا منجلية,false,false
 CND_HAEMOPHILIA,CONDITION,Hémophilie ou trouble de la coagulation,الهيموفيليا أو اضطراب تخثر الدم,,,,hémophilie|maladie de willebrand|willebrand|trouble de la coagulation|هيموفيليا|الناعور,false,false
 CND_LOW_PLATELETS,CONDITION,Plaquettes basses,نقص الصفائح الدموية,,,,thrombopénie|purpura thrombopenique|pti,false,false
-CND_CANCER,CONDITION,Cancer (traité ou récent),السرطان (تحت العلاج أو حديث),,,,cancer|tumeur|chimiothérapie|radiothérapie|leucémie|lymphome|myelome|métastases|cancer du sein|cancer de la prostate|cancer du côlon|سرطان|ورم,false,false
+CND_CANCER,CONDITION,Cancer (traité ou récent),السرطان (تحت العلاج أو حديث),,,,cancer|tumeur|chimiothérapie|radiothérapie|leucémie|lymphome|myelome|métastases|cancer du sein|cancer de la prostate|cancer du côlon|سرطان|ورم|chimio,false,false
 CND_TRANSPLANT,CONDITION,Greffe d'organe,زراعة عضو,,,,greffe|greffe de rein|transplantation|زراعة الكلى,false,false
 CND_IMMUNODEFICIENCY,CONDITION,"Défenses affaiblies (VIH, déficit immunitaire)",ضعف المناعة (فيروس نقص المناعة أو غيره),,,,vih|sida|hiv|déficit immunitaire|immunodépression|immunodéprimé|neutropenie|نقص المناعة|سيدا,false,false
 CND_SPLENECTOMY,CONDITION,Rate retirée,استئصال الطحال,,,,splénectomie|asplénie|sans rate,false,false
@@ -1013,3 +1013,9 @@ MDT_CYSTINE_SOUFRE_VITAMINE_A_LEVURES,MEDICATION,Cystine + soufre + vitamine A +
 MDT_DEXAMETHASONE_NYSTATINE_POLYMYXINE_B_OXYTETRACYCLINE,MEDICATION,Dexaméthasone + nystatine + polymyxine b + oxytétracycline,Dexaméthasone + Nystatine + Polymyxine b + Oxytétracycline,,dexamethasone|nystatine|polymyxine b|oxytetracycline,CORTICOSTEROID|ANTACID_SPACING,auricularum,false,false
 MDT_EUCALYPTOL_MENTHOL_SALICYLATE_DE_METHYLE_HUILE_ESSENTIEL,MEDICATION,Eucalyptol + menthol + salicylate de méthyle + huile essentielle,Eucalyptol + Menthol + Salicylate de méthyle + Huile essentielle,,eucalyptol|menthol|salicylate de methyle|huile essentielle,NSAID,calyptine,false,false
 MDT_FLUDROCORTISONE_LIDOCAINE_NEOMYCINE_POLYMYXINE_B,MEDICATION,Fludrocortisone + lidocaïne + néomycine + polymyxine b,Fludrocortisone + Lidocaïne + Néomycine + Polymyxine b,,fludrocortisone|lidocaine|neomycine|polymyxine b,CORTICOSTEROID,panotile,false,false
+MDT_ANTI_INFLAMMATORY,MEDICATION,Anti-inflammatoire,مضاد للالتهاب,,,NSAID,anti-inflammatoires|ains|مضاد التهاب|مضادات الالتهاب,true,false
+MDT_ANTIDEPRESSANT,MEDICATION,Antidépresseur,مضاد للاكتئاب,,,SEROTONIN,antidépresseurs|مضاد اكتئاب|مضادات الاكتئاب,true,false
+MDT_DIURETIC,MEDICATION,Diurétique,مدر للبول,,,DIURETIC,diurétiques|مدرات البول,true,false
+MDT_BETA_BLOCKER,MEDICATION,Bêtabloquant,حاصر بيتا,,,BETA_BLOCKER,bêtabloquants|bêta-bloquant|bêta-bloquants|حاصرات بيتا,true,false
+MDT_BLOOD_PRESSURE,MEDICATION,Médicament de la tension,دواء الضغط,,,HYPERTENSION_MEDICINE|ACE_ARB,médicament pour la tension|médicaments pour la tension|médicaments de la tension|traitement pour la tension|antihypertenseur|دواء للضغط|أدوية الضغط,true,false
+MDT_ANTIBIOTIC,MEDICATION,Antibiotique,مضاد حيوي,,,,antibiotiques|المضادات الحيوية|مضادات حيوية,false,false
