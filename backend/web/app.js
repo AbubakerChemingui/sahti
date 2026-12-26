@@ -133,7 +133,7 @@ Object.assign(T.fr, {
   morning: "Matin", midday: "Midi", evening: "Soir", night: "Nuit",
   perDay: "{n} par jour", afterMeal: "après le repas", beforeMeal: "avant le repas", withMeal: "pendant le repas",
   confidenceCap: "Niveau de confiance de Sahti", notOffered: "Non proposés pour ce profil",
-  emergencyTitle: "Situation dangereuse", urgentTitle: "Consultez un médecin",
+  emergencyTitle: "Danger", urgentTitle: "Attention",
   samu: "SAMU", civil: "Protection civile",
 });
 Object.assign(T.ar, {
@@ -143,7 +143,7 @@ Object.assign(T.ar, {
   morning: "صباحًا", midday: "ظهرًا", evening: "مساءً", night: "ليلًا",
   perDay: "{n} في اليوم", afterMeal: "بعد الأكل", beforeMeal: "قبل الأكل", withMeal: "مع الأكل",
   confidenceCap: "درجة ثقة صحتي", notOffered: "غير مقترحة لهذا الملف",
-  emergencyTitle: "وضع خطير", urgentTitle: "استشر طبيبًا",
+  emergencyTitle: "خطر", urgentTitle: "انتبه",
   samu: "الإسعاف", civil: "الحماية المدنية",
 });
 

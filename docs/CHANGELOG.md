@@ -41,6 +41,10 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Changed (review loop, second part)
+- **Saved on a phone's home screen, the app has its name and its icon** (`manifest.json`, icons of 180, 192 and 512 px) and opens without the browser's bars.
+- The titles of the danger notice no longer repeat its sentence: « Danger » and « Attention ».
+
 ### Safety (emergencies in the user's own words, `I11-Q6`, `test_danger_words.py`)
 - **An emergency is recognised however it is written.** Of 364 ordinary ways of describing a danger sign (French, Arabic, Tunisian), the phrases alone found 66: « mon visage est gonflé » or « قلبي يوجع فيا » asked nothing. 163 word groups find the words in any order. On 46 sentences written after the groups, 37 were found (6 before); those are now covered too, so the real rate for a new sentence is about 8 in 10. The screening questions of each illness still catch the rest.
 - **Four signs that only the text can reveal:** signs of a stroke, convulsions, a dangerous product or too much medicine, thoughts of dying or self-harm. Nobody is asked these questions unless the text mentions them. A yes, or "I don't know", ends the consultation with 190 and 198. *Owner to confirm.*
