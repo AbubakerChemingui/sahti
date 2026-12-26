@@ -96,7 +96,7 @@ def codes(result):
     ("je ne peux plus respirer", "DS_BREATHING"), ("عندي ضيق تنفس", "DS_BREATHING"), ("ضيقة في النفس", "DS_BREATHING"),
     ("عندي ألم بصدري", "DS_CHEST_PAIN"), ("صدري يوجعني", "DS_CHEST_PAIN")])
 def test_fr42_a_danger_sign_in_free_text_is_confirmed_first(text, sign):
-    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), "fr")
     reply = cons.describe(SNAP, state, text, [])
     assert state["pendingStep"] == "DANGER_CONFIRMATION"
     assert sign in [d["dangerSignCode"] for d in reply["dangerConfirmations"]]
@@ -127,7 +127,7 @@ def sign(code):
 @pytest.mark.parametrize("value", ["YES", "UNSURE"])
 @pytest.mark.parametrize("code", sorted(FATAL))
 def test_i10q6_a_fatal_sign_ends_it_with_no_illness_no_medicine_no_remedy(code, value, language):
-    state = cons.start(SNAP, profiles.for_engine(ADULT), language)
+    state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), language)
     state["answers"] = {"Q_SORE_THROAT": "YES", "Q_FEVER": "YES", "Q_PAIN_SWALLOWING": "YES"}
     state["currentQuestion"] = sign(code).question
     step = cons.answer(SNAP, state, sign(code).question, value)
@@ -142,14 +142,14 @@ def test_i10q6_a_fatal_sign_ends_it_with_no_illness_no_medicine_no_remedy(code, 
 
 @pytest.mark.parametrize("code", sorted({d.code for d in SNAP.danger_signs} - FATAL))
 def test_i10q6_every_other_sign_keeps_the_notice_and_continues(code):
-    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), "fr")
     state["currentQuestion"] = sign(code).question
     step = cons.answer(SNAP, state, sign(code).question, 30 if sign(code).operator == "GT" else "YES")
     assert step["type"] == "QUESTION" and step["dangerNotice"]["signCodes"] == [code]
 
 
 def test_i10q6_a_no_continues():
-    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), "fr")
     assert cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "NO")["type"] == "QUESTION"
 
 
@@ -232,7 +232,7 @@ def test_i10q3_an_outdated_form_cannot_erase_an_allergy(client):
     laptop = client.put(url, json={**ADULT, "weightKg": 63, "version": 1}, headers=headers)
     assert laptop.status_code == 409 and laptop.json()["error"]["code"] == "E-CONS-007"
     now = client.get(url, headers=headers).json()
-    assert now["allergies"] == [{"termCode": "ALG_NSAID"}] and now["weightKg"] == 62 and now["version"] == 2
+    assert [a["termCode"] for a in now["allergies"]] == ["ALG_NSAID"] and now["weightKg"] == 62 and now["version"] == 2
 
 
 def test_i10q3_an_update_must_say_which_version_it_read(client):
@@ -263,7 +263,7 @@ def test_i10q3_two_saves_at_the_same_moment_keep_only_one(client):
 # ------------------------------------------------------------------ S4, I10-Q4: a girl who turns 12 (FR-12)
 @pytest.mark.parametrize("years", [12, 18, 55])
 def test_fr12_a_missing_pregnancy_answer_counts_as_not_sure(years):
-    prof = {**profiles.for_engine({**ADULT, "weightKg": 60}), "pregnancy": None, "breastfeeding": None}
+    prof = {**profiles.for_engine({**ADULT, "weightKg": 60}, SNAP), "pregnancy": None, "breastfeeding": None}
     alone = [r for r in SNAP.contraindications if r.target_type in ("PREGNANT", "BREASTFEEDING")]
     facts = rules._profile_facts(prof, SNAP)
     assert alone and all(rules._rule_blocks(r, facts, prof, years * 12) for r in alone)
@@ -271,7 +271,7 @@ def test_fr12_a_missing_pregnancy_answer_counts_as_not_sure(years):
 
 @pytest.mark.parametrize("sex, months", [("M", 360), ("F", 143), ("F", 56 * 12)])
 def test_fr12_the_rule_does_not_touch_the_profiles_that_are_never_asked(sex, months):
-    prof = {**profiles.for_engine(ADULT), "sex": sex, "pregnancy": None, "breastfeeding": None}
+    prof = {**profiles.for_engine(ADULT, SNAP), "sex": sex, "pregnancy": None, "breastfeeding": None}
     facts = rules._profile_facts(prof, SNAP)
     assert not any(rules._rule_blocks(r, facts, prof, months) for r in SNAP.contraindications)
 

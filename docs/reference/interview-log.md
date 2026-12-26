@@ -215,4 +215,14 @@ Claude reviewed the merged app and reported four safety gaps and the bugs users 
 | I10-Q5 | FR-07 says nothing about a child who turns 18 | *Analyst's choice:* the profile stays a child's profile and can be edited, with the adult ranges. It does not become an account of its own | 🟡 Implemented; owner to confirm |
 | I10-Q6 | After a confirmed EMERGENCY sign, medicines are still listed under the notice (`I7-Q4`). Example: vomiting blood with a sore throat still lists ibuprofen | "Not every case like that; for vomiting blood **do not continue**, like **only fatal signs**." The owner then chose the signs from a list: trouble breathing; chest pain on effort; stiff neck; sudden very strong headache; confusion; swollen face, lips or tongue; rash all over the body or fainting; coughing up blood; vomiting blood. These **end the consultation**: 190 / 198, no illness, no remedy, no medicine. Every other sign keeps the notice and continues (`I7-Q4`) | ✅ Decided by the owner. Reverses `I7-Q4` for these nine signs. The list is DRAFT data; the clinical reviewer confirms it (OQ-05, R-17) |
 
+## Round 11 — Longer lists, recognised when typed — 2026-12-26
+
+After testing the app by hand, the owner asked for "every possible" recognised illness, allergy and medicine, and that "even after typing it to the text the system recognize it". The wording and the choices below are the analyst's; the owner has not confirmed them yet.
+
+| ID | Item | Answer | Status |
+|---|---|---|---|
+| I11-Q1 | Which text is recognised? | *Analyst's reading:* the free-text field of the three profile lists (FR-11), not the description of the symptoms. The writing may differ (capitals, accents, article, strength and form of a medicine); a misspelt name is only proposed, never chosen for the user | 🟡 Implemented; owner to confirm |
+| I11-Q2 | What may the app offer to someone with a newly listed item? | *Analyst's choice, on the safe side:* an item **named in the official leaflet** of a medicine of the app withholds that medicine. A serious illness, or a medicine the analyst could not classify, is recognised but **withholds every medicine** until a pharmacist decides (`checked = false`) | 🟡 DRAFT data; the clinical reviewer decides (OQ-02, OQ-05) |
+| I11-Q3 | Searching while typing | *Analyst's choice:* a new request, API-30, with the text in its body and its own limit of 240 per minute | 🟡 Implemented; owner to confirm |
+
 Back to [[Sahti — Home]].

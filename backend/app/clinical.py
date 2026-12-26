@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Callable
 
+from app import terms
+
 BUNDLE_DIR = Path(__file__).resolve().parent.parent / "clinical_data"
 DEFAULT_BUNDLE = "demo_v2"
 OUT_OF_SCOPE = "OUT_OF_SCOPE"
@@ -137,8 +139,10 @@ class Term:
     label: dict
     allergy_group: str
     ingredients: tuple
-    medicine_class: str
+    medicine_classes: tuple
     synonyms: tuple
+    checked: bool = True    # False: recognised, but no medicine is shown until a pharmacist has classified it (I11-Q2)
+    quick: bool = False     # shown at once; the others are found by typing (SCR-05)
 
 
 @dataclass
@@ -154,6 +158,7 @@ class Snapshot:
     danger_signs: list = field(default_factory=list)
     danger_terms: list = field(default_factory=list)  # (sign code, language, phrase)
     terms: dict = field(default_factory=dict)
+    names: dict = field(default_factory=dict)      # (kind, normalised name) -> term code, for what the user types
     medicines: dict = field(default_factory=dict)
     illness_medicines: dict = field(default_factory=dict)
     dose_rules: list = field(default_factory=list)
@@ -205,12 +210,12 @@ def _check_rule(snap: Snapshot, r: dict, subject_types: set) -> None:
     target, value = r["targetType"], r["targetValue"]
     if target not in RULE_TARGETS:
         raise BundleError(f"rule {code}: target type {target} is not supported by the rules engine")
-    terms = snap.terms.values()
+    listed = snap.terms.values()
     if target == "CONDITION" and not (value in snap.terms and snap.terms[value].kind == "CONDITION"):
         raise BundleError(f"rule {code}: {value} is not a condition of the profile list")
-    if target == "ALLERGY_GROUP" and not any(t.kind == "ALLERGY" and t.allergy_group == value for t in terms):
+    if target == "ALLERGY_GROUP" and not any(t.kind == "ALLERGY" and t.allergy_group == value for t in listed):
         raise BundleError(f"rule {code}: no allergy of the profile list has group {value}, so it could never apply")
-    if target == "MEDICINE_CLASS" and not any(t.kind == "MEDICATION" and t.medicine_class == value for t in terms):
+    if target == "MEDICINE_CLASS" and not any(t.kind == "MEDICATION" and value in t.medicine_classes for t in listed):
         raise BundleError(f"rule {code}: no medication of the profile list has class {value}, so it could never apply")
     if target == "AGE_BELOW_MONTHS" and not value.strip().isdigit():
         raise BundleError(f"rule {code}: AGE_BELOW_MONTHS needs a whole number of months")
@@ -260,7 +265,7 @@ COLUMNS = {
                          "stopsConsultation"),
     "danger_terms.csv": ("dangerSignCode", "language", "phrase"),
     "terms.csv": ("code", "kind", "labelFr", "labelAr", "allergyGroup", "activeIngredients", "medicineClass",
-                  "synonyms"),
+                  "synonyms", "checked", "quickPick"),
     "medicines.csv": ("code", "labelFr", "labelAr", "activeIngredients", "medicineClass", "form", "otc", "source"),
     "illness_medicines.csv": ("illness", "medicineCode"),
     "dose_rules.csv": ("medicineCode", "minAgeMonths", "maxAgeMonths", "minWeightKg", "maxWeightKg",
@@ -529,8 +534,17 @@ def _danger_term(snap: Snapshot, r: dict) -> None:
 
 
 def _term(snap: Snapshot, r: dict) -> None:
-    snap.terms[r["code"]] = Term(r["code"], r["kind"], _fr_ar(r, "label"), r["allergyGroup"],
-                                 _split(r["activeIngredients"]), r["medicineClass"], _split(r["synonyms"]))
+    for column in ("checked", "quickPick"):
+        if r[column] not in ("true", "false"):
+            raise BundleError(f"term {r['code']}: {column} must be true or false", column=column)
+    term = Term(r["code"], r["kind"], _fr_ar(r, "label"), r["allergyGroup"], _split(r["activeIngredients"]),
+                tuple(filter(None, r["medicineClass"].split("|"))), _split(r["synonyms"]),
+                r["checked"] == "true", r["quickPick"] == "true")
+    for name in sorted(terms.names_of(term)):   # one name, one term: what the user types must never be ambiguous
+        owner = snap.names.setdefault((term.kind, name), term.code)
+        if owner != term.code:
+            raise BundleError(f"term {term.code}: the name \"{name}\" already belongs to {owner}", column="synonyms")
+    snap.terms[term.code] = term
 
 
 def _medicine(snap: Snapshot, r: dict) -> None:

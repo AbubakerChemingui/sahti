@@ -19,7 +19,7 @@ regenerate it and he reviews exactly what the app will use.
 | Maladies | The 20 illnesses in scope, plus his estimates of frequency order (OQ-16), age limits and follow-up days |
 | Médicaments, Posologies | Every medicine and every age × weight dose band. Blue cells give mg per dose, per day and per kg, to help him check (the app never uses them) |
 | Trous de posologie | Ages and weights with no dose band, so the medicine is not offered there. Orange means the patient gets no form of that active ingredient at all |
-| Contre-indications, Matrice CI | Each blocking rule, then a medicine × situation grid: red = already blocked, yellow = he decides |
+| Contre-indications, Matrice CI | Each blocking rule, then a situation × medicine grid: red = already blocked, yellow = he decides |
 | Remèdes, Signes de danger, Mots de danger, Questions, Probabilités, Ordonnance, Profil — listes, Réglages | The rest of the bundle |
 | Questions ouvertes | 22 questions only a professional can answer (OQ-02 – OQ-17, R-17, I7-Q1, I6-Q2, …) |
 | Maladies à compléter | One blank line per illness without data. Not generated for `demo_v2`, which covers all 20 |

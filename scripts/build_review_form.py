@@ -18,9 +18,8 @@ BOOK = FOLDER / "Sahti_revue_donnees_cliniques.xlsx"
 OUT = FOLDER / "Sahti_questionnaire_pharmacien.html"
 HEADER_ROW = 4
 DECISIONS = ["Correct", "À corriger", "À supprimer", "Je ne sais pas"]
-TITLE_FROM = {"Contre-indications": ["…si le patient", "Médicament(s) bloqué(s)"], "Signes de danger": ["Message affiché"],
-              "Remèdes": ["Remède"], "Médicaments": ["Nom affiché"],
-              "Profil — listes": ["Type", "Libellé"], "Ordonnance": ["Maladie"]}
+TITLE_FROM = {"Signes de danger": ["Message affiché"],
+              "Remèdes": ["Remède"], "Médicaments": ["Nom affiché"], "Ordonnance": ["Maladie"]}
 HIDDEN = {"Code", "Référence", "Données dans la démo ?"}   # internal codes mean nothing to the reviewer
 NOT_HIS_JOB = {"Validation", "OQ-06", "OQ-14", "I6-Q2", "Arabe"}
 # The open questions in plain words (the workbook's wording carries project codes and history): title, question, choices
@@ -141,23 +140,72 @@ def open_section(book):
             "intro": "Les questions auxquelles seul un professionnel peut répondre.", "cards": cards}
 
 
+# The lists of the profile are long (hundreds of rules, about 1,000 names), so he reads them by group: one card, one
+# answer. Row by row they are in the workbook.
+GROUPS = {"Maladie : ": "maladies", "Prend déjà : ": "autres médicaments", "Allergie": "allergies", "": "autres situations"}
+WHOLE_LIST = ["Correct", "À corriger", "Je ne sais pas"]
+
+
+def whole_list(ask, change):
+    return [field("Décision", ask, "choice", o=WHOLE_LIST), field("Correction proposée", change, "long", when="À corriger"),
+            generic("Source / référence")]
+
+
+def rules_section(book):
+    """One card per medicine and kind of situation, with every situation that blocks it."""
+    cards = {}
+    for row in rows(book["Contre-indications"]):
+        medicine, case = row["Médicament(s) bloqué(s)"].split(" — ")[-1], row["…si le patient"]
+        prefix = next(p for p in GROUPS if case.startswith(p))
+        origin = ("Cité par la notice officielle" if "RCP" in row["Source actuelle"] or "SmPC" in row["Source actuelle"]
+                  else "Ajouté par prudence, ou règle de la première version")
+        cards.setdefault((medicine, GROUPS[prefix]), {}).setdefault(origin, []).append(case.removeprefix(prefix) if prefix != "Allergie" else case)
+    return {"id": "Contre-indications", "title": "Règles de blocage",
+            "intro": "Pour chaque médicament, ce qui le bloque. Une seule réponse par liste.",
+            "cards": [card(f"Contre-indications/{medicine}/{kind}", f"{medicine} : {kind}",
+                           [(f"{origin} ({len(cases)})", " · ".join(cases)) for origin, cases in origins.items()],
+                           whole_list("Cette liste est-elle correcte ?", "Que faut-il retirer ou ajouter ?"))
+                      for (medicine, kind), origins in cards.items()]
+            + [card("Contre-indications/manquant", "Il manque quelque chose ?", [],
+                    [field("manquant", "Règle à ajouter (dont substances consommées, personnes âgées, adulte de moins de 50 kg)", "long")])]}
+
+
 def matrix_section(book):
+    """The four situations that are not in the lists: pregnancy, breastfeeding, alcohol, tobacco."""
     cards = []
-    for row in rows(book["Matrice CI"]):
-        medicine = row.pop("Médicament")
-        blocked = [(situation, value) for situation, value in row.items() if value]
-        open_cells = [field(s, s, "choice", o=["Bloquer", "Avertir", "Autoriser", "Je ne sais pas"])
-                      for s, v in row.items() if not v]
-        for f in open_cells:
-            f["when"] = "Oui"
+    situations = [row for row, _ in zip(rows(book["Matrice CI"]), range(4), strict=False)]
+    for medicine in [name for name in situations[0] if name != "Situation"]:
+        blocked = [(row["Situation"], "Déjà bloqué") for row in situations if row[medicine]]
+        open_cells = [field(row["Situation"], row["Situation"], "choice", when="Oui",
+                            o=["Bloquer", "Avertir", "Autoriser", "Je ne sais pas"]) for row in situations if not row[medicine]]
         ask = field("Décision", "Faut-il bloquer ou avertir dans d'autres situations ?", "choice",
                     o=["Non, rien d'autre", "Oui", "Je ne sais pas"])
-        blocked = [(situation, re.sub(r"BLOQUÉ.*", "Déjà bloqué", value)) for situation, value in blocked]
         cards.append(card(f"matrice/{medicine}", medicine, blocked,
                           [ask, *open_cells, field("manquant", "Autre situation à risque ?", "long", when="Oui")]))
-    return {"id": "matrice", "title": "Contre-indications, case par case",
+    return {"id": "matrice", "title": "Grossesse, allaitement, alcool, tabac",
             "intro": "Les situations déjà bloquées sont affichées. Une seule question : en faut-il d'autres ? "
                      "Si « Oui », choisissez lesquelles.", "cards": cards}
+
+
+def lists_section(book):
+    """What the patient can put in the profile: the names that wait for his decision, and what is missing."""
+    kinds = {"Maladie chronique": "Maladies", "Allergie": "Allergies", "Médicament pris": "Médicaments"}
+    waiting = {kind: [] for kind in kinds}
+    for row in rows(book["Profil — listes"]):
+        if row["Vérifié ?"] != "Oui":
+            waiting[row["Type"]].append(row["Libellé"])
+    cards = [card(f"Profil — listes/{kind}", f"{title} reconnues mais pas encore vérifiées" if kind != "Médicament pris"
+                  else "Médicaments reconnus mais pas encore vérifiés",
+                  [("Aujourd'hui", "L'application ne propose aucun médicament à ces personnes."),
+                   (f"Liste ({len(waiting[kind])})", " · ".join(waiting[kind]))],
+                  [field("Décision", "Peut-on proposer quelque chose à certaines de ces personnes ?", "choice",
+                         o=["Non, garder ainsi", "Oui", "Je ne sais pas"]),
+                   field("Correction proposée", "Lesquelles, et avec quel médicament ?", "long", when="Oui")])
+             for kind, title in kinds.items() if waiting[kind]]
+    cards.append(card("Profil — listes/manquant", "Il manque quelque chose ?", [],
+                      [field("manquant", "Allergies, maladies ou noms commerciaux tunisiens manquants", "long")]))
+    return {"id": "Profil — listes", "title": "Listes du profil",
+            "intro": "Allergies, maladies et médicaments que le patient peut indiquer.", "cards": cards}
 
 
 def offered(items, column, illness):
@@ -224,8 +272,7 @@ def build():
                       ["Médicament", "Âge et poids sans posologie → ce médicament n'est pas proposé"])),
         sheet_section(book, "Médicaments", "Médicaments", "Tous sans ordonnance.", ["Code", "Nom affiché"],
                       "Médicament sans ordonnance à ajouter, avec posologie et source"),
-        sheet_section(book, "Contre-indications", "Règles de blocage", "Chaque règle bloque le médicament.",
-                      ["Code"], "Règle à ajouter (dont substances consommées)"),
+        rules_section(book),
         matrix_section(book),
         sheet_section(book, "Signes de danger", "Signes de danger", "L'avertissement affiché et la question qui le "
                       "déclenche.", ["Code"], "Signe de danger oublié"),
@@ -234,8 +281,7 @@ def build():
                       "Remède à ajouter"),
         sheet_section(book, "Ordonnance", "Ordonnance possible", "Quand l'application dit de consulter pour une "
                       "ordonnance.", ["Code"], "Autre situation"),
-        sheet_section(book, "Profil — listes", "Listes du profil", "Allergies, maladies chroniques, médicaments "
-                      "pris.", ["Code"], "Allergies, maladies ou noms commerciaux tunisiens manquants"),
+        lists_section(book),
         {"id": "fin", "title": "Sources et validation", "intro": "La dernière page.", "cards": [
             card("fin/sources", "Sources", [], [field("sources", "Références à citer (liste DPM, RCP, notices…)",
                                                       "long"),
@@ -253,7 +299,7 @@ def build():
     for section in sections:
         section["essential"] = section["id"] in must
     sections.sort(key=lambda s: must.index(s["id"]) if s["essential"] else len(must))
-    asks = {"Posologies": "Cette dose est-elle correcte ?", "Contre-indications": "Faut-il bien bloquer ce médicament ?",
+    asks = {"Posologies": "Cette dose est-elle correcte ?", 
             "Signes de danger": "Cet avertissement est-il correct ?", "maladies": "Tout est-il correct pour cette maladie ?",
             "Médicaments": "Ce médicament est-il correct ?", "Remèdes": "Ce conseil est-il correct ?"}
     for section in sections:

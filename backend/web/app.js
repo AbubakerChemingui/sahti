@@ -25,7 +25,10 @@ const T = {
     alcohol: "Alcool", NONE: "Jamais", OCCASIONAL: "Parfois", REGULAR: "Régulièrement",
     pregnancy: "Enceinte ?", breastfeeding: "Allaitement ?",
     allergies: "Allergies", conditions: "Maladies connues", medications: "Médicaments pris actuellement",
-    none: "Aucun(e)", other: "Autre / أخرى (texte libre)", otherHint: "Un élément en texte libre ne peut pas être vérifié : aucun médicament ne sera proposé.",
+    none: "Aucun(e)", 
+    find: { allergies: "Chercher une allergie (ex. : œuf, pénicilline)", conditions: "Chercher une maladie (ex. : diabète, asthme)", medications: "Chercher un médicament ou une marque (ex. : Doliprane)" },
+    otherHint: "Écrivez un nom, puis touchez la bonne proposition.", add: "Ajouter", meant: "Vouliez-vous dire :", chooseOne: "Choisissez une proposition ou gardez votre texte.", keepText: "Garder",
+    notKnown: "n'est pas reconnu : aucun médicament ne sera proposé.", notChecked: "est reconnu, mais un pharmacien doit encore le vérifier : aucun médicament ne sera proposé.",
     save: "Enregistrer", cancel: "Annuler", back: "Retour",
     beforeTitle: "Avant de commencer", pregnantNow: "Êtes-vous enceinte en ce moment ?",
     childWeightNow: "Quel est le poids de l'enfant aujourd'hui (kg) ?", newMeds: "Prenez-vous un nouveau médicament depuis la dernière fois ?",
@@ -78,7 +81,10 @@ const T = {
     alcohol: "الكحول", NONE: "أبدًا", OCCASIONAL: "أحيانًا", REGULAR: "بانتظام",
     pregnancy: "حامل؟", breastfeeding: "مرضعة؟",
     allergies: "الحساسية", conditions: "الأمراض المعروفة", medications: "الأدوية الحالية",
-    none: "لا شيء", other: "أخرى / Autre (نص حر)", otherHint: "لا يمكن التحقق من عنصر مكتوب كنص حر: لن يُقترح أي دواء.",
+    none: "لا شيء", 
+    find: { allergies: "ابحث عن حساسية (مثل: البيض، البنسلين)", conditions: "ابحث عن مرض (مثل: السكري، الربو)", medications: "ابحث عن دواء أو علامة تجارية (مثل: Doliprane)" },
+    otherHint: "اكتب اسمًا ثم اختر الاقتراح الصحيح.", add: "إضافة", meant: "هل تقصد:", chooseOne: "اختر اقتراحًا أو احتفظ بنصك.", keepText: "الاحتفاظ بـ",
+    notKnown: "غير معروف: لن يُقترح أي دواء.", notChecked: "معروف، لكن يجب أن يتحقق منه صيدلي: لن يُقترح أي دواء.",
     save: "حفظ", cancel: "إلغاء", back: "رجوع",
     beforeTitle: "قبل أن نبدأ", pregnantNow: "هل أنتِ حامل حاليًا؟",
     childWeightNow: "ما وزن الطفل اليوم (كغ)؟", newMeds: "هل تتناول دواءً جديدًا منذ المرة الماضية؟",
@@ -906,25 +912,105 @@ async function home() {
 // ------------------------------------------------------------------ SCR-05 profile editor
 const LISTS = [["allergies", "ALLERGY"], ["conditions", "CONDITION"], ["medications", "MEDICATION"]];
 
+/* One list of the profile: the common items as chips, and a field that finds all the others by name, brand or
+   abbreviation (API-10). A text that is not recognised can be kept: its chip stays, and the note says what it means. */
+function termPicker(field, kind, saved, quick) {
+  const el = (part) => document.getElementById(field + part);
+  const input = el("Other"), found = el("Found"), chips = el("Chips"), none = document.querySelector(`input[name=${field}None]`);
+  const boxes = () => [...chips.querySelectorAll("input")];
+  let asked = 0, timer = 0, active = -1;
+
+  const notes = () => {
+    el("Notes").innerHTML = boxes().filter((c) => c.checked && ("free" in c.dataset || "unchecked" in c.dataset))
+      .map((c) => `<p class="hint">${icon("info")} <span><b>${esc(c.dataset.label)}</b> ${esc(t("free" in c.dataset ? "notKnown" : "notChecked"))}</span></p>`).join("");
+  };
+  const chip = (x, checked, first) => {
+    const same = boxes().find((c) => c.value === (x.code || x.freeText) && ("free" in c.dataset) === !x.code);
+    if (same) { same.checked = same.checked || checked; return; }
+    const label = x.label || x.freeText;
+    chips.insertAdjacentHTML(first ? "afterbegin" : "beforeend", `<label class="chip${x.code ? "" : " unknown"}"><input type="checkbox" name="${field}" value="${esc(x.code || x.freeText)}" data-label="${esc(label)}" ${x.code ? "" : "data-free"} ${x.checked === false ? "data-unchecked" : ""} ${checked ? "checked" : ""}> <span>${esc(label)}</span></label>`);
+  };
+  const close = () => { asked++; clearTimeout(timer); found.hidden = true; found.innerHTML = ""; active = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+  const add = (list) => {
+    list.forEach((x) => chip(x, true, true));
+    none.checked = false; input.value = ""; close(); notes(); input.focus();
+  };
+  const show = (list, title, typed) => {
+    const options = [...list.slice(0, 8), ...(typed ? [{ freeText: typed }] : [])];
+    if (!options.length) return close();
+    found.innerHTML = (title ? `<p class="found-title">${esc(title)}</p>` : "") + options.map((x, i) =>
+      `<div class="option" role="option" id="${field}Opt${i}" aria-selected="false">${x.code ? esc(x.label) + (x.match ? ` <small>${esc(x.match)}</small>` : "") : `${esc(t("keepText"))} « ${esc(x.freeText)} »`}</div>`).join("");
+    found.hidden = false; active = -1; input.setAttribute("aria-expanded", "true");
+    found.querySelectorAll(".option").forEach((o, i) => { o.onmousedown = (e) => e.preventDefault(); o.onclick = () => add([options[i]]); });
+  };
+  const ask = async (text) => {   // null when a newer question was asked meanwhile
+    const mine = ++asked;
+    const out = await api("POST", "/reference/terms/search", { kind, q: text });
+    return mine === asked && input.isConnected ? out : null;
+  };
+  const addTyped = async () => {   // false when the user still has to choose
+    const text = input.value.trim();
+    if (!text) { input.focus(); return true; }
+    clearTimeout(timer);
+    let out;
+    try { out = await ask(text); } catch (e) { add([{ freeText: text }]); return true; }   // no network: the server recognises it when the profile is saved
+    if (!out) return false;
+    const near = out.items.length ? out.items : out.close;
+    if (!out.recognised.length && near.length) { show(near, t("meant"), text); return false; }
+    add(out.recognised.length ? out.recognised : [{ freeText: text }]);
+    return true;
+  };
+  const move = (step) => {
+    const options = [...found.querySelectorAll(".option")];
+    if (!options.length) return;
+    active = (active + step + options.length) % options.length;
+    options.forEach((o, i) => o.setAttribute("aria-selected", String(i === active)));
+    options[active].scrollIntoView({ block: "nearest" });
+    input.setAttribute("aria-activedescendant", options[active].id);
+  };
+  input.addEventListener("input", () => {
+    const text = input.value.trim();
+    if (text) none.checked = false;
+    clearTimeout(timer);
+    if (text.length < 2) return close();
+    timer = setTimeout(async () => {
+      try { const out = await ask(text); if (out) show(out.items.length ? out.items : out.close, out.items.length ? "" : out.close.length ? t("meant") : ""); }
+      catch (e) { /* the text can still be added and saved */ }
+    }, 250);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); move(e.key === "ArrowDown" ? 1 : active < 0 ? 0 : -1); }
+    else if (e.key === "Escape" && !found.hidden) { e.stopPropagation(); close(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (active >= 0) found.querySelectorAll(".option")[active].click(); else addTyped(); }
+  });
+  el("Add").onclick = addTyped;
+  none.addEventListener("change", () => { if (none.checked) { boxes().forEach((c) => { c.checked = false; }); input.value = ""; close(); notes(); } });
+  chips.addEventListener("change", (e) => { if (e.target.checked) none.checked = false; notes(); });
+  saved.forEach((i) => { if (i.freeText || i.label) chip({ code: i.termCode, label: i.label, checked: i.checked, freeText: i.freeText }, true); });
+  quick.forEach((x) => chip(x, false));
+  notes();
+  input.closest(".field").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); });
+  return { field, commit: async () => { if (!input.value.trim() || await addTyped()) return true; input.focus(); return false; } };
+}
+
 /* `missing`: fields the profile still has to answer before a consultation (API-12 missingAnswers). */
 async function profileEditor(profileId, relation, missing = []) {
   S.route = "profile"; setPath(profileId ? "/profile/" + profileId : "/profile/new/" + relation); mainNav();
   let p = { relation, sex: "", smokingStatus: "NEVER", alcoholUse: "NONE", allergies: [], conditions: [], medications: [] };
   if (profileId) p = await api("GET", "/profiles/" + profileId);
   relation = p.relation;
-  const terms = {};
-  for (const [, kind] of LISTS) terms[kind] = (await api("GET", "/reference/terms?kind=" + kind)).items;
+  const quick = {};
+  for (const [field, kind] of LISTS) quick[field] = (await api("GET", "/reference/terms?kind=" + kind)).items.filter((x) => x.quick);
   const opt = (values, current) => values.map((v) => `<option value="${v}" ${current === v ? "selected" : ""}>${esc(t(v))}</option>`).join("");
   const triOpt = (current) => ["NO", "YES", "NOT_SURE"].map((v) => `<option value="${v}" ${current === v ? "selected" : ""}>${esc(t(v === "NOT_SURE" ? "notSure" : v.toLowerCase()))}</option>`).join("");
-  const listHtml = ([field, kind]) => {
-    const codes = (p[field] || []).filter((i) => i.termCode).map((i) => i.termCode);
-    const free = (p[field] || []).filter((i) => i.freeText).map((i) => i.freeText).join(", ");
-    return `<fieldset class="panel"><legend>${esc(t(field))}</legend>
+  const listHtml = ([field]) => `<fieldset class="panel picker"><legend>${esc(t(field))}</legend>
       <label class="check"><input type="checkbox" name="${field}None" ${p[field + "None"] ? "checked" : ""}> <span>${esc(t("none"))}</span></label>
-      <div class="chips">${terms[kind].map((x) => `<label class="chip"><input type="checkbox" name="${field}" value="${x.code}" ${codes.includes(x.code) ? "checked" : ""}> ${esc(x.label)}</label>`).join("")}</div>
-      <div class="field"><label for="${field}Other">${esc(t("other"))}</label><input type="text" id="${field}Other" maxlength="100" value="${esc(free)}" aria-describedby="${field}Hint">
-      <p class="hint" id="${field}Hint">${esc(t("otherHint"))}</p></div></fieldset>`;
-  };
+      <div class="field"><label for="${field}Other">${esc(t("find")[field])}</label>
+      <div class="find"><input type="text" id="${field}Other" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="${field}Found" aria-describedby="${field}Hint">
+      <button type="button" class="btn secondary" id="${field}Add">${esc(t("add"))}</button></div>
+      <p class="hint" id="${field}Hint">${esc(t("otherHint"))}</p>
+      <div class="found" id="${field}Found" role="listbox" aria-label="${esc(t(field))}" hidden></div></div>
+      <div class="chips" id="${field}Chips"></div><div class="picker-notes" id="${field}Notes" role="status"></div></fieldset>`;
   render(`<h1>${esc(t(relation === "CHILD" ? "childProfileTitle" : "profileTitle"))}</h1>
   ${missing.length ? `<div class="note info">${icon("info")}<span>${esc(t("completeProfile"))} ${esc(missing.map((f) => t(FIELD_LABEL[f])).join(S.lang === "ar" ? "، " : ", "))}</span></div>` : ""}
   <form id="f" novalidate>
@@ -969,15 +1055,15 @@ async function profileEditor(profileId, relation, missing = []) {
   };
   ["dob", "sex", "weight"].forEach((id) => document.getElementById(id).addEventListener("input", refresh));
   refresh();
-  for (const [field] of LISTS) {   // "None" and an item exclude each other, so one of them is always the answer
-    const none = document.querySelector(`input[name=${field}None]`), other = document.getElementById(field + "Other");
-    const picked = [...document.querySelectorAll(`input[name=${field}]`)];
-    none.addEventListener("change", () => { if (none.checked) { picked.forEach((c) => { c.checked = false; }); other.value = ""; } });
-    [...picked, other].forEach((el) => el.addEventListener("input", () => { if (el === other ? other.value.trim() : el.checked) none.checked = false; }));
-  }
+  const pickers = LISTS.map(([field, kind]) => termPicker(field, kind, p[field] || [], quick[field]));
   document.getElementById("cancel").onclick = home;
-  document.getElementById("f").onsubmit = (e) => {
+  document.getElementById("f").onsubmit = async (e) => {
     e.preventDefault();
+    for (const picker of pickers) {   // a name typed but not added yet
+      if (await picker.commit()) continue;
+      document.getElementById("err").textContent = `${t("chooseOne")} (${t(picker.field)})`;
+      return;
+    }
     const val = (id) => document.getElementById(id).value;
     const body = {
       relation, fullName: val("fullName").trim(), dateOfBirth: val("dob"), sex: val("sex"),
@@ -988,8 +1074,7 @@ async function profileEditor(profileId, relation, missing = []) {
     };
     if (!document.getElementById("preg").hidden) { body.pregnancyStatus = val("pregnancy") || null; body.breastfeedingStatus = val("breastfeeding") || null; }
     for (const [field] of LISTS) {
-      const items = [...document.querySelectorAll(`input[name=${field}]:checked`)].map((c) => ({ termCode: c.value }));
-      val(field + "Other").split(",").map((s) => s.trim()).filter(Boolean).forEach((s) => items.push({ freeText: s }));
+      const items = [...document.querySelectorAll(`input[name=${field}]:checked`)].map((c) => ("free" in c.dataset ? { freeText: c.value } : { termCode: c.value }));
       body[field] = items;
       body[field + "None"] = document.querySelector(`input[name=${field}None]`).checked && items.length === 0;
     }

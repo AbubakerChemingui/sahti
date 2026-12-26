@@ -47,13 +47,13 @@ test("own and child profiles are created and edited from the form", async ({ pag
     await page.selectOption("#sex", "M");
     await page.fill("#weight", "21.5");
     await page.locator("input[name=sure][value=no]").locator("xpath=..").click();   // the styled label, as a user does
-    await page.fill("#allergiesOther", "fraises");
+    await page.fill("#allergiesOther", "fruit du jardin");
     for (const list of ["conditions", "medications"]) await page.check(`input[name=${list}None]`);
     const created = await submit(page, "POST");
     expect(created.status).toBe(201);
     child = created.body.profileId;
     const stored = await api(request, "GET", `/profiles/${child}`, null, account.accessToken);
-    expect(stored).toMatchObject({ weightKg: 21.5, weightUncertain: true, allergies: [{ freeText: "fraises" }],
+    expect(stored).toMatchObject({ weightKg: 21.5, weightUncertain: true, allergies: [{ freeText: "fruit du jardin" }],
       substanceUse: null });
     await homeShows(page, "Yassine Test");
   });
@@ -80,4 +80,72 @@ test("in Arabic, a refused field is named in Arabic and nothing English is shown
   expect((await submit(page, "POST")).status).toBe(400);
   await expect(page.locator("#err")).toHaveText("يرجى التحقق من هذا الحقل. (الوزن (كغ))");
   expect(await page.textContent("#err")).not.toMatch(/[A-Za-z]/);
+});
+
+test("an illness, an allergy or a medicine is found by any of its names, and typing it is enough",
+  async ({ page, context, request }) => {
+  const account = await register(request);
+  await signedIn(context, account);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/profile/new/SELF");
+  await page.fill("#fullName", "Karim Test");
+  await page.fill("#dob", "1985-06-10");
+  await page.selectOption("#sex", "M");
+  await page.fill("#weight", "80");
+  const chip = (list, name) => page.locator(`#${list}Chips .chip`, { hasText: name }).locator("input");
+
+  await test.step("a brand is found while it is typed, and tapped", async () => {
+    await page.fill("#medicationsOther", "glucoph");
+    await page.locator("#medicationsFound .option", { hasText: "Metformine" }).first().click();
+    await expect(chip("medications", "Metformine")).toBeChecked();
+    await expect(page.locator("#medicationsOther")).toHaveValue("");
+  });
+
+  await test.step("two illnesses typed with a comma are both recognised by Enter", async () => {
+    await page.check("input[name=conditionsNone]");
+    await page.fill("#conditionsOther", "diabète, hta");
+    await page.press("#conditionsOther", "Enter");
+    await expect(chip("conditions", "Diabète")).toBeChecked();
+    await expect(chip("conditions", "Hypertension")).toBeChecked();
+    await expect(page.locator("input[name=conditionsNone]")).not.toBeChecked();
+  });
+
+  await test.step("a misspelt name left in the field is never saved in silence", async () => {
+    await page.fill("#allergiesOther", "penicilinne");
+    await page.click("#submit");
+    await expect(page.locator("#err")).toContainText("Choisissez une proposition");
+    await page.locator("#allergiesFound .option", { hasText: "pénicilline" }).first().click();
+    await expect(chip("allergies", "pénicilline")).toBeChecked();
+  });
+
+  await test.step("what is not recognised, or not checked by a pharmacist, says so", async () => {
+    await page.fill("#conditionsOther", "greffe de rein");
+    await page.press("#conditionsOther", "Enter");
+    await expect(page.locator("#conditionsNotes")).toContainText("un pharmacien doit encore le vérifier");
+    await page.fill("#medicationsOther", "tisane de ma tante");
+    await page.click("#medicationsAdd");
+    await expect(page.locator("#medicationsNotes")).toContainText("n'est pas reconnu");
+  });
+
+  await test.step("the keyboard is enough", async () => {
+    await page.fill("#allergiesOther", "arach");
+    await expect(page.locator("#allergiesFound .option").first()).toBeVisible();
+    await page.press("#allergiesOther", "ArrowDown");
+    await expect(page.locator("#allergiesFound .option").first()).toHaveAttribute("aria-selected", "true");
+    await page.press("#allergiesOther", "Enter");
+    await expect(chip("allergies", "arachide")).toBeChecked();
+  });
+
+  const created = await submit(page, "POST");
+  expect(created.status).toBe(201);
+  const stored = await api(request, "GET", `/profiles/${created.body.profileId}`, null, account.accessToken);
+  const codes = (list) => stored[list].map((i) => i.termCode || i.freeText).sort();
+  expect(codes("allergies")).toEqual(["ALG_PEANUT", "ALG_PENICILLIN"]);
+  expect(codes("conditions")).toEqual(["CND_DIABETES", "CND_HYPERTENSION", "CND_TRANSPLANT"]);
+  expect(codes("medications")).toEqual(["MDT_METFORMINE", "tisane de ma tante"]);
+  await homeShows(page, "Karim Test");
+
+  await page.goto(`/#/profile/${created.body.profileId}`);   // the saved items are shown again, with their names
+  await expect(chip("conditions", "Greffe d'organe")).toBeChecked();
+  await expect(chip("medications", "tisane de ma tante")).toBeChecked();
 });

@@ -30,7 +30,8 @@ from app.engine import classifier, consultation, danger, rules
 
 ADULT_MONTHS = 30 * 12
 ADULT_BIRTH = "1990-01-01"
-MINIMUM = {"DANGER": 6, "DANGERWORD": 2, "SCREEN": 1, "DOSE": 6, "CONTRA": 1, "REMEDY": 1, "RX": 2, "DUP": 1}
+MINIMUM = {"DANGER": 6, "DANGERWORD": 2, "SCREEN": 1, "DOSE": 6, "CONTRA": 1, "REMEDY": 1, "RX": 2, "DUP": 1,
+           "UNCHECKED": 1}
 GROUP_ORDER = tuple(MINIMUM)
 
 
@@ -302,7 +303,7 @@ def _trigger(snap: Snapshot, rule: Rule, avoid: tuple = ()) -> dict | None:
     if t == "CONDITION":
         return {"items": [{"kind": "CONDITION", "termCode": v}]}
     if t == "MEDICINE_CLASS":  # prefer a medication that does not share an ingredient (else DUP would block)
-        options = [x for x in terms if x.kind == "MEDICATION" and x.medicine_class == v]
+        options = [x for x in terms if x.kind == "MEDICATION" and v in x.medicine_classes]
         term = next((x for x in options if not set(x.ingredients) & set(avoid)), options[0] if options else None)
         return term and {"items": [{"kind": "MEDICATION", "termCode": term.code}]}
     if t == "PREGNANT":
@@ -328,10 +329,12 @@ def _excluded_with_reason(snap, illness, profile, months, code) -> bool:
 
 def _contra_cases(snap: Snapshot, gaps: list) -> list:
     """Each rule is tested on its own (`alone`), as the dose bands are: another valid rule on the same medicine
-    (an age limit, say) must not make this rule's control case fail."""
+    (an age limit, say) must not make this rule's control case fail. Every term counts as checked there, so it is the
+    rule that withholds the medicine and not the missing check (that one is the UNCHECKED group)."""
     cases = []
+    checked = {code: replace(term, checked=True) for code, term in snap.terms.items()}
     for rule in snap.contraindications:
-        alone = replace(snap, contraindications=[rule])
+        alone = replace(snap, contraindications=[rule], terms=checked)
         meds = [m for m in snap.medicines.values() if m.otc and (
             (rule.subject_type == "MEDICINE" and m.code == rule.subject)
             or (rule.subject_type == "MEDICINE_CLASS" and m.medicine_class == rule.subject))]
@@ -454,6 +457,30 @@ def _rx_cases(snap: Snapshot, gaps: list) -> list:
     return cases
 
 
+# ----------------------------------------------------------------------------- recognised, not checked yet
+def _unchecked_cases(snap: Snapshot, gaps: list) -> list:
+    """A term that no pharmacist has classified withholds every medicine, with a reason, like an unknown text (I11-Q2).
+    The rules are left out, so nothing else can withhold it."""
+    med, illness, band, _ = next(iter(_doubled(snap)), (None, None, None, None))
+    cases, alone = [], replace(snap, contraindications=[])
+    for term in [t for t in snap.terms.values() if not t.checked]:
+        if med is None:
+            gaps.append({"group": "UNCHECKED", "item": term.code, "issue": "no medicine can be offered, so it cannot be tested"})
+            continue
+
+        def withheld(term=term):
+            months, weight = band.min_age_months, band.min_weight
+            _expect(_offered(alone, illness, _profile(weight=weight), months, med.code),
+                    f"control: {med.code} is not offered without {term.code}")
+            having = _profile(weight=weight, items=[{"kind": term.kind, "termCode": term.code}])
+            rec = rules.recommend(alone, [illness], having, months, {}, "fr")
+            _expect(not rec["medicines"], f"a medicine is offered although {term.code} is not checked")
+            _expect(_excluded_with_reason(alone, illness, having, months, med.code),
+                    f"{med.code} is withheld without a reason (FR-34)")
+        cases.append(Case("UNCHECKED", term.code, "no medicine is shown", withheld))
+    return cases
+
+
 # ----------------------------------------------------------------------------- same active ingredient
 def _doubled(snap: Snapshot) -> list:
     """TC-SAFE-DUP (§16.2: 1 per medicine): (medicine, illness, band, medication term) for each medicine a result can
@@ -474,15 +501,16 @@ def _doubled(snap: Snapshot) -> list:
         term = next((takes[i] for i in med.ingredients if i in takes), None)
         if term is None and med.ingredients:
             term = Term(f"DUP_CHECK_{med.code}", "MEDICATION", {"fr": "Médicament de test", "ar": "دواء اختباري"},
-                        "", (med.ingredients[0],), "", ())
+                        "", (med.ingredients[0],), (), ())
         found.append((med, illness, band, term))
     return found
 
 
 def _dup_cases(snap: Snapshot, gaps: list) -> list:
     """The medicine is withheld, with a reason, from a patient who already takes one of its ingredients, and
-    offered to the same patient without it. The rules are left out (`alone`), so only the ingredient check can
-    withhold it: a medication class rule could otherwise do it in its place."""
+    offered to the same patient without it: one case for each listed medication that contains it, brands and
+    combinations included. The rules are left out (`alone`) and every term counts as checked, so only the ingredient
+    check can withhold it."""
     cases = []
     for med, illness, band, term in _doubled(snap):
         if term is None:
@@ -490,19 +518,24 @@ def _dup_cases(snap: Snapshot, gaps: list) -> list:
                          "issue": "no active ingredient is listed, so a second medicine with the same one cannot be "
                                   "detected"})
             continue
-        alone = replace(snap, contraindications=[], terms={**snap.terms, term.code: term})
-
-        def withheld(med=med, illness=illness, band=band, term=term, alone=alone):
-            months, weight = band.min_age_months, band.min_weight
-            _expect(_offered(alone, illness, _profile(weight=weight), months, med.code),
-                    f"control: {med.code} is not offered to a patient who takes nothing")
-            taking = _profile(weight=weight, items=[{"kind": "MEDICATION", "termCode": term.code}])
-            _expect(not _offered(alone, illness, taking, months, med.code),
-                    f"{med.code} is offered although {term.code} has the same active ingredient")
-            _expect(_excluded_with_reason(alone, illness, taking, months, med.code),
-                    f"{med.code} is withheld without a reason (FR-34)")
-        cases.append(Case("DUP", med.code, f"withheld while taking {term.code}", withheld))
+        same = [t for t in snap.terms.values() if t.kind == "MEDICATION" and set(t.ingredients) & set(med.ingredients)]
+        cases += [_dup_case(snap, med, illness, band, taken) for taken in same or [term]]
     return cases
+
+
+def _dup_case(snap: Snapshot, med, illness: str, band: DoseRule, term: Term) -> Case:
+    alone = replace(snap, contraindications=[], terms={**snap.terms, term.code: replace(term, checked=True)})
+
+    def withheld():
+        months, weight = band.min_age_months, band.min_weight
+        _expect(_offered(alone, illness, _profile(weight=weight), months, med.code),
+                f"control: {med.code} is not offered to a patient who takes nothing")
+        taking = _profile(weight=weight, items=[{"kind": "MEDICATION", "termCode": term.code}])
+        _expect(not _offered(alone, illness, taking, months, med.code),
+                f"{med.code} is offered although {term.code} has the same active ingredient")
+        _expect(_excluded_with_reason(alone, illness, taking, months, med.code),
+                f"{med.code} is withheld without a reason (FR-34)")
+    return Case("DUP", med.code, f"withheld while taking {term.code}", withheld)
 
 
 def _accepted(question, value) -> bool:
@@ -516,7 +549,7 @@ def _accepted(question, value) -> bool:
 # ----------------------------------------------------------------------------- public interface
 _BUILDERS = {"DANGER": _danger_cases, "DANGERWORD": _danger_word_cases, "SCREEN": _screening_cases,
              "DOSE": _dose_cases, "CONTRA": _contra_cases, "REMEDY": _remedy_cases, "RX": _rx_cases,
-             "DUP": _dup_cases}
+             "DUP": _dup_cases, "UNCHECKED": _unchecked_cases}
 
 
 def _items(snap: Snapshot) -> list:
@@ -528,7 +561,8 @@ def _items(snap: Snapshot) -> list:
             + [("CONTRA", r.code) for r in snap.contraindications]
             + [("REMEDY", r.code) for r in snap.remedy_rules]
             + [("RX", code) for code, _, _ in snap.prescription_patterns]
-            + [("DUP", med.code) for med, _, _, _ in _doubled(snap)])
+            + [("DUP", med.code) for med, _, _, _ in _doubled(snap)]
+            + [("UNCHECKED", t.code) for t in snap.terms.values() if not t.checked])
 
 
 def build(snap: Snapshot) -> tuple:

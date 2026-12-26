@@ -34,7 +34,7 @@ def trigger(rule: Rule) -> dict:
     if t == "CONDITION":
         return {"items": [{"kind": "CONDITION", "termCode": v}]}
     if t == "MEDICINE_CLASS":
-        term = next(x for x in terms if x.kind == "MEDICATION" and x.medicine_class == v)
+        term = next(x for x in terms if x.kind == "MEDICATION" and v in x.medicine_classes)
         return {"items": [{"kind": "MEDICATION", "termCode": term.code}]}
     if t == "PREGNANT":
         return {"sex": "F", "pregnancy": "YES"}

@@ -135,6 +135,19 @@ textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
 .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; font-weight: 500; }
 .chip input { width: 18px; height: 18px; accent-color: var(--blue); margin: 0; }
 .chip:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); }
+.chip.unknown { border-style: dashed; }
+.picker .chips { margin-top: var(--s4); }
+.find { display: flex; gap: 8px; align-items: stretch; }
+.find input { flex: 1; min-width: 0; }
+.find .btn { flex: none; }
+.found { border: 1.5px solid var(--line); background: #fff; margin-top: 6px; max-height: 336px; overflow-y: auto; }
+.option { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; min-height: 44px; padding: 10px 14px; cursor: pointer; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.option:last-child { border-bottom: 0; }
+.option small { color: var(--ink-2); }
+.option:hover, .option[aria-selected="true"] { background: var(--blue-soft); }
+.found-title { margin: 0; padding: 10px 14px 4px; font-weight: 600; font-size: .9rem; }
+.picker-notes .hint { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
+.picker-notes svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
 fieldset { border: 0; padding: 0; margin: var(--s5) 0 0; }
 legend { font-weight: 700; margin-bottom: var(--s2); padding: 0; }
 .error { color: var(--red); font-weight: 600; margin-top: var(--s2); min-height: 1px; }

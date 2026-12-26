@@ -63,7 +63,20 @@ ANSWERS = {"YES": "Oui", "NO": "Non", "UNSURE": "Pas sûr"}
 LEVELS = {"EMERGENCY": "URGENCE — « situation dangereuse », appeler le 190 (SAMU) / 198 (protection civile)",
           "URGENT": "Voir un médecin rapidement"}
 CLASSES = {"ANALGESIC": "Antalgique", "NSAID": "Anti-inflammatoire (AINS)", "REHYDRATION": "Réhydratation",
-           "ANTACID": "Antiacide", "SALINE": "Solution saline", "ANTICOAGULANT": "Anticoagulant"}
+           "ANTACID": "Antiacide", "SALINE": "Solution saline", "ANTICOAGULANT": "Anticoagulant",
+           # classes of the medicines a patient already takes (terms.csv)
+           "ANTIPLATELET": "Antiagrégant", "ACE_ARB": "IEC ou sartan", "DIURETIC": "Diurétique",
+           "BETA_BLOCKER": "Bêtabloquant", "LITHIUM": "Lithium", "CORTICOSTEROID": "Corticoïde",
+           "SEROTONIN": "Antidépresseur ISRS/IRSNa ou tramadol", "POTASSIUM": "Médicament qui augmente le potassium",
+           "CARDIAC_GLYCOSIDE": "Digoxine", "NICORANDIL": "Nicorandil", "PENTOXIFYLLINE": "Pentoxifylline",
+           "QUINOLONE": "Quinolone", "VITAMIN_K_ANTAGONIST": "Antivitamine K",
+           "ENZYME_INDUCER": "Inducteur enzymatique (épilepsie, rifampicine, millepertuis)",
+           "HEPATOTOXIC": "Médicament hépatotoxique", "FLUCLOXACILLIN": "Flucloxacilline",
+           "ANTACID_SPACING": "Médicament à espacer d'un antiacide (cité par la notice)",
+           "BOUND_BY_ANTACID": "Médicament à espacer d'un antiacide (non cité par la notice)",
+           "ADSORBENT": "Pansement intestinal (argile, charbon)", "DIABETES_MEDICINE": "Médicament du diabète",
+           "ASTHMA_MEDICINE": "Médicament de l'asthme", "HYPERTENSION_MEDICINE": "Médicament de la tension",
+           "HEART_MEDICINE": "Médicament du cœur", "CHOLESTEROL_MEDICINE": "Médicament du cholestérol"}
 
 # ---------------------------------------------------------------- styles
 FONT = "Arial"
@@ -497,34 +510,32 @@ def build(bundle: Path, out: Path) -> Path:
     ws = wb.create_sheet("Contre-indications")
     rows = [[r["code"], subject_text(r["subjectType"], r["subjectCode"]),
              target_text.get(r["targetType"], lambda v, t=r["targetType"]: t)(r["targetValue"]),
-             r["reasonFr"], r["reasonAr"]] for r in d["contraindication_rules"]]
+             r["reasonFr"], r["reasonAr"], r["source"]] for r in d["contraindication_rules"]]
     table(ws, [("Code", 7), ("Médicament(s) bloqué(s)", 40), ("…si le patient", 32), ("Raison affichée", 40),
-               ("Raison en arabe", 34)], rows, draft_note,
+               ("Raison en arabe", 34), ("Source actuelle", 40)], rows, draft_note,
           "Contre-indications — chaque règle BLOQUE le médicament", rtl_cols=(5,))
 
-    # ---- 6. Matrice CI
+    # ---- 6. Matrice CI: one row per situation, one column per medicine
     ws = wb.create_sheet("Matrice CI")
-    start = title(ws, "Matrice : médicament × situation du patient", draft_note +
+    start = title(ws, "Matrice : situation du patient × médicament", draft_note +
                   " Rouge = déjà bloqué. Jaune = écrivez « bloquer » ou « OK » (ou une précaution).")
-    situations = ([("ALLERGY_GROUP", t["allergyGroup"], t["labelFr"]) for t in terms.values() if t["kind"] == "ALLERGY"]
+    groups = {t["allergyGroup"]: t["labelFr"] for t in reversed(list(terms.values())) if t["kind"] == "ALLERGY"}
+    classes = sorted({c for t in terms.values() if t["kind"] == "MEDICATION" for c in t["medicineClass"].split("|") if c})
+    situations = ([("PREGNANT", "", "Grossesse"), ("BREASTFEEDING", "", "Allaitement"),
+                   ("ALCOHOL_REGULAR", "", "Alcool régulier"), ("SMOKING_CURRENT", "", "Tabac")]
+                  + [("ALLERGY_GROUP", g, label) for g, label in reversed(list(groups.items()))]
                   + [("CONDITION", t["code"], t["labelFr"]) for t in terms.values() if t["kind"] == "CONDITION"]
-                  + [("MEDICINE_CLASS", c, f"Prend déjà : {CLASSES.get(c, c)}")
-                     for c in sorted({t["medicineClass"] for t in terms.values() if t["kind"] == "MEDICATION" and t["medicineClass"]})]
-                  + [("PREGNANT", "", "Grossesse"), ("BREASTFEEDING", "", "Allaitement"),
-                     ("ALCOHOL_REGULAR", "", "Alcool régulier"), ("SMOKING_CURRENT", "", "Tabac")])
-    ws.column_dimensions["A"].width = 34
-    for j, (_, _, label) in enumerate(situations, start=2):
+                  + [("MEDICINE_CLASS", c, f"Prend déjà : {CLASSES.get(c, c)}") for c in classes])
+    for j, label in enumerate(["Situation", *(m["labelFr"] for m in medicines.values())], start=1):
         c = ws.cell(row=start, column=j, value=label)
         c.font, c.fill, c.border = F_HEAD, FILL_HEAD, BORDER
         c.alignment = Alignment(wrap_text=True, vertical="center", horizontal="center")
-        ws.column_dimensions[get_column_letter(j)].width = 14
-    c = ws.cell(row=start, column=1, value="Médicament")
-    c.font, c.fill, c.border = F_HEAD, FILL_HEAD, BORDER
+        ws.column_dimensions[get_column_letter(j)].width = 46 if j == 1 else 20
     ws.row_dimensions[start].height = 58
-    for i, med in enumerate(medicines.values(), start=start + 1):
-        c = ws.cell(row=i, column=1, value=med["labelFr"])
+    for i, (ttype, tval, label) in enumerate(situations, start=start + 1):
+        c = ws.cell(row=i, column=1, value=label)
         c.font, c.border, c.alignment = F_BOLD, BORDER, WRAP
-        for j, (ttype, tval, _) in enumerate(situations, start=2):
+        for j, med in enumerate(medicines.values(), start=2):
             hits = [r["code"] for r in d["contraindication_rules"]
                     if ((r["subjectType"] == "MEDICINE" and r["subjectCode"] == med["code"])
                         or (r["subjectType"] == "MEDICINE_CLASS" and r["subjectCode"] == med["medicineClass"]))
@@ -534,9 +545,10 @@ def build(bundle: Path, out: Path) -> Path:
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
             cell.fill = FILL_BLOCK if hits else FILL_INPUT
     ws.freeze_panes = ws.cell(row=start + 1, column=2)
-    ws.cell(row=start + len(medicines) + 2, column=1, value=(
+    ws.cell(row=start + len(situations) + 2, column=1, value=(
         "Déjà prévu par le logiciel : un médicament n'est jamais proposé si le patient prend déjà le même principe actif ; "
-        "si le profil contient un médicament ou une allergie tapé en texte libre (non reconnu), aucun médicament n'est proposé.")).font = F_NOTE
+        "si le profil contient un élément non reconnu, ou reconnu mais « pas encore vérifié » (onglet Profil — listes), "
+        "aucun médicament n'est proposé.")).font = F_NOTE
 
     # ---- 7. Remèdes
     ws = wb.create_sheet("Remèdes")
@@ -643,11 +655,13 @@ def build(bundle: Path, out: Path) -> Path:
     kind = {"ALLERGY": "Allergie", "CONDITION": "Maladie chronique", "MEDICATION": "Médicament pris"}
     rows = [[t["code"], kind.get(t["kind"], t["kind"]), t["labelFr"],
              t["allergyGroup"] or t["activeIngredients"].replace("|", " + ") or "",
-             t["synonyms"].replace("|", ", "), t["labelAr"]] for t in terms.values()]
+             t["synonyms"].replace("|", ", "), "Oui" if t["checked"] == "true" else "Pas encore",
+             t["labelAr"]] for t in terms.values()]
     table(ws, [("Code", 18), ("Type", 16), ("Libellé", 36), ("Groupe / principe actif", 22),
-               ("Noms commerciaux reconnus (ajoutez ceux de Tunisie)", 36), ("Libellé arabe", 28)], rows,
-          draft_note + " Le patient choisit dans ces listes ; ce qu'il tape hors liste bloque tous les médicaments.",
-          "Listes du profil : allergies, maladies chroniques, médicaments", rtl_cols=(6,))
+               ("Autres noms reconnus (marques, abréviations)", 36), ("Vérifié ?", 12), ("Libellé arabe", 28)], rows,
+          draft_note + " Le patient cherche dans ces listes ou écrit un nom. Ce qui n'est pas reconnu, et ce qui n'est « pas "
+          "encore » vérifié, bloque tous les médicaments.",
+          "Listes du profil : allergies, maladies chroniques, médicaments", rtl_cols=(7,))
 
     # ---- 14. Réglages
     ws = wb.create_sheet("Réglages")

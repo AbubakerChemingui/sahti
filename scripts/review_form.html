@@ -100,7 +100,8 @@ function control(card, f, onChoice) {
 }
 // One card: the correction box appears with "À corriger"; source and comment stay folded until wanted.
 function fillCard(d, c) {
-  const list = (rows) => el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", { textContent: k.replace("Repère : ", "") }), el("dd", { textContent: v, dir: "auto" })]));
+  const long = (v) => v.length > 1500 ? [el("details", {}, el("summary", { textContent: "Voir la liste" }), document.createTextNode(v))] : [document.createTextNode(v)];
+  const list = (rows) => el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", { textContent: k.replace("Repère : ", "") }), el("dd", { dir: "auto" }, ...long(v))]));
   const shown = c.context.filter(([k]) => !k.startsWith("Repère")), sums = c.context.filter(([k]) => k.startsWith("Repère"));
   if (shown.length) d.append(list(shown));
   if (sums.length) d.append(el("details", {}, el("summary", { textContent: "Voir les calculs en mg" }), list(sums)));

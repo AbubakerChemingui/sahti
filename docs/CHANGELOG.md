@@ -6,6 +6,20 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Added (profile lists, decisions `I11-Q1` – `I11-Q3`, `test_recognised_lists.py`)
+- **Illnesses, allergies and medicines are recognised when they are typed** (FR-11): « Doliprane 500 mg », « HTA », « allergique aux œufs », « السكري ». The lists of `demo_v2` grow from 10 names to 1,014 (136 illnesses, 62 allergies, 816 medicines) with 3,004 other names, among them the brands sold in Tunisia. A misspelt name is proposed (« Vouliez-vous dire »), never chosen. A text saved before is recognised the next time the profile is read.
+- The profile form has a search field with suggestions, usable with the keyboard and a screen reader, and says when an item is unknown or not checked yet.
+- **Recognised does not mean safe:** 340 names (serious illnesses, unclassified medicines, allergens that can be an excipient) withhold every medicine until a pharmacist classifies them. The safety suite has one case for each (group `UNCHECKED`).
+- 123 contraindications and 19 remedy rules, mostly from the official leaflets of the app's own medicines ([sources](clinical-review/sources-demo-v2.md)). DRAFT: a pharmacist must confirm them.
+- API-30 `POST /reference/terms/search`. `GET /reference/terms` no longer takes `q`: an illness must not be in an address, which servers write in their logs (NFR-09).
+- `terms.csv` has two new required columns, `checked` and `quickPick`, and `medicineClass` can hold several classes. A data version imported before must be imported again with them.
+
+### Safety
+- With an item that cannot be checked, a remedy that has a rule on allergies, medicines or illnesses is withheld too (FR-11, `I6-Q2`). No remedy had such a rule before, so nothing was shown wrongly.
+
+### Changed
+- The pharmacist's questionnaire asks about the long lists by group: 15 cards for the 134 rules, 4 for the names that wait for his decision. The workbook's grid has one row per situation.
+
 ### Safety (review of 2026-12-26, `test_review_fixes.py`, decisions `I10-Q1` – `I10-Q4`, `I10-Q6`)
 - **Danger signs typed in free text were missed** (FR-42): « je vomis du sang », « mes lèvres ont gonflé », « je me suis évanoui », « du sang dans mes selles », « je n'arrive plus à respirer », « ضيق تنفس » and others. 49 phrases and a new EMERGENCY sign for vomiting blood (from nhs.uk) added to `demo_v2`. DRAFT: a pharmacist must confirm them.
 - **Nine danger signs that can be fatal now end the consultation** (FR-18, owner's decision `I10-Q6`): 190 / 198, no illness, no remedy, no medicine (`REFERRAL_DANGER`), and no way back. Before, someone vomiting blood could still be shown ibuprofen. The signs are data: a new required column, `stopsConsultation`, in `danger_signs.csv` (a data version imported before must be imported again with it). Every other sign keeps its notice and the consultation continues (`I7-Q4`).

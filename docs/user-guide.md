@@ -30,7 +30,8 @@ Sahti checks every medicine against the profile of the person who is ill, so fil
 
 - **Your own profile:** date of birth, sex, weight, and, for a woman aged 12–55, pregnancy and breastfeeding.
 - **Lifestyle:** smoking and alcohol use.
-- **Health lists:** allergies, chronic illnesses and the medicines you take now. Choose from the list when you can.
+- **Health lists:** allergies, chronic illnesses and the medicines you take now. Tick a common one, or type a name, a brand or an abbreviation ("Doliprane", "HTA", "السكري") and tap the right suggestion. You can type several, separated by commas.
+  - *"not recognised"* or *"a pharmacist must still check it"* under a list means that Sahti will not suggest any medicine, to be safe.
   - You can type an item that is not in the list; it is kept. But Sahti **will not suggest any medicine** while it is there, because it cannot check medicines against that item. Remedies are still shown.
   - Tick **"None"** when you have none.
 - **A child (2–17):** press **Ajouter un enfant** (Add a child). The child's **weight is required**, because it chooses the dose.

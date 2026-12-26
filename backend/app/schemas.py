@@ -152,6 +152,12 @@ class ProfileUpdateIn(ProfileIn):
     version: int = Field(ge=1)
 
 
+class TermSearchIn(Body):
+    """API-30. In a body and not in the address: it can name an illness, and addresses end up in logs (NFR-09)."""
+    kind: Literal["ALLERGY", "CONDITION", "MEDICATION"]
+    q: str = Field(max_length=100)
+
+
 # ------------------------------------------------------------------ consultations (API-16 – API-29)
 class StartIn(Body):
     """API-16, plus the weight re-confirmed on SCR-15 (same range as the profile)."""

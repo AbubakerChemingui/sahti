@@ -240,6 +240,9 @@ def profile_replies(client, headers):
     and the NSAID allergy both block ibuprofen only (CR1, CR4), so paracetamol stays."""
     terms = client.get("/api/v1/reference/terms", params={"kind": "ALLERGY"}, headers=headers).json()
     assert "ALG_NSAID" in [term["code"] for term in terms["items"]]
+    typed = [client.post("/api/v1/reference/terms/search", json={"kind": "MEDICATION", "q": q}, headers=headers).json()
+             for q in ("Doliprane 500 mg", "dolipranne", "dolip")]
+    assert typed[0]["recognised"] and typed[1]["close"] and typed[2]["items"][0]["match"] == "doliprane"
     adult_body = {**ADULT, "heightCm": 165, "substanceUse": ["NONE"], "allergies": [{"termCode": "ALG_NSAID"}],
                   "allergiesNone": False, "conditions": [{"termCode": "CND_ASTHMA"}], "conditionsNone": False}
     created = client.post("/api/v1/profiles", json=adult_body, headers=headers)
@@ -251,7 +254,7 @@ def profile_replies(client, headers):
     baby = new_profile(client, headers, relation="CHILD", fullName="Bebe Test", dateOfBirth=years_ago(1), sex="M",
                        weightKg=9, pregnancyStatus=None, breastfeedingStatus=None)
     stored = client.get(f"/api/v1/profiles/{adult}", headers=headers).json()
-    assert stored["allergies"] == [{"termCode": "ALG_NSAID"}] and stored["pregnancyStatus"] == "NO"
+    assert [a["termCode"] for a in stored["allergies"]] == ["ALG_NSAID"] and stored["pregnancyStatus"] == "NO"
     assert client.get(f"/api/v1/profiles/{child}", headers=headers).json()["medications"] == [{"freeText": "un sirop"}]
     updated = client.put(f"/api/v1/profiles/{adult}", json={**adult_body, "weightKg": 63, "version": 1},
                          headers=headers)

@@ -59,7 +59,7 @@ test("an outdated form cannot erase an allergy added on another device", async (
     { ...ADULT, allergies: [{ termCode: "ALG_NSAID" }], allergiesNone: false, version: 1 }, token);
   await page.click("#submit");
   await expect(page.locator("#err")).toHaveText("Ce profil a été modifié entre-temps. Rouvrez-le, puis recommencez.");
-  expect((await api(request, "GET", `/profiles/${id}`, undefined, token)).allergies).toEqual([{ termCode: "ALG_NSAID" }]);
+  expect((await api(request, "GET", `/profiles/${id}`, undefined, token)).allergies).toMatchObject([{ termCode: "ALG_NSAID" }]);
 });
 
 test("a girl who has turned 18 completes her profile before a consultation", async ({ page, context, request }) => {

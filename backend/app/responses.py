@@ -111,11 +111,19 @@ class DisclaimerAckOut(Out):
 class Term(Out):
     code: str
     label: str              # in the user's language
+    checked: bool           # false: recognised, but no medicine is shown until a pharmacist has classified it
+    quick: bool             # one of the common ones, shown before anything is typed
+    match: str | None       # the brand or other name that `q` found, when the label does not show it
 
 
 class TermsOut(Out):
     dataVersion: str
     items: list[Term]       # at most 50
+
+
+class TermSearchOut(TermsOut):
+    recognised: list[Term]  # what a profile would save for `q` typed as it is; empty if a part is not recognised
+    close: list[Term]       # when nothing is found: names written almost like `q`, for the user to choose
 
 
 class ProfileCard(Out):
@@ -151,9 +159,11 @@ class ProfileCreatedOut(ProfileCard):
 
 
 class TermItemOut(Out):
-    """Exactly one of the two."""
+    """Exactly one of termCode and freeText. label and checked come with a code that the active data has."""
     termCode: str | None = None
     freeText: str | None = None
+    label: str | None = None
+    checked: bool | None = None
 
 
 class ProfileOut(Out):

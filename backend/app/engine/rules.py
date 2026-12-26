@@ -42,21 +42,23 @@ def render_dose(rule: DoseRule, language: str) -> dict:
 
 def _profile_facts(profile: dict, snap: Snapshot) -> dict:
     """Coded facts used by the rules: allergy groups, conditions, current ingredients and classes."""
-    allergy_groups, conditions, ingredients, classes, uncoded = set(), set(), set(), set(), []
+    allergy_groups, conditions, ingredients, classes, uncoded, unchecked = set(), set(), set(), set(), [], []
     for item in profile.get("items", []):
         term = snap.terms.get(item.get("termCode") or "")
         if term is None:
             uncoded.append(item)
             continue
+        if not term.checked:
+            unchecked.append(term)
         if term.kind == "ALLERGY":
             allergy_groups.add(term.allergy_group)
         elif term.kind == "CONDITION":
             conditions.add(term.code)
         elif term.kind == "MEDICATION":
             ingredients.update(term.ingredients)
-            classes.add(term.medicine_class)
+            classes.update(term.medicine_classes)
     return {"allergy_groups": allergy_groups, "conditions": conditions, "ingredients": ingredients,
-            "classes": classes, "uncoded": uncoded, "unanswered": list(profile.get("unanswered", ()))}
+            "classes": classes, "uncoded": uncoded, "unchecked": unchecked, "unanswered": list(profile.get("unanswered", ()))}
 
 
 def asks_pregnancy(sex: str | None, age_months: int) -> bool:
@@ -109,6 +111,8 @@ def prescription_illnesses(snap: Snapshot, illnesses: list, answers: dict) -> li
 
 
 _UNCHECKED_ITEM = {"fr": "Un élément de votre profil n'a pas pu être vérifié.", "ar": "تعذر التحقق من عنصر في ملفك."}
+_UNCHECKED_TERM = {"fr": "Un pharmacien doit d'abord vérifier un élément de votre profil.",
+                   "ar": "يجب أن يتحقق صيدلي أولًا من عنصر في ملفك."}
 _UNANSWERED_LIST = {"fr": "Votre profil est incomplet : allergies, maladies ou médicaments non indiqués.",
                     "ar": "ملفك غير مكتمل: لم تُذكر الحساسية أو الأمراض أو الأدوية."}
 _SAME_INGREDIENT = {"fr": "Vous prenez déjà ce principe actif.", "ar": "أنت تتناول هذه المادة الفعالة بالفعل."}
@@ -131,12 +135,14 @@ def _shared(table: dict, illnesses: list) -> list:
 def _medicine_exclusion(snap: Snapshot, med, facts: dict, profile: dict, age_months: int,
                         language: str) -> dict | None:
     """Why this OTC medicine is excluded for the profile (reasonCode for the metrics, §15.2, and the reason shown),
-    or None if it is allowed (FR-26, FR-27, I6-Q2, I8-Q1, I10-Q2)."""
+    or None if it is allowed (FR-26, FR-27, I6-Q2, I8-Q1, I10-Q2, I11-Q2)."""
     if facts["unanswered"]:   # nobody knows whether there is an allergy, an illness or a medicine
         return {"reasonCode": "UNANSWERED_LIST", "reason": _UNANSWERED_LIST[language]}
     # A medication, allergy or illness typed as free text can't be checked → no medicine (I6-Q2, I8-Q1).
     if facts["uncoded"]:
         return {"reasonCode": "UNCODED_ITEM", "reason": _UNCHECKED_ITEM[language]}
+    if facts["unchecked"]:   # recognised, but nobody has said yet which medicines it allows (I11-Q2)
+        return {"reasonCode": "UNCHECKED_TERM", "reason": _UNCHECKED_TERM[language]}
     blocked = [r for r in snap.contraindications
                if ((r.subject_type == "MEDICINE" and r.subject == med.code)
                    or (r.subject_type == "MEDICINE_CLASS" and r.subject == med.medicine_class))
@@ -181,16 +187,35 @@ def _medicines(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_
     return medicines, exclusions
 
 
+# What an unknown item could forbid (I6-Q2): the approved three for any item, and the illness rules for an illness.
+_UNKNOWN_BLOCKS = {"ALLERGY": {"ALLERGY_GROUP", "MEDICINE_CLASS", "MEDICINE"},
+                   "MEDICATION": {"ALLERGY_GROUP", "MEDICINE_CLASS", "MEDICINE"},
+                   "CONDITION": {"ALLERGY_GROUP", "MEDICINE_CLASS", "MEDICINE", "CONDITION"}}
+_LIST_KIND = {"allergies": "ALLERGY", "conditions": "CONDITION", "medications": "MEDICATION"}
+
+
+def _remedy_exclusion(snap: Snapshot, code: str, facts: dict, profile: dict, age_months: int,
+                      language: str) -> dict | None:
+    """Why this remedy is not shown to this profile, or None if it is (FR-31, FR-11)."""
+    own = [r for r in snap.remedy_rules if r.subject == code]
+    blocked = next((r for r in own if _rule_blocks(r, facts, profile, age_months)), None)
+    if blocked:
+        return {"reasonCode": blocked.code, "reason": blocked.reason[language]}
+    unknown = {i.get("kind", "CONDITION") for i in facts["uncoded"]} | {_LIST_KIND[f] for f in facts["unanswered"]}
+    if any(r.target_type in _UNKNOWN_BLOCKS[kind] for r in own for kind in unknown):
+        return {"reasonCode": "UNCODED_ITEM", "reason": _UNCHECKED_ITEM[language]}
+    return None
+
+
 def _remedies(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_months: int,
               language: str) -> tuple[list, list]:
     """Natural remedies allowed for every illness of the group, and the excluded ones with a reason (FR-31, FR-32)."""
     remedies, exclusions = [], []
     for code in _shared(snap.illness_remedies, illnesses):
         rem = snap.remedies[code]
-        blocked = [r for r in snap.remedy_rules if r.subject == code and _rule_blocks(r, facts, profile, age_months)]
-        if blocked:
-            exclusions.append({"code": code, "label": rem.label[language], "reasonCode": blocked[0].code,
-                               "reason": blocked[0].reason[language]})
+        reason = _remedy_exclusion(snap, code, facts, profile, age_months, language)
+        if reason is not None:
+            exclusions.append({"code": code, "label": rem.label[language], **reason})
             continue
         remedies.append({"code": code, "label": rem.label[language], "instructions": rem.instructions[language]})
     return remedies, exclusions
@@ -218,6 +243,7 @@ def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, a
         "noSafeMedicine": not medicines,
         "prescriptionMayBeNeeded": bool(prescription_illnesses(snap, illnesses, answers)),
         "followUp": _follow_up(snap, illnesses, medicines, language),
-        "uncheckedProfileItems": [i.get("freeText") for i in facts["uncoded"]],
+        "uncheckedProfileItems": [i.get("freeText") for i in facts["uncoded"]]
+        + [term.label[language] for term in facts["unchecked"]],
         "weightUncertainUsed": bool(uncertain_weight),
     }

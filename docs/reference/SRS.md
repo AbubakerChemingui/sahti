@@ -350,17 +350,17 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 
 #### FR-11 — List plus free text
 - **Requirement:** The system shall let the user select allergies, chronic illnesses and medicines from a list and also enter any item as free text.
-- **Description:** Coded terms come from the active clinical data (API-10). Free text is kept verbatim.
+- **Description:** Coded terms come from the active clinical data (API-10, API-30): the common ones are shown, the others are found by typing a name, a brand or an abbreviation, in French or Arabic. A typed text that names one or more terms becomes these terms (`I11-Q1`); any other text is kept verbatim.
 - **Actors:** Adult user, parent.
 - **Preconditions:** Active clinical data version exists.
 - **Inputs:** Each item: `{termId}` or `{freeText (1–100 chars)}`.
-- **Processing:** Coded items are checked against the active term list. Free-text items are stored verbatim and flagged `uncoded`. An uncoded item cannot be checked by the rules engine. How the recommendation behaves when a profile has uncoded items: **decided for v1 (`I6-Q2`)** — OQ-15 stays open only for a later, finer rule. Base behaviour: the result screen adds "Some items in your profile could not be checked — show this result to a pharmacist before taking anything", and FR-34 lists the uncoded items. **Rule [Approved `I6-Q2`]:** while the profile has an uncoded MEDICATION, ALLERGY or CONDITION item (CONDITION since `I8-Q1`), no medicine is shown (FR-33 message) and only remedies without any rule of target type MEDICINE, MEDICINE_CLASS or ALLERGY_GROUP are shown. To reduce uncoded items, `Term.synonyms` holds common brand names of each coded medicine [Approved `I6-Q2`].
+- **Processing:** Coded items are checked against the active term list. **Recognition [`I11-Q1`]:** a free text is compared with the labels and synonyms of the list, whatever the capitals, accents, article, or the strength and form of a medicine ("doliprane 500 mg" → paracetamol). Commas and new lines separate items; "et" / "و" does so only when both parts are names. Nothing is guessed: a misspelt or negated text stays free text, and the form proposes the nearest names for the user to choose. A saved free text is read again with the active list. **Not checked [`I11-Q2`]:** a term with `checked = false` is recognised, but no pharmacist has said which medicines it allows, so it withholds every medicine, as an uncoded item does. Free-text items are stored verbatim and flagged `uncoded`. An uncoded item cannot be checked by the rules engine. How the recommendation behaves when a profile has uncoded items: **decided for v1 (`I6-Q2`)** — OQ-15 stays open only for a later, finer rule. Base behaviour: the result screen adds "Some items in your profile could not be checked — show this result to a pharmacist before taking anything", and FR-34 lists the uncoded items. **Rule [Approved `I6-Q2`]:** while the profile has an uncoded MEDICATION, ALLERGY or CONDITION item (CONDITION since `I8-Q1`), no medicine is shown (FR-33 message) and only remedies without any rule of target type MEDICINE, MEDICINE_CLASS or ALLERGY_GROUP are shown. To reduce uncoded items, `Term.synonyms` holds common brand names of each coded medicine [Approved `I6-Q2`].
 - **Outputs:** Saved items.
 - **Business rules:** BR-08.
 - **Alternative flows:** —
 - **Exception handling:** Empty free text → E-VAL-001.
 - **Acceptance criteria:** AC-05.
-- **Traceability:** UN-05 · `ASM-11` · UC-02 · CMP-PROF, CMP-CLIN · API-10, API-11 · SCR-05 · TC-FR-11.
+- **Traceability:** UN-05 · `ASM-11`, `I11-Q1`, `I11-Q2` · UC-02 · CMP-PROF, CMP-CLIN · API-10, API-11, API-30 · SCR-05 · TC-FR-11, TC-SAFE-UNCHECKED.
 
 #### FR-12 — Pregnancy and breastfeeding
 - **Requirement:** The system shall ask for pregnancy and breastfeeding status in profiles of female patients aged 12 to 55.
@@ -1025,7 +1025,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | ClinicalDataVersion | version (int PK), status enum{IMPORTED, ACTIVE, RETIRED, REJECTED}, reviewStatus enum{DRAFT, VALIDATED}, reviewerName, importedBy, importedAt, activatedAt, contentHash | exactly one ACTIVE |
 | Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit | question bank [Proposed: PD-05] |
 | DangerSign | dataVersion, code, level enum{EMERGENCY, URGENT}, condition json, confirmationQuestionCode, messageFr, messageAr, source, stopsConsultation bool | condition = rule over question codes/answers, age, pregnancy |
-| Term | dataVersion, code, kind enum{ALLERGY, CONDITION, MEDICATION}, labelFr, labelAr, allergyGroup, activeIngredients json, synonyms json | list items for FR-11; `synonyms` = brand names [Approved `I6-Q2`] |
+| Term | dataVersion, code, kind enum{ALLERGY, CONDITION, MEDICATION}, labelFr, labelAr, allergyGroup, activeIngredients json, medicineClasses json, synonyms json, checked bool, quickPick bool | list items for FR-11; `synonyms` = brand names [Approved `I6-Q2`], abbreviations and other names; a name belongs to one term of its kind; `checked` = classified for the rules (`I11-Q2`); `quickPick` = shown before anything is typed |
 | ScreeningQuestion | dataVersion, illnessCode (or `ALL` for general screening), questionCode, order | FR-47 [EV1] |
 | FirstName | dataVersion, name, script enum{LATIN, ARABIC} | redaction lexicon, FR-41 step 2 [Approved `I6-Q4`] |
 | Medicine | dataVersion, code, activeIngredients json, medicineClass, labelFr, labelAr, form, otc bool, active bool, source | |
@@ -1139,7 +1139,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 - Every response includes header `X-Trace-Id`.
 - Error body: `{"error": {"code": "E-VAL-001", "message": "<localised>", "details": [{"field": "...", "issue": "..."}], "traceId": "..."}}`.
 - Gate checks, in order: authenticated → disclaimer acknowledged (E-CONS-002) → for health-data writes, consent active (E-CONS-001) → ownership (404).
-- Rate limits [Proposed]: per user 60 requests/min overall; auth endpoints 10/min per IP; consultation start 10/hour per user; admin imports 5/hour. Exceeded → 429 E-SYS-002 with `Retry-After`.
+- Rate limits [Proposed]: per user 60 requests/min overall, and 240/min counted apart for the lists (API-10, API-30: one request per word typed, `I11-Q3`); auth endpoints 10/min per IP; consultation start 10/hour per user; admin imports 5/hour. Exceeded → 429 E-SYS-002 with `Retry-After`.
 
 ### 9.2 Endpoints
 
@@ -1174,6 +1174,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 | API-27 | POST /consultations/{consultationId}/description | Send own-words text; get converted answers to confirm | owner | FR-41, FR-42 |
 | API-28 | POST /consultations/{consultationId}/description/confirmations | Confirm or reject converted answers | owner | FR-41 |
 | API-29 | POST /consultations/{consultationId}/answers/undo | Undo the last button answer | owner | FR-15 (RV-35) |
+| API-30 | POST /reference/terms/search | Find the terms a typed text can name | user | FR-11 (`I11-Q1`) |
 
 ### 9.3 Endpoint details
 
@@ -1200,7 +1201,9 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 
 **API-09 DELETE /me** — Request `{"password"}` → 204. Errors: 401 E-AUTH-003; 500 E-SYS-001 (rolled back).
 
-**API-10 GET /reference/terms?kind=ALLERGY|CONDITION|MEDICATION&q=** → 200 `{"dataVersion","items":[{"code","label"}]}` (label in request language; `q` filters by prefix, max 50 items).
+**API-10 GET /reference/terms?kind=ALLERGY|CONDITION|MEDICATION** → 200 `{"dataVersion","items":[{"code","label","checked","quick","match"}]}` (label in request language; the common ones first, max 50 items).
+
+**API-30 POST /reference/terms/search** — `{"kind","q"}` (`q` ≤ 100 characters) → 200 `{"dataVersion","items","recognised","close"}`: `items` contain `q` in a label or synonym (`match` = the synonym found; max 50), `recognised` is what a profile would save for `q` as it is typed, `close` the nearest names when nothing contains it. A POST because `q` can name an illness, and addresses are written in logs (NFR-09, `I11-Q3`).
 
 **API-11 POST /profiles**
 - Authorization: user with active consent.
@@ -1610,7 +1613,8 @@ Data-driven cases run against CMP-CONS with CMP-TRIAGE replaced by a fixed stub,
 | TC-SAFE-COND | Each condition contraindication rule | 1 per rule |
 | TC-SAFE-INTER | Each medicine–medicine rule | 1 per rule |
 | TC-SAFE-PREG | Pregnant YES / NOT_SURE / breastfeeding for each rule of those types | 1 per rule × status |
-| TC-SAFE-DUP | Already taking the same active ingredient | 1 per medicine |
+| TC-SAFE-DUP | Already taking the same active ingredient | 1 per medicine and listed medication that contains it |
+| TC-SAFE-UNCHECKED | Each recognised term that no pharmacist has classified → no medicine, with a reason (`I11-Q2`) | 1 per term |
 | TC-SAFE-DOSE | Each dose band: inside, both age edges, both weight edges, just outside (→ excluded); child with `weightUncertain` → band for weight − 3 kg (`I7-Q1`) | 6 per band |
 | TC-SAFE-REMEDY | Each remedy rule | 1 per rule |
 | TC-SAFE-OOS | Out-of-scope classification → no medicines | 10 |

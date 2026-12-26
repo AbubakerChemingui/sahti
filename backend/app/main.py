@@ -38,12 +38,13 @@ from app.engine.consultation import ConsultationError
 from app.responses import (AcknowledgementOut, ActivationOut, AuditLogOut, ConsentOut, ConsultationOut,
                            ConsultationStateOut, DescriptionOut, DisclaimerAckOut, ErrorOut, HealthOut, HistoryOut,
                            ImportCreatedOut, ImportReportOut, LanguageOut, MeOut, ProfileCreatedOut, ProfileOut,
-                           ProfilesOut, RegisterOut, ResultOut, TermsOut, TokensOut, VersionOut)
+                           ProfilesOut, RegisterOut, ResultOut, TermSearchOut, TermsOut, TokensOut, VersionOut)
 from app.schemas import (AnswerIn, ConfirmationsIn, ConsentGrantIn, DescriptionIn, DisclaimerAckIn, EmptyIn,
                          LanguageIn, LoginIn, LogoutIn, PasswordIn, ProfileIn, ProfileUpdateIn, RefreshIn, RegisterIn,
-                         StartIn)
+                         StartIn, TermSearchIn)
 from app.security import (ACCESS_SECONDS, FieldCipher, hash_password, keyed_hash, new_token, read_access_token,
                           sign_access_token, token_hash, verify_password)
+from app.terms import close_names, matched_name, recognise, search
 
 CONSENT_VERSION, DISCLAIMER_VERSION = "c-1", "d-1"
 EXPIRY_HOURS, REFRESH_DAYS = 24, 30   # SEC-01: refresh tokens last 30 days, rotated on every use
@@ -334,9 +335,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fail("E-DATA-002", 503, "no active clinical data")
         return snap
 
-    def current_user(request: Request, need_disclaimer: bool = True, role: str | None = "USER"):
+    def current_user(request: Request, need_disclaimer: bool = True, role: str | None = "USER",
+                     lookup: bool = False):
         """The caller's account. `role` (SEC-03): patient endpoints need USER, so an ADMIN account cannot read
-        patient data; admin endpoints need ADMIN; None = any role (own account, logout, reference lists)."""
+        patient data; admin endpoints need ADMIN; None = any role (own account, logout, reference lists).
+        `lookup`: a search in the lists while the user types, counted apart with four times the limit (I11-Q3)."""
         claims = access_claims(request)
         # The sign-in must still be open (not logged out, not revoked after a replayed refresh token, account
         # not deleted), so a revoked access token stops at once instead of after its 15 minutes.
@@ -346,7 +349,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if row is None:
             fail("E-AUTH-001", 401)
         request.state.lang = row["language"]
-        throttle("user:" + _short_hash(row["id"]), api.settings.user_requests_per_minute, 60)
+        bucket, limit = ("lookup:", 4) if lookup else ("user:", 1)
+        throttle(bucket + _short_hash(row["id"]), limit * api.settings.user_requests_per_minute, 60)
         if role is not None and row["role"] != role:
             fail("E-AUTH-002", 403)
         if need_disclaimer and row["disclaimer_version"] != DISCLAIMER_VERSION:   # FR-05: a new version blocks
@@ -355,11 +359,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     bearer = HTTPBearer(auto_error=False)   # names the scheme in the OpenAPI contract; current_user reads the token
 
-    def signed_in(need_disclaimer: bool = True, role: str | None = "USER", need_consent: bool = False):
+    def signed_in(need_disclaimer: bool = True, role: str | None = "USER", need_consent: bool = False,
+                  lookup: bool = False):
         """The §9.1 gates as a dependency, so they run before the body is checked: authenticated → role (SEC-03) →
         disclaimer acknowledged (E-CONS-002) → for health-data writes, consent active (E-CONS-001)."""
         def dependency(request: Request, _credentials=Security(bearer)):
-            user = current_user(request, need_disclaimer, role)
+            user = current_user(request, need_disclaimer, role, lookup)
             if need_consent and not user["consent_at"]:
                 fail("E-CONS-001", 403)
             return user
@@ -368,7 +373,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     PATIENT = Depends(signed_in())                                     # patient endpoints
     PATIENT_WRITE = Depends(signed_in(need_consent=True))              # health-data writes
     ACCOUNT = Depends(signed_in(need_disclaimer=False, role=None))     # own account, any role
-    ANY_ROLE = Depends(signed_in(role=None))                           # reference lists
+    ANY_ROLE = Depends(signed_in(role=None, lookup=True))              # reference lists
     ADMIN = Depends(signed_in(need_disclaimer=False, role="ADMIN"))    # administration (SEC-03)
 
     def actor_hash(user) -> str:
@@ -697,16 +702,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Response(status_code=204)
 
     # ------------------------------------------------------------------ reference data and profiles
+    def shown_term(term, language: str, q: str = "") -> dict:
+        return {"code": term.code, "label": term.label[language], "checked": term.checked, "quick": term.quick,
+                "match": matched_name(term, q, language)}
+
     @app.get("/api/v1/reference/terms", responses={200: {"model": TermsOut}})
-    def terms(kind: Literal["ALLERGY", "CONDITION", "MEDICATION"], q: str = Query("", max_length=100),
-              user=ANY_ROLE):
-        """API-10: at most 50 items, labels in the user's language."""
+    def terms(kind: Literal["ALLERGY", "CONDITION", "MEDICATION"], user=ANY_ROLE):
+        """API-10: at most 50 items, the common ones first, labels in the user's language."""
         snap = need_data()
-        lang = user["language"]
-        q = q.strip().lower()
-        items = [{"code": t.code, "label": t.label[lang]} for t in snap.terms.values() if t.kind == kind
-                 and (not q or q in t.label["fr"].lower() or q in t.label["ar"] or any(q in s for s in t.synonyms))]
-        return {"dataVersion": snap.version, "items": items[:50]}
+        listed = search([t for t in snap.terms.values() if t.kind == kind], "")
+        return {"dataVersion": snap.version, "items": [shown_term(t, user["language"]) for t in listed[:50]]}
+
+    @app.post("/api/v1/reference/terms/search", responses={200: {"model": TermSearchOut}})
+    def search_terms(body: TermSearchIn, user=ANY_ROLE):
+        """API-30: the terms a typed text can name. `items` contain it; `recognised` is what the profile would save for
+        it as it is typed; `close` is what the user may have meant, when nothing else is found."""
+        snap, language = need_data(), user["language"]
+        listed = [t for t in snap.terms.values() if t.kind == body.kind]
+        items = search(listed, body.q) if body.q.strip() else []
+        found = [snap.terms.get(i.get("termCode", "")) for i in recognise(snap.names, body.kind, body.q)]
+        groups = {"items": items[:50], "recognised": found if all(found) else [],
+                  "close": [] if items else close_names(listed, body.q)}
+        return {"dataVersion": snap.version,
+                **{name: [shown_term(t, language, body.q) for t in group] for name, group in groups.items()}}
 
     @app.get("/api/v1/profiles", responses={200: {"model": ProfilesOut}})
     def list_profiles(user=PATIENT):
@@ -742,6 +760,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/profiles/{profile_id}", responses={200: {"model": ProfileOut}})
     def get_profile(profile_id: str, user=PATIENT):
         profile, version = load_profile_version(user, profile_id)
+        snap = need_data()
+        profile = profiles.with_labels(profiles.recognised(profile, snap), snap, user["language"])
         return {"profileId": profile_id, "version": version, **profile}
 
     @app.put("/api/v1/profiles/{profile_id}", responses={200: {"model": VersionOut}})
@@ -851,7 +871,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             profile["weightKg"] = profiles.reconfirmed_weight(body.weightKg, profile)
         if body.weightUncertain is not None:
             profile["weightUncertain"] = body.weightUncertain
-        facts = profiles.for_engine(profile)
+        facts = profiles.for_engine(profile, snap)
         expire_old(user)
         for _attempt in range(3):   # a lost race (a second tap, another device) looks again
             open_row = unfinished(body.profileId)

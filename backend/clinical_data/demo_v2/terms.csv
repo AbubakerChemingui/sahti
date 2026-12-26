@@ -1,11 +1,1015 @@
-code,kind,labelFr,labelAr,allergyGroup,activeIngredients,medicineClass,synonyms
-ALG_NSAID,ALLERGY,Allergie aux anti-inflammatoires (aspirine ibuprofène),حساسية من مضادات الالتهاب (الأسبرين الإيبوبروفين),NSAID,,,
-ALG_PENICILLIN,ALLERGY,Allergie à la pénicilline,حساسية من البنسلين,PENICILLIN,,,
-CND_ASTHMA,CONDITION,Asthme,ربو,,,,
-CND_GASTRIC_ULCER,CONDITION,Ulcère de l'estomac,قرحة المعدة,,,,
-CND_LIVER_DISEASE,CONDITION,Maladie du foie,مرض الكبد,,,,
-CND_KIDNEY_DISEASE,CONDITION,Maladie des reins,مرض الكلى,,,,
-CND_HYPERTENSION,CONDITION,Hypertension,ارتفاع ضغط الدم,,,,
-MDT_PARACETAMOL,MEDICATION,Paracétamol,باراسيتامول,,paracetamol,ANALGESIC,doliprane|efferalgan|panadol|dafalgan
-MDT_IBUPROFEN,MEDICATION,Ibuprofène,إيبوبروفين,,ibuprofen,NSAID,advil|brufen|nurofen
-MDT_WARFARIN,MEDICATION,Warfarine (anticoagulant),وارفارين (مضاد للتخثر),,warfarin,ANTICOAGULANT,coumadine
+code,kind,labelFr,labelAr,allergyGroup,activeIngredients,medicineClass,synonyms,checked,quickPick
+ALG_NSAID,ALLERGY,Allergie aux anti-inflammatoires (aspirine ibuprofène),حساسية من مضادات الالتهاب (الأسبرين الإيبوبروفين),NSAID,,,anti-inflammatoires|anti-inflammatoire|ains|aspirine|aspirin|ibuprofene|advil|brufen|nurofen|voltarene|diclofenac|ketoprofene|profenid|apranax|naproxene|أسبرين|إيبوبروفين|acetylsalicylate de lysine|actalgine|adofen|adofen menthol|adybrex|algibrex|antadine|antafen|arthrosyl|artibrex|aspegic|aspegic pdre|aspirine ph|aspiryl|axen|bi-profenid|bi-tiapram|buprofen|cardiocine|celebrex|celoxx|coxibrex|cycladol|cyclodex|cycloff|dicloabak|diclobak|diclofen|diclofen gel|diclogesic|diclopal|dicloreum|dolven|dysfen|dysman|enantyum|feldene|feldene dispersible|fenamyl|fendol|flanid|flector tissugel ep|flexen|flurofen|geldene|gelufene|ibucare|ibuphil|ibuphil enf-nour|ibuphil enfant|ibuphil gel|ibuphil gel menthole|ibuprane|indocine|indocollyre|indometacine i|indopal|inflaced|inflacox|inflagam|inflamyl|inflamyl fort|inflocine|inibrex|inicox|itami|kardegic|ketalgic|ketofen|ketomed im|ketoprof|ketoprogel|ketum|medisium|mefalgic|mefenal|methacin|mobic|moment|moven|neobrufen|nifluderm|niflugel|niflumic|nifluril|nipral|novafen|noxen|oximal|painofen|painofen enfant|painoxam|pansoral|piraldene|piroxen|piroxen dispersible|prodys|profenid im|rhutagel|rhutasuppo|roxam|roxam sachet|surgam|tendinyl|tiagam|tiapram|trombyl|upfen|vitfen|volfenac|voltarene retard|votrex|votril|x-back|xedol|xedol emulgel|xicalm,true,true
+ALG_PENICILLIN,ALLERGY,Allergie à la pénicilline,حساسية من البنسلين,PENICILLIN,,,pénicilline|pénicillines|amoxicilline|augmentin|clamoxyl|amoxil|ampicilline|oracilline|extencilline|بنسلين|أموكسيسيلين|amoxal|amoxil im iv|ampicil|ampicil im iv|clamoxyl dispersible|floxapen|fluxa|galamox|hiconcil|novamox|ospen|oxacil im iv|oxagram|oxapen|penamox|peni-v|pénicilline g|penitard|retarpen|saifoxyl|saifoxyl gle|saifoxyl pdre|selexid|staflox|tardipen|amoxicilline acide clavulanique,true,true
+ALG_PARACETAMOL,ALLERGY,Allergie au paracétamol,حساسية من الباراسيتامول,PARACETAMOL,,,paracétamol|doliprane|efferalgan|panadol|acetaminophene|adol|باراسيتامول|adoline|algesic|algidol|analgan|apyrex|cetamol|dafalgan|dolel|doliprane sachet|dolopro|fresidol|novadol|parac info|paracétamol i|paracétamol i ps grand|paracetyl|paradol|paralgyl|paralvit|paramed|parlvit|perfalgan|stopalgic,true,true
+ALG_CEPHALOSPORIN,ALLERGY,Allergie aux céphalosporines,حساسية من السيفالوسبورينات,CEPHALOSPORIN,,,céphalosporines|cephalosporine|oracefal|zinnat|rocephine|orelox|antibacin|cedrox|cefapor iv|cefaxone im|cefaxone im iv sc|cefaxone im/iv|cefaxone iv|cefazol im|cefazol im iv|cefodox|cefoken|cefort|cefotim im|cefotim im iv|ceftriaxone labesfal iv|ceftriaxone panpharma|faloxim|megacef|omnicef|oroken|oroken nourr|saiforal|triaxone im|triaxone iv|u-cef|zinox,true,false
+ALG_SULFONAMIDE,ALLERGY,Allergie aux sulfamides,حساسية من السلفاميدات,SULFONAMIDE,,,sulfamides|sulfamide|bactrim|cotrimoxazole|sulfa|bactekod|bactrim forte|berlocid|cotrimox|sulfatrim,true,false
+ALG_MACROLIDE,ALLERGY,Allergie aux macrolides,حساسية من الماكروليدات,MACROLIDE,,,macrolides|macrolide|erythromycine|azithromycine|clarithromycine|zithromax|abboticine|azacine|azithro|azithrocine|azitral|azitromin duo|azitromin trio|azix|azro|azyter|clamycine|clarid|clarimax|clarithro|dominar|eryfluid|erysol|erythro|erythrocine|klaromin|romac|rovamycine|roxamed|roximax|rulid|spira|spirox|trimax|trimax uno|xylar|zeclar|zelid|zithrocare|zithromax uno|zitro|zitromax|zomax,true,false
+ALG_QUINOLONE,ALLERGY,Allergie aux quinolones,حساسية من الكينولونات,QUINOLONE,,,quinolones|fluoroquinolones|ciprofloxacine|ofloxacine|levofloxacine|avoxine|cipro|ciprocine|ciprodar|ciproflex|ciprolon|cipromax|ciprosaiph|floxamed|gamoflo|levocine|levodis|levoflox|levofor|levomax|levorec|levox|lovik|monoflocet|neofloxin|noracin|oflocet|oflocol|oflodis|oflomed|otofa|quinolox|sifloks|siprodis|tavaflox|tavanic,true,false
+ALG_CYCLINE,ALLERGY,Allergie aux cyclines,حساسية من التتراسيكلينات,CYCLINE,,,cyclines|tétracyclines|tetracycline|doxycycline|doxy|metacycline|monocline|tetradox|vibra|vibramycine n,true,false
+ALG_OPIOID,ALLERGY,Allergie à la codéine ou à la morphine,حساسية من الكودايين أو المورفين,OPIOID,,,codéine|morphine|opiacés|opioïdes|tramadol,true,false
+ALG_IODINE,ALLERGY,Allergie aux produits de contraste iodés,حساسية من صبغة اليود,IODINE,,,iode|produit de contraste|produits de contraste|betadine|يود,true,false
+ALG_ANAESTHETIC,ALLERGY,Allergie aux anesthésiques,حساسية من البنج,ANAESTHETIC,,,anesthésiques|anesthésie|anesthesique local|xylocaine|lidocaine|بنج,true,false
+ALG_CORTICOSTEROID,ALLERGY,Allergie aux corticoïdes,حساسية من الكورتيزون,CORTICOSTEROID,,,corticoïdes|cortisone|كورتيزون,true,false
+ALG_ANTACID,ALLERGY,Allergie à l'aluminium ou au magnésium,حساسية من الألومنيوم أو المغنيسيوم,ANTACID,,,aluminium|magnésium|maalox|antiacide,true,false
+ALG_PEANUT,ALLERGY,Allergie à l'arachide (cacahuète),حساسية من الفول السوداني,PEANUT,,,arachide|arachides|cacahuète|cacahuetes|cacahouete|فول سوداني|كاكاوية,false,true
+ALG_SOYA,ALLERGY,Allergie au soja,حساسية من الصويا,SOYA,,,soja|soya|lécithine de soja|صويا,false,false
+ALG_WHEAT,ALLERGY,Allergie au blé ou au gluten,حساسية من القمح أو الغلوتين,WHEAT,,,blé|gluten|farine|allergie au gluten|قمح|غلوتين,false,false
+ALG_MAIZE,ALLERGY,Allergie au maïs,حساسية من الذرة,MAIZE,,,maïs|amidon de maïs|ذرة,false,false
+ALG_MILK,ALLERGY,Allergie au lait de vache,حساسية من حليب البقر,MILK,,,lait|lait de vache|protéines de lait de vache|aplv|produits laitiers|fromage|lactose|حليب,false,true
+ALG_SESAME,ALLERGY,Allergie au sésame,حساسية من السمسم,SESAME,,,sésame|سمسم|جلجلان,false,false
+ALG_SULPHITE,ALLERGY,Allergie aux sulfites,حساسية من الكبريتيت,SULPHITE,,,sulfites|sulfite|كبريتيت,false,false
+ALG_FOOD_ADDITIVE,ALLERGY,Allergie aux colorants ou conservateurs,حساسية من الملونات أو المواد الحافظة,FOOD_ADDITIVE,,,colorants|colorant|conservateurs|conservateur|additifs|tartrazine|parabènes|aspartame|benzoate,false,false
+ALG_EGG,ALLERGY,Allergie à l'œuf,حساسية من البيض,EGG,,,oeuf|oeufs|blanc d'oeuf|بيض,true,true
+ALG_FISH,ALLERGY,Allergie au poisson,حساسية من السمك,FISH,,,poisson|poissons|thon|sardine|سمك|حوت,true,false
+ALG_CRUSTACEAN,ALLERGY,"Allergie aux crustacés (crevettes, crabe)",حساسية من القشريات (الجمبري، السلطعون),CRUSTACEAN,,,crustacés|crevette|crevettes|crabe|langouste|fruits de mer|جمبري|غلال البحر,true,false
+ALG_MOLLUSC,ALLERGY,"Allergie aux mollusques (moules, calamar)",حساسية من الرخويات (بلح البحر، الحبار),MOLLUSC,,,mollusques|moules|calamar|calamars|poulpe|seiche|huîtres|escargot,true,false
+ALG_NUT,ALLERGY,"Allergie aux fruits à coque (noix, amandes)",حساسية من المكسرات (الجوز، اللوز),NUT,,,fruits a coque|noix|amande|amandes|noisette|noisettes|pistache|pistaches|noix de cajou|مكسرات|لوز|جوز|فستق,true,false
+ALG_CELERY,ALLERGY,Allergie au céleri,حساسية من الكرفس,CELERY,,,céleri|كرفس,true,false
+ALG_MUSTARD,ALLERGY,Allergie à la moutarde,حساسية من الخردل,MUSTARD,,,moutarde|خردل,true,false
+ALG_LUPIN,ALLERGY,Allergie au lupin,حساسية من الترمس,LUPIN,,,lupin|ترمس,true,false
+ALG_STRAWBERRY,ALLERGY,Allergie à la fraise,حساسية من الفراولة,FRUIT_FLAVOUR,,,fraise|fraises|fruits rouges|framboise|فراولة|فراز,true,false
+ALG_CITRUS,ALLERGY,"Allergie aux agrumes (citron, orange)",حساسية من الحمضيات (الليمون، البرتقال),CITRUS,,,agrumes|citron|orange|oranges|mandarine|pamplemousse|ليمون|برتقال|قوارص,true,false
+ALG_BANANA,ALLERGY,Allergie à la banane,حساسية من الموز,LIGHT_DIET,,,banane|bananes|موز,true,false
+ALG_KIWI,ALLERGY,Allergie au kiwi,حساسية من الكيوي,KIWI,,,kiwi|كيوي,true,false
+ALG_STONE_FRUIT,ALLERGY,"Allergie à la pêche, la pomme ou la cerise",حساسية من الخوخ أو التفاح أو الكرز,STONE_FRUIT,,,pêche|peches|pomme|pommes|abricot|abricots|cerise|cerises|prune|poire|خوخ|تفاح|مشمش,true,false
+ALG_EXOTIC_FRUIT,ALLERGY,Allergie à l'ananas ou à la mangue,حساسية من الأناناس أو المانجو,EXOTIC_FRUIT,,,ananas|mangue|avocat|papaye|أناناس|مانجو,true,false
+ALG_MELON,ALLERGY,Allergie au melon ou à la pastèque,حساسية من البطيخ,MELON,,,melon|pastèque|بطيخ|دلاع,true,false
+ALG_TOMATO,ALLERGY,Allergie à la tomate,حساسية من الطماطم,TOMATO,,,tomate|tomates|aubergine|poivron|طماطم,true,false
+ALG_GARLIC,ALLERGY,Allergie à l'ail ou à l'oignon,حساسية من الثوم أو البصل,GARLIC,,,ail|oignon|oignons|ثوم|بصل,true,false
+ALG_SPICE,ALLERGY,Allergie aux épices,حساسية من التوابل,SPICE,,,épices|piment|cumin|coriandre|curcuma|توابل|بهارات,true,false
+ALG_CHOCOLATE,ALLERGY,Allergie au chocolat,حساسية من الشوكولاتة,CHOCOLATE,,,chocolat|cacao|شوكولاتة,true,false
+ALG_RICE,ALLERGY,Allergie au riz,حساسية من الأرز,LIGHT_DIET,,,riz|أرز|روز,true,false
+ALG_LEGUME,ALLERGY,"Allergie aux légumes secs (pois chiches, lentilles)",حساسية من البقوليات (الحمص، العدس),LEGUME,,,pois chiches|lentilles|fèves|haricots|petits pois|légumes secs|حمص|عدس|فول,true,false
+ALG_MEAT,ALLERGY,Allergie à la viande,حساسية من اللحوم,MEAT,,,viande|boeuf|poulet|gélatine|لحم,false,false
+ALG_HONEY,ALLERGY,Allergie au miel ou aux produits de la ruche,حساسية من العسل أو منتجات النحل,HONEY,,,miel|propolis|pollen d'abeille|gelée royale|عسل,true,false
+ALG_POLLEN,ALLERGY,"Allergie aux pollens (olivier, graminées, cyprès)",حساسية من حبوب اللقاح (الزيتون، الأعشاب، السرو),RESPIRATORY,,,pollen|pollens|graminées|olivier|cyprès|pariétaire|gazon|herbe|ambroisie|لقاح|غبار الطلع|زيتون,true,true
+ALG_DUST_MITE,ALLERGY,Allergie aux acariens ou à la poussière,حساسية من عث الغبار أو الغبار,RESPIRATORY,,,acariens|acarien|poussière|poussieres|poussière de maison|غبار|الغبار,true,true
+ALG_MOULD,ALLERGY,Allergie aux moisissures,حساسية من العفن,RESPIRATORY,,,moisissures|moisissure|humidité|عفن,true,false
+ALG_ANIMAL,ALLERGY,"Allergie aux animaux (chat, chien, cheval)",حساسية من الحيوانات (القطط، الكلاب، الخيول),RESPIRATORY,,,animaux|chat|chats|chien|chiens|cheval|chevaux|poils de chat|poils d'animaux|lapin|قطط|كلاب,true,false
+ALG_FEATHER,ALLERGY,Allergie aux plumes ou aux oiseaux,حساسية من الريش أو الطيور,RESPIRATORY,,,plumes|plume|oiseaux|ريش,true,false
+ALG_COCKROACH,ALLERGY,Allergie aux cafards,حساسية من الصراصير,RESPIRATORY,,,cafards|cafard|blattes|صراصير,true,false
+ALG_VENOM,ALLERGY,"Allergie aux piqûres d'abeille, de guêpe ou de frelon",حساسية من لسعات النحل أو الدبابير,VENOM,,,abeille|abeilles|guêpe|guepes|frelon|venin|piqûres d'insectes|piqure d'abeille|نحل|نحلة,true,false
+ALG_MOSQUITO,ALLERGY,Allergie aux piqûres de moustique,حساسية من لسعات البعوض,MOSQUITO,,,moustique|moustiques|puces|punaises|بعوض|ناموس,true,false
+ALG_LATEX,ALLERGY,Allergie au latex,حساسية من اللاتكس,LATEX,,,latex|caoutchouc|gants en latex|لاتكس,true,false
+ALG_NICKEL,ALLERGY,Allergie au nickel ou aux métaux,حساسية من النيكل أو المعادن,NICKEL,,,nickel|métaux|metal|bijoux|cobalt|chrome|نيكل|معادن,true,false
+ALG_FRAGRANCE,ALLERGY,Allergie aux parfums ou aux cosmétiques,حساسية من العطور أو مستحضرات التجميل,FRAGRANCE,,,parfum|parfums|cosmétiques|cosmetique|maquillage|teinture|henne|عطور|عطر|مكياج|حناء,true,false
+ALG_DETERGENT,ALLERGY,Allergie aux détergents,حساسية من المنظفات,DETERGENT,,,détergent|détergents|lessive|javel|eau de javel|savon|منظفات|جافيل,true,false
+ALG_PLASTER,ALLERGY,Allergie aux pansements (adhésif),حساسية من اللاصق الطبي,PLASTER,,,pansement|pansements|sparadrap|adhésif|adhesifs|لاصق,true,false
+ALG_SUN,ALLERGY,Allergie au soleil (lucite),حساسية من الشمس,SUN,,,soleil|lucite|شمس,true,false
+ALG_COLD,ALLERGY,Allergie au froid (urticaire au froid),حساسية من البرد,COLD,,,froid|urticaire au froid|برد,true,false
+ALG_WOOL,ALLERGY,Allergie à la laine,حساسية من الصوف,WOOL,,,laine|صوف,true,false
+ALG_PLANT,ALLERGY,"Allergie à une plante (menthe, eucalyptus, camomille)",حساسية من النباتات (النعناع، الكينا، البابونج),PLANT,,,menthe|eucalyptus|camomille|thym|romarin|lavande|plantes|huiles essentielles|نعناع|كاليتوس,false,false
+ALG_VACCINE,ALLERGY,Allergie à un vaccin,حساسية من لقاح,VACCINE,,,vaccin|vaccins|لقاح طبي|تلقيح,true,false
+CND_ASTHMA,CONDITION,Asthme,ربو,,,,asthmatique|asthme allergique|crise d'asthme|الربو|ضيقة,true,true
+CND_GASTRIC_ULCER,CONDITION,Ulcère de l'estomac,قرحة المعدة,,,,ulcere|ulcere gastrique|ulcere duodenal|ulcere gastro-duodenal|قرحة,true,true
+CND_LIVER_DISEASE,CONDITION,Maladie du foie,مرض الكبد,,,,insuffisance hépatique|foie|probleme de foie|maladie hépatique|الكبد|قصور كبدي,true,true
+CND_KIDNEY_DISEASE,CONDITION,Maladie des reins,مرض الكلى,,,,maladie rénale|reins|probleme de reins|néphropathie|الكلى|مرض كلوي,true,true
+CND_HYPERTENSION,CONDITION,Hypertension,ارتفاع ضغط الدم,,,,hypertension artérielle|hta|tension|tension élevée|hypertendu|ضغط الدم|الضغط|ضغط,true,true
+CND_ALLERGIC_RHINITIS,CONDITION,Rhinite allergique chronique (rhume des foins),التهاب الأنف التحسسي المزمن (حمى القش),,,,rhinite allergique|rhinite chronique|rhume des foins|allergie respiratoire|rhinite|حساسية الأنف,true,false
+CND_CHRONIC_SINUSITIS,CONDITION,Sinusite chronique ou polypes du nez,التهاب الجيوب المزمن أو سليلات الأنف,,,,sinusite chronique|polypes du nez|polypose nasale|polypes nasaux|polype|جيوب أنفية مزمنة,true,false
+CND_COPD,CONDITION,Bronchite chronique (BPCO),الانسداد الرئوي المزمن,,,,bpco|bronchite chronique|emphysème|emphysème pulmonaire|insuffisance respiratoire|bronchopneumopathie|التهاب شعبي مزمن,true,false
+CND_BRONCHIECTASIS,CONDITION,Dilatation des bronches,توسع القصبات,,,,bronchectasie|ddb,false,false
+CND_PULMONARY_FIBROSIS,CONDITION,Fibrose pulmonaire,تليف الرئة,,,,fibrose,false,false
+CND_CYSTIC_FIBROSIS,CONDITION,Mucoviscidose,التليف الكيسي,,,,,false,false
+CND_TUBERCULOSIS,CONDITION,Tuberculose,السل,,,,tb|سل,false,false
+CND_SLEEP_APNOEA,CONDITION,Apnée du sommeil,انقطاع النفس أثناء النوم,,,,apnees du sommeil|syndrome d'apnée du sommeil|saos,true,false
+CND_GASTRITIS,CONDITION,Gastrite,التهاب المعدة,,,,gastrite chronique|mal d'estomac chronique|helicobacter pylori|helicobacter|جرثومة المعدة,true,false
+CND_GORD,CONDITION,Reflux gastro-œsophagien (RGO),الارتجاع المعدي المريئي,,,,rgo|reflux|reflux gastro-oesophagien|reflux gastrique|remontees acides|hernie hiatale|oesophagite|ارتجاع|ارتجاع المريء,true,true
+CND_GI_BLEED,CONDITION,Antécédent d'hémorragie digestive,نزيف سابق في الجهاز الهضمي,,,,hémorragie digestive|saignement digestif|hémorragie de l'estomac|نزيف المعدة,true,false
+CND_CROHN,CONDITION,Maladie de Crohn,داء كرون,,,,crohn|كرون,true,false
+CND_ULCERATIVE_COLITIS,CONDITION,Rectocolite hémorragique,التهاب القولون التقرحي,,,,rectocolite|rch|colite ulcereuse|mici|maladie inflammatoire de l'intestin,true,false
+CND_IBS,CONDITION,Syndrome de l'intestin irritable (colopathie),القولون العصبي,,,,intestin irritable|syndrome de l'intestin irritable|colopathie|colopathie fonctionnelle|côlon irritable|colite|côlon|القولون|قولون,true,false
+CND_DIVERTICULAR,CONDITION,Diverticules du côlon,رتوج القولون,,,,diverticules|diverticulose|diverticulite|sigmoidite,true,false
+CND_CHRONIC_CONSTIPATION,CONDITION,Constipation chronique,إمساك مزمن,,,,constipation|إمساك,true,false
+CND_BOWEL_OBSTRUCTION,CONDITION,Antécédent d'occlusion intestinale,انسداد أمعاء سابق,,,,occlusion intestinale|occlusion|انسداد الأمعاء,false,false
+CND_COELIAC,CONDITION,Maladie cœliaque (intolérance au gluten),الداء البطني (عدم تحمل الغلوتين),,,,maladie coeliaque|coeliaque|intolérance au gluten|sensibilite au gluten|السيلياك|سيلياك,false,false
+CND_LACTOSE_INTOLERANCE,CONDITION,Intolérance au lactose,عدم تحمل اللاكتوز,,,,lactose,true,false
+CND_FRUCTOSE_INTOLERANCE,CONDITION,Intolérance au fructose,عدم تحمل الفركتوز,,,,fructosemie,false,false
+CND_HAEMORRHOIDS,CONDITION,Hémorroïdes,البواسير,,,,hemorroide|بواسير,true,false
+CND_GALLSTONES,CONDITION,Calculs de la vésicule,حصى المرارة,,,,calculs biliaires|lithiase biliaire|calcul de la vésicule|pierre a la vésicule|حصاة المرارة,true,false
+CND_PANCREATITIS,CONDITION,Pancréatite,التهاب البنكرياس,,,,pancréatite chronique,false,false
+CND_CIRRHOSIS,CONDITION,Cirrhose,تليف الكبد,,,,cirrhose du foie|تشمع الكبد,false,false
+CND_HEPATITIS,CONDITION,"Hépatite (A, B ou C)",التهاب الكبد (أ أو ب أو ج),,,,hépatite|hépatite a|hépatite b|hépatite c|hépatite virale|hépatite chronique|hépatite auto-immune|التهاب الكبد,true,false
+CND_FATTY_LIVER,CONDITION,Foie gras (stéatose),الكبد الدهني,,,,foie gras|stéatose|stéatose hépatique|nash|دهون الكبد,true,false
+CND_GILBERT,CONDITION,Syndrome de Gilbert,متلازمة جيلبرت,,,,maladie de gilbert|gilbert|جيلبرت,true,false
+CND_KIDNEY_FAILURE,CONDITION,Insuffisance rénale,القصور الكلوي,,,,insuffisance rénale chronique|irc|insuffisant rénal|قصور كلوي|فشل كلوي,true,false
+CND_DIALYSIS,CONDITION,Dialyse,غسيل الكلى,,,,dialysis|hemodialyse|dialyse peritoneale|غسيل كلى,false,false
+CND_KIDNEY_STONES,CONDITION,Calculs rénaux,حصى الكلى,,,,calcul rénal|lithiase rénale|lithiase urinaire|colique néphrétique|pierre aux reins|حصاة الكلى|رمل الكلى,true,false
+CND_NEPHROTIC,CONDITION,Syndrome néphrotique,المتلازمة الكلائية,,,,néphrose,false,false
+CND_SINGLE_KIDNEY,CONDITION,Un seul rein,كلية واحدة,,,,rein unique|كلية وحيدة,true,false
+CND_POLYCYSTIC_KIDNEY,CONDITION,Polykystose rénale,تكيس الكلى,,,,polykystose des reins|reins polykystiques,true,false
+CND_HEART_FAILURE,CONDITION,Insuffisance cardiaque,قصور القلب,,,,insuffisant cardiaque|decompensation cardiaque|قصور القلب|ضعف القلب,true,true
+CND_CORONARY,CONDITION,"Maladie des artères du cœur (angine de poitrine, infarctus)",مرض شرايين القلب (ذبحة أو جلطة قلبية),,,,angor|angine de poitrine|infarctus|infarctus du myocarde|crise cardiaque|maladie coronarienne|coronaropathie|stent|pontage|cardiopathie ischémique|جلطة قلبية|ذبحة صدرية,true,false
+CND_ARRHYTHMIA,CONDITION,Trouble du rythme cardiaque,اضطراب نظم القلب,,,,arythmie|fibrillation auriculaire|fa|tachycardie|palpitations|trouble du rythme|extrasystoles|flutter|دقات القلب غير المنتظمة,true,false
+CND_VALVE_DISEASE,CONDITION,Maladie d'une valve du cœur,مرض صمامات القلب,,,,valvulopathie|valve cardiaque|prothèse valvulaire|prolapsus mitral|rétrécissement aortique|insuffisance mitrale|صمام القلب,true,false
+CND_CARDIOMYOPATHY,CONDITION,Maladie du cœur (cardiopathie),مرض القلب,,,,cardiopathie|maladie cardiaque|maladie du coeur|probleme cardiaque|probleme de coeur|cardiaque|cardiomyopathie|pacemaker|مرض القلب|القلب,true,false
+CND_CONGENITAL_HEART,CONDITION,Malformation du cœur à la naissance,عيب خلقي في القلب,,,,cardiopathie congénitale|malformation cardiaque|souffle au coeur,false,false
+CND_RHEUMATIC_FEVER,CONDITION,Rhumatisme articulaire aigu,الحمى الرثوية,,,,raa|حمى روماتيزمية,false,false
+CND_STROKE,CONDITION,Accident vasculaire cérébral (AVC),جلطة دماغية,,,,avc|ait|accident vasculaire cérébral|attaque cérébrale|hémiplégie|جلطة دماغية|سكتة دماغية,true,false
+CND_PERIPHERAL_ARTERY,CONDITION,Artérite des jambes,انسداد شرايين الساقين,,,,artérite|arteriopathie|arteriopathie obliterante|aomi,true,false
+CND_PHLEBITIS,CONDITION,Phlébite ou embolie pulmonaire,جلطة وريدية أو انسداد رئوي,,,,phlébite|thrombose|thrombose veineuse|embolie pulmonaire|جلطة في الساق,true,false
+CND_VARICOSE,CONDITION,Varices (insuffisance veineuse),الدوالي (القصور الوريدي),,,,varices|insuffisance veineuse|jambes lourdes|دوالي,true,false
+CND_HYPOTENSION,CONDITION,Tension basse,انخفاض ضغط الدم,,,,hypotension|ضغط منخفض,true,false
+CND_CHOLESTEROL,CONDITION,Cholestérol ou triglycérides élevés,ارتفاع الكولسترول أو الدهون الثلاثية,,,,cholestérol|hypercholesterolemie|hyperlipidemie|dyslipidemie|triglycérides|hypertriglyceridemie|كولسترول|الكولسترول|دهون الدم,true,true
+CND_OEDEMA,CONDITION,Œdèmes (rétention d'eau),انتفاخ واحتباس السوائل,,,,oedeme|oedemes|rétention d'eau|احتباس السوائل,true,false
+CND_DIABETES,CONDITION,Diabète,السكري,,,,diabète type 1|diabète type 2|diabète de type 1|diabète de type 2|diabète insulinodépendant|diabète gestationnel|diabétique|sucre|dt1|dt2|سكر|سكري|مرض السكر|السكر,true,true
+CND_PREDIABETES,CONDITION,Prédiabète,مرحلة ما قبل السكري,,,,intolérance au glucose|insulinoresistance|resistance a l'insuline,true,false
+CND_OBESITY,CONDITION,Obésité,السمنة,,,,surpoids|سمنة,true,false
+CND_HYPOTHYROID,CONDITION,Hypothyroïdie,قصور الغدة الدرقية,,,,thyroïdite de hashimoto|hashimoto|hashimoto thyroïdite|خمول الغدة الدرقية,true,true
+CND_HYPERTHYROID,CONDITION,Hyperthyroïdie,فرط نشاط الغدة الدرقية,,,,maladie de basedow|basedow|نشاط الغدة الدرقية,false,false
+CND_THYROID_OTHER,CONDITION,Goitre ou nodule de la thyroïde,تضخم أو عقيدات الغدة الدرقية,,,,goitre|nodule thyroïdien|nodules thyroïdiens|thyroïde|maladie de la thyroïde|probleme de thyroïde|الغدة الدرقية|الغدة,false,false
+CND_ADRENAL,CONDITION,Insuffisance surrénale (maladie d'Addison),قصور الغدة الكظرية,,,,insuffisance surrénale|maladie d'addison|addison,false,false
+CND_CUSHING,CONDITION,Maladie de Cushing,داء كوشينغ,,,,cushing|syndrome de cushing|hypercorticisme,false,false
+CND_PITUITARY,CONDITION,Maladie de l'hypophyse,مرض الغدة النخامية,,,,adénome hypophysaire|hypophyse|hyperprolactinémie|adénome a prolactine,false,false
+CND_GOUT,CONDITION,Goutte (acide urique élevé),النقرس (ارتفاع حمض اليوريك),,,,goutte|crise de goutte|acide urique|hyperuricemie|نقرس,true,false
+CND_OSTEOPOROSIS,CONDITION,Ostéoporose,هشاشة العظام,,,,ostéopénie|هشاشة,true,false
+CND_OSTEOMALACIA,CONDITION,Ostéomalacie (os fragiles par manque de phosphore ou de vitamine D),لين العظام,,,,ostéomalacie|rachitisme,true,false
+CND_OSTEOARTHRITIS,CONDITION,Arthrose,خشونة المفاصل,,,,gonarthrose|coxarthrose|cervicarthrose|خشونة|خشونة الركبة,true,false
+CND_RHEUMATOID,CONDITION,Polyarthrite rhumatoïde,التهاب المفاصل الرثياني (الروماتويد),,,,polyarthrite|pr|rhumatisme|rhumatismes|روماتيزم|روماتويد,false,false
+CND_SPONDYLITIS,CONDITION,Spondylarthrite ankylosante,التهاب الفقار اللاصق,,,,spondylarthrite|spondylarthropathie|spa,false,false
+CND_LUPUS,CONDITION,Lupus,الذئبة الحمراء,,,,lupus érythémateux disséminé|led|ذئبة,false,false
+CND_CONNECTIVE_TISSUE,CONDITION,"Maladie du tissu conjonctif (sclérodermie, Gougerot-Sjögren)",مرض النسيج الضام (تصلب الجلد، شوغرن),,,,sclérodermie|gougerot-sjögren|gougerot|sjögren|connectivite|connectivite mixte|dermatomyosite,false,false
+CND_BEHCET,CONDITION,Maladie de Behçet,داء بهجت,,,,behçet|بهجت,false,false
+CND_VASCULITIS,CONDITION,Vascularite,التهاب الأوعية الدموية,,,,horton|maladie de horton|périartérite,false,false
+CND_FMF,CONDITION,Fièvre méditerranéenne familiale (maladie périodique),حمى البحر المتوسط العائلية,,,,fièvre méditerranéenne familiale|maladie périodique|fmf,false,false
+CND_FIBROMYALGIA,CONDITION,Fibromyalgie,الفيبروميالجيا,,,,,true,false
+CND_HERNIATED_DISC,CONDITION,Hernie discale ou sciatique,انزلاق غضروفي أو عرق النسا,,,,hernie discale|sciatique|lombalgie chronique|mal de dos chronique|انزلاق غضروفي|عرق النسا|ديسك,true,false
+CND_MIGRAINE,CONDITION,Migraine,الشقيقة (الصداع النصفي),,,,migraines|شقيقة|صداع نصفي,true,false
+CND_CHRONIC_HEADACHE,CONDITION,Maux de tête presque tous les jours,صداع شبه يومي,,,,céphalées chroniques|maux de tête chroniques|céphalée chronique|صداع مزمن,true,false
+CND_EPILEPSY,CONDITION,Épilepsie,الصرع,,,,crises d'épilepsie|épileptique|convulsions|صرع,true,true
+CND_PARKINSON,CONDITION,Maladie de Parkinson,داء باركنسون,,,,parkinson|باركنسون,true,false
+CND_ALZHEIMER,CONDITION,Maladie d'Alzheimer ou démence,ألزهايمر أو الخرف,,,,alzheimer|maladie d'alzheimer|démence|خرف|ألزهايمر,true,false
+CND_MULTIPLE_SCLEROSIS,CONDITION,Sclérose en plaques,التصلب المتعدد,,,,sep|تصلب لويحي,false,false
+CND_MYASTHENIA,CONDITION,Myasthénie,الوهن العضلي,,,,myasthénie grave,false,false
+CND_NEUROPATHY,CONDITION,Neuropathie,اعتلال الأعصاب,,,,neuropathie diabétique|névralgie|névralgie du trijumeau,true,false
+CND_VERTIGO,CONDITION,Vertiges ou maladie de Ménière,الدوار أو داء منيير,,,,vertiges|vertige|maladie de ménière|ménière|دوخة|دوار,true,false
+CND_DEPRESSION,CONDITION,Dépression,الاكتئاب,,,,dépressif|اكتئاب,true,false
+CND_ANXIETY,CONDITION,Anxiété ou crises de panique,القلق أو نوبات الهلع,,,,anxiété|angoisse|crises d'angoisse|crise de panique|attaque de panique|trouble panique|toc|قلق|هلع,true,false
+CND_BIPOLAR,CONDITION,Trouble bipolaire,الاضطراب ثنائي القطب,,,,bipolaire|bipolarité|ثنائي القطب,true,false
+CND_SCHIZOPHRENIA,CONDITION,Schizophrénie ou psychose,الفصام أو الذهان,,,,schizophrénie|psychose|فصام,true,false
+CND_ADHD,CONDITION,Trouble de l'attention (TDAH),اضطراب نقص الانتباه,,,,tdah|hyperactivité|trouble de l'attention|adhd,true,false
+CND_AUTISM,CONDITION,Autisme,التوحد,,,,tsa|توحد,true,false
+CND_INSOMNIA,CONDITION,Insomnie,الأرق,,,,troubles du sommeil|أرق,true,false
+CND_EATING_DISORDER,CONDITION,"Anorexie, dénutrition ou amaigrissement important",فقدان الشهية المرضي أو سوء التغذية,,,,anorexie|anorexie mentale|boulimie|dénutrition|malnutrition|amaigrissement|cachexie|سوء التغذية,false,false
+CND_ALCOHOLISM,CONDITION,Dépendance à l'alcool,الإدمان على الكحول,,,,alcoolisme|sevrage alcoolique,false,false
+CND_ANAEMIA,CONDITION,Anémie,فقر الدم,,,,anémie ferriprive|carence en fer|manque de fer|فقر دم|أنيميا,true,true
+CND_G6PD,CONDITION,Déficit en G6PD (favisme),نقص إنزيم G6PD (أنيميا الفول),,,,g6pd|déficit en g6pd|favisme|déficit g6pd|أنيميا الفول|الفوال|نقص الخميرة,false,false
+CND_THALASSAEMIA,CONDITION,Thalassémie,الثلاسيميا,,,,bêta-thalassémie|ثلاسيميا,false,false
+CND_SICKLE_CELL,CONDITION,Drépanocytose,فقر الدم المنجلي,,,,anémie falciforme|أنيميا منجلية,false,false
+CND_HAEMOPHILIA,CONDITION,Hémophilie ou trouble de la coagulation,الهيموفيليا أو اضطراب تخثر الدم,,,,hémophilie|maladie de willebrand|willebrand|trouble de la coagulation|هيموفيليا|الناعور,false,false
+CND_LOW_PLATELETS,CONDITION,Plaquettes basses,نقص الصفائح الدموية,,,,thrombopénie|purpura thrombopenique|pti,false,false
+CND_CANCER,CONDITION,Cancer (traité ou récent),السرطان (تحت العلاج أو حديث),,,,cancer|tumeur|chimiothérapie|radiothérapie|leucémie|lymphome|myelome|métastases|cancer du sein|cancer de la prostate|cancer du côlon|سرطان|ورم,false,false
+CND_TRANSPLANT,CONDITION,Greffe d'organe,زراعة عضو,,,,greffe|greffe de rein|transplantation|زراعة الكلى,false,false
+CND_IMMUNODEFICIENCY,CONDITION,"Défenses affaiblies (VIH, déficit immunitaire)",ضعف المناعة (فيروس نقص المناعة أو غيره),,,,vih|sida|hiv|déficit immunitaire|immunodépression|immunodéprimé|neutropenie|نقص المناعة|سيدا,false,false
+CND_SPLENECTOMY,CONDITION,Rate retirée,استئصال الطحال,,,,splénectomie|asplénie|sans rate,false,false
+CND_SARCOIDOSIS,CONDITION,Sarcoïdose,الساركويد,,,,,false,false
+CND_PSORIASIS,CONDITION,Psoriasis,الصدفية,,,,صدفية,true,false
+CND_ECZEMA,CONDITION,Eczéma (dermatite atopique),الإكزيما (التهاب الجلد التأتبي),,,,eczéma|dermatite atopique|dermatite|اكزيما,true,false
+CND_CHRONIC_URTICARIA,CONDITION,Urticaire chronique ou œdème de Quincke,شرى مزمن أو وذمة وعائية,,,,urticaire chronique|urticaire|oedeme de quincke|angio-oedeme|شرى,true,false
+CND_ROSACEA,CONDITION,Rosacée,الوردية,,,,couperose,true,false
+CND_VITILIGO,CONDITION,Vitiligo,البهاق,,,,بهاق,true,false
+CND_ACNE_CHRONIC,CONDITION,Acné traitée,حب الشباب (تحت العلاج),,,,acné|حب الشباب,true,false
+CND_CHICKENPOX,CONDITION,Varicelle en ce moment,جدري الماء حاليًا,,,,varicelle|bouton d'eau|جدري الماء|بوشوكة,true,false
+CND_SHINGLES,CONDITION,Zona,الحزام الناري,,,,حزام ناري,true,false
+CND_HERPES,CONDITION,Herpès (boutons de fièvre),الهربس (حبوب الحمى),,,,herpès|bouton de fièvre|herpès labial|هربس,true,false
+CND_GLAUCOMA,CONDITION,Glaucome,الغلوكوما (المياه الزرقاء),,,,tension dans l'oeil|hypertension oculaire|الماء الأزرق|غلوكوما,true,false
+CND_CATARACT,CONDITION,Cataracte,الساد (المياه البيضاء),,,,الماء الأبيض,true,false
+CND_MACULAR,CONDITION,"Maladie de la rétine (DMLA, rétinopathie)",مرض شبكية العين,,,,dmla|dégénérescence maculaire|rétinopathie|rétinopathie diabétique,true,false
+CND_MYOPIA,CONDITION,Myopie ou autre défaut de vue,قصر النظر أو عيب بصري آخر,,,,myopie|astigmatisme|hypermetropie|presbytie|lunettes|قصر النظر,true,false
+CND_HEARING_LOSS,CONDITION,Surdité ou acouphènes,ضعف السمع أو طنين الأذن,,,,surdité|acouphènes|malentendant|طنين,true,false
+CND_PROSTATE,CONDITION,Prostate augmentée (adénome),تضخم البروستاتا,,,,prostate|adénome de la prostate|hypertrophie de la prostate|hbp|البروستاتا|بروستاتا,true,false
+CND_OVERACTIVE_BLADDER,CONDITION,Vessie hyperactive ou incontinence,فرط نشاط المثانة أو السلس,,,,vessie hyperactive|incontinence|incontinence urinaire|énurésie|سلس البول,true,false
+CND_RECURRENT_UTI,CONDITION,Infections urinaires à répétition,التهابات بولية متكررة,,,,infection urinaire|infections urinaires|cystite|cystites a répétition|التهاب المسالك البولية,true,false
+CND_ERECTILE,CONDITION,Troubles de l'érection,ضعف الانتصاب,,,,impuissance|dysfonction erectile,true,false
+CND_PCOS,CONDITION,Ovaires polykystiques,تكيس المبايض,,,,sopk|syndrome des ovaires polykystiques|تكيس المبايض,true,false
+CND_ENDOMETRIOSIS,CONDITION,Endométriose,الانتباذ البطاني الرحمي,,,,بطانة الرحم المهاجرة,true,false
+CND_FIBROIDS,CONDITION,Fibrome de l'utérus,ورم ليفي في الرحم,,,,fibrome|fibromes|fibrome uterin|تليف الرحم,true,false
+CND_INFERTILITY,CONDITION,Difficulté à avoir un enfant (traitement en cours),علاج تأخر الإنجاب,,,,infertilité|pma|fiv|stérilité,true,false
+CND_MENOPAUSE,CONDITION,Ménopause,سن اليأس,,,,,true,false
+CND_PORPHYRIA,CONDITION,Porphyrie,البرفيرية,,,,,false,false
+CND_PKU,CONDITION,Phénylcétonurie,بيلة الفينيل كيتون,,,,pcu,false,false
+CND_HYPERKALAEMIA,CONDITION,Potassium trop élevé,ارتفاع البوتاسيوم,,,,hyperkaliemie|potassium élevé,false,false
+CND_LOW_SALT_DIET,CONDITION,Régime sans sel ou pauvre en potassium,حمية قليلة الملح أو البوتاسيوم,,,,régime sans sel|sans sel|régime pauvre en sel|régime pauvre en potassium|حمية بدون ملح,true,false
+CND_DEHYDRATION_PRONE,CONDITION,Déshydratation récente,جفاف حديث,,,,déshydratation|جفاف,true,false
+CND_DOWN,CONDITION,Trisomie 21,متلازمة داون,,,,trisomie|syndrome de down|متلازمة داون,false,false
+CND_CEREBRAL_PALSY,CONDITION,Paralysie cérébrale,الشلل الدماغي,,,,infirmite motrice cérébrale|شلل دماغي,false,false
+CND_BARIATRIC,CONDITION,Opération de l'estomac pour maigrir,جراحة السمنة,,,,sleeve|bypass gastrique|bypass|anneau gastrique|chirurgie bariatrique|chirurgie de l'obésité|تكميم المعدة,true,false
+CND_BRUCELLOSIS,CONDITION,Brucellose,الحمى المالطية,,,,fièvre de malte|حمى مالطية,false,false
+CND_MALARIA,CONDITION,Paludisme,الملاريا,,,,malaria|ملاريا,false,false
+MDT_ACIDE_ACETYLSALICYLIQUE,MEDICATION,Aspirine (acide acétylsalicylique),أسبرين,,acide acetylsalicylique,NSAID|ANTIPLATELET|ANTACID_SPACING,aspirine|aspirin|kardegic|aspegic|aspirine protect|أسبرين|الأسبرين|acide acetylsalicylique|acetylsalicylate de lysine|actalgine|aspegic pdre|aspirine ph|aspiryl|cardiocine|trombyl,true,true
+MDT_AMLODIPINE,MEDICATION,Amlodipine,أملوديبين,,amlodipine,HYPERTENSION_MEDICINE,amlodep|amlodis|amlor|amlotens|cardepine|lodepine|lodipex|lowrac|mibral|tensynel,true,true
+MDT_IBUPROFEN,MEDICATION,Ibuprofène,إيبوبروفين,,ibuprofen,NSAID,advil|brufen|nurofen|ibuprofen|إيبوبروفين|adofen|adofen menthol|buprofen|cycloff|dolven|gelufene|ibucare|ibuphil|ibuphil enf-nour|ibuphil enfant|ibuphil gel|ibuphil gel menthole|ibuprane|moment|neobrufen|novafen|painofen|painofen enfant|upfen|vitfen,true,true
+MDT_INSULINE,MEDICATION,Insuline,أنسولين,,insuline,DIABETES_MEDICINE,lantus|novorapid|levemir|أنسولين|الأنسولين|actrapid|actrapid penfill|apidra solostar|glargen|insulatard hm|insulatard hm penfill|insuman basal|insuman comb|insuman rapid|jusline|jusline n|jusline r|lantus solostar|levemir flexpen|mixtard|novomix|novorapid flexpen|ryzodeg flex touch|semglee|toujeo solostar|tresiba flextouch,true,true
+MDT_LEVOTHYROXINE,MEDICATION,Lévothyroxine,ليفوثيروكسين,,levothyroxine,ANTACID_SPACING,levothyrox|l-thyroxine|berlthyrox|l-thyroxin bc|thyro|thyrofix,true,true
+MDT_METFORMINE,MEDICATION,Metformine,ميتفورمين,,metformine,DIABETES_MEDICINE,glucophage|stagid|ميتفورمين|diabiphage|diabitos|diaformine|dialon|formidiab|glucophage retard|mefor|metforal,true,true
+MDT_OMEPRAZOLE,MEDICATION,Oméprazole,أوميبرازول,,omeprazole,,mopral|belifax|gastral|ipproton|maalox controle|meprazol|omezol|opraalox|oprazole|risek,true,true
+MDT_PARACETAMOL,MEDICATION,Paracétamol,باراسيتامول,,paracetamol,ANALGESIC,doliprane|efferalgan|panadol|dafalgan|acetaminophene|باراسيتامول|adol|adoline|algesic|algidol|analgan|apyrex|cetamol|dolel|doliprane sachet|dolopro|fresidol|novadol|parac info|paracetamol i|paracetamol i ps grand|paracetyl|paradol|paralgyl|paralvit|paramed|parlvit|perfalgan|stopalgic,true,true
+MDT_PREDNISOLONE,MEDICATION,Prednisolone,بريدنيزولون,,prednisolone,CORTICOSTEROID|ANTACID_SPACING,copred|copred odt|prednicort|primapred|solupred|vitapred|vitapred coimp orodis,true,true
+MDT_WARFARIN,MEDICATION,Warfarine (anticoagulant),وارفارين (مضاد للتخثر),,warfarin,ANTICOAGULANT|VITAMIN_K_ANTAGONIST,coumadine|warfarine,true,true
+MDT_ACAMPROSATE,MEDICATION,Acamprosate,Acamprosate,,acamprosate,,aotal,false,false
+MDT_ACARBOSE,MEDICATION,Acarbose,Acarbose,,acarbose,DIABETES_MEDICINE,acarlyse|alpha-glucoff|carboless|glucor|glufix|glycarbose,true,false
+MDT_ACEBUTOLOL,MEDICATION,Acébutolol,Acébutolol,,acebutolol,BETA_BLOCKER,cebutol|cebutral|sectral|tensiol,true,false
+MDT_ACECLOFENAC,MEDICATION,Acéclofénac,Acéclofénac,,aceclofenac,NSAID,cartrex,true,false
+MDT_ACENOCOUMAROL,MEDICATION,Acénocoumarol,Acénocoumarol,,acenocoumarol,ANTICOAGULANT|VITAMIN_K_ANTAGONIST,sintrom|anticoagulant|anticoagulants,true,false
+MDT_ACETAZOLAMIDE,MEDICATION,Acétazolamide,Acétazolamide,,acetazolamide,DIURETIC,diamox,true,false
+MDT_ACETYL_D_LEUCINE,MEDICATION,Acétyl-d-leucine,Acétyl-d-leucine,,acetyl-d-leucine,,tanganil,true,false
+MDT_ACETYLCYSTEINE,MEDICATION,Acétylcystéine,Acétylcystéine,,acetylcysteine,,mucare|mucolator|mucolyse|muculator,true,false
+MDT_ACICLOVIR,MEDICATION,Aciclovir,Aciclovir,,aciclovir,,antivir|avaltex|ciclovirax|herpex|urpex|zovirax,true,false
+MDT_ACIDE_AZELAIQUE,MEDICATION,Acide azélaïque,Acide azélaïque,,acide azelaique,,rosacne,false,false
+MDT_ACIDE_CITRIQUE,MEDICATION,Acide citrique,Acide citrique,,acide citrique,ANTACID_SPACING,foncitril,true,false
+MDT_ACIDE_FOLIQUE,MEDICATION,Acide folique,حمض الفوليك,,acide folique,,folicum,true,false
+MDT_ACIDE_FUSIDIQUE,MEDICATION,Acide fusidique,Acide fusidique,,acide fusidique,,afucid|afusidic|dermocine|fucidine|fucithalmic|fumidex|fusibacter|fusimax|optifucin|tricidine|uciderm,true,false
+MDT_ACIDE_MEFENAMIQUE,MEDICATION,Acide méfénamique,Acide méfénamique,,acide mefenamique,NSAID,dysman|fenamyl|fendol|inflamyl|inflamyl fort|mefalgic|mefenal,true,false
+MDT_ACIDE_N_ACETYL_ASPARTYL_GLUTAMIQUE,MEDICATION,Acide n-acétyl-aspartyl-glutamique,Acide n-acétyl-aspartyl-glutamique,,acide n-acetyl-aspartyl-glutamique,,naabak,false,false
+MDT_ACIDE_NIFLUMIQUE,MEDICATION,Acide niflumique,Acide niflumique,,acide niflumique,NSAID,inflocine|nifluderm|niflugel|niflumic|nifluril,true,false
+MDT_ACIDE_TIAPROFENIQUE,MEDICATION,Acide tiaprofénique,Acide tiaprofénique,,acide tiaprofenique,NSAID,bi-tiapram|flanid|inflagam|surgam|tiagam|tiapram,true,false
+MDT_ACIDE_URIDINE_5_TRIPHOSPHORIQUE,MEDICATION,Acide uridine-5' triphosphorique,Acide uridine-5' triphosphorique,,acide uridine-5' triphosphorique,,uteplex|utp,false,false
+MDT_ACIDE_URSODESOXYCHOLIQUE,MEDICATION,Acide ursodésoxycholique,Acide ursodésoxycholique,,acide ursodesoxycholique,BOUND_BY_ANTACID,ursobilane|ursolvan,true,false
+MDT_ACIDE_VALPROIQUE,MEDICATION,Acide valproïque,حمض الفالبرويك,,acide valproique,HEPATOTOXIC,depakine|depakine chrono|tripakine|valoxine|valproate de sodium,true,false
+MDT_ACITRETINE,MEDICATION,Acitrétine,Acitrétine,,acitretine,,novatretin,false,false
+MDT_ADALIMUMAB,MEDICATION,Adalimumab,Adalimumab,,adalimumab,,humira,false,false
+MDT_ADAPALENE,MEDICATION,Adapalène,Adapalène,,adapalene,,differine,true,false
+MDT_ADENOSINE,MEDICATION,Adénosine,Adénosine,,adenosine,,atepadene,false,false
+MDT_AGOMELATINE,MEDICATION,Agomélatine,Agomélatine,,agomelatine,,valdoxan,false,false
+MDT_ALBENDAZOLE,MEDICATION,Albendazole,Albendazole,,albendazole,,nemacest|z zole|zendis,true,false
+MDT_ALENDRONATE,MEDICATION,Alendronate,Alendronate,,alendronate,ANTACID_SPACING,fosalen,true,false
+MDT_ALFACALCIDOL,MEDICATION,Alfacalcidol,Alfacalcidol,,alfacalcidol,,alfacaps|un-alfa,true,false
+MDT_ALFUZOSINE,MEDICATION,Alfuzosine,Alfuzosine,,alfuzosine,,fuzocim|xaprost|xatral,true,false
+MDT_ALGINATE_DE_SODIUM,MEDICATION,Alginate de sodium,Alginate de sodium,,alginate de sodium,ANTACID,apyrosis|gaviscon,true,false
+MDT_ALIZAPRIDE,MEDICATION,Alizapride,Alizapride,,alizapride,,plitican,false,false
+MDT_ALLOPURINOL,MEDICATION,Allopurinol,ألوبيورينول,,allopurinol,,alloric|purinol,true,false
+MDT_ALMOTRIPTAN,MEDICATION,Almotriptan,Almotriptan,,almotriptan,,almogran,true,false
+MDT_ALOGLIPTINE,MEDICATION,Alogliptine,Alogliptine,,alogliptine,DIABETES_MEDICINE,vipidia,true,false
+MDT_ALPHA_AMYLASE,MEDICATION,Alpha-amylase,Alpha-amylase,,alpha-amylase,,maxilase|supramylase,false,false
+MDT_ALPRAZOLAM,MEDICATION,Alprazolam,Alprazolam,,alprazolam,,xanax|xanax retard,true,false
+MDT_AMANTADINE,MEDICATION,Amantadine,Amantadine,,amantadine,,amantex,false,false
+MDT_AMBROXOL,MEDICATION,Ambroxol,Ambroxol,,ambroxol,,acticil|ambrogam|flumax|muxol|muxol fort|surbronc,true,false
+MDT_AMIODARONE,MEDICATION,Amiodarone,Amiodarone,,amiodarone,HEPATOTOXIC,amiocard|cordarone|ricardyl|sedacoron,true,false
+MDT_AMISULPRIDE,MEDICATION,Amisulpride,Amisulpride,,amisulpride,,amipride|solarid|solian|zofrid|zolen,true,false
+MDT_AMITRIPTYLINE,MEDICATION,Amitriptyline,Amitriptyline,,amitriptyline,,amytril|laroxyl,true,false
+MDT_AMOROLFINE,MEDICATION,Amorolfine,Amorolfine,,amorolfine,,loceryl amorolfine,true,false
+MDT_AMOXICILLINE,MEDICATION,Amoxicilline,أموكسيسيلين,,amoxicilline,,amoxal|amoxil|amoxil im iv|clamoxyl|clamoxyl dispersible|galamox|hiconcil|novamox|penamox|saifoxyl|saifoxyl gle|saifoxyl pdre,true,false
+MDT_AMPHOTERICINE_B,MEDICATION,Amphotericine b,Amphotericine b,,amphotericine b,,fungizone,false,false
+MDT_AMPICILLINE,MEDICATION,Ampicilline,Ampicilline,,ampicilline,,ampicil|ampicil im iv,true,false
+MDT_ANASTROZOLE,MEDICATION,Anastrozole,Anastrozole,,anastrozole,,arimidex,false,false
+MDT_APERMILAST,MEDICATION,Apermilast,Apermilast,,apermilast,,apriva,false,false
+MDT_APIXABAN,MEDICATION,Apixaban,Apixaban,,apixaban,ANTICOAGULANT,antixa|apixadis|apixan|eliquis|elixtra,true,false
+MDT_ARGININE_ASPARTATE,MEDICATION,Arginine aspartate,Arginine aspartate,,arginine aspartate,,sargenor,false,false
+MDT_ARIPIPRAZOLE,MEDICATION,Aripiprazole,Aripiprazole,,aripiprazole,,abilicare|abilify|abilipra|trobipol,true,false
+MDT_ATENOLOL,MEDICATION,Aténolol,Aténolol,,atenolol,BETA_BLOCKER|ANTACID_SPACING,atenor|hypoten|inicard|tenormine,true,false
+MDT_ATOMOXETINE,MEDICATION,Atomoxétine,Atomoxétine,,atomoxetine,,strattera,false,false
+MDT_ATORVASTATINE,MEDICATION,Atorvastatine,أتورفاستاتين,,atorvastatine,CHOLESTEROL_MEDICINE,tahor|ator|atorvex|atrovast|choldown|cholestyl|laptor|statinor|tavastor|torva,true,false
+MDT_ATROPINE,MEDICATION,Atropine,Atropine,,atropine,,,false,false
+MDT_ATTAPULGITE,MEDICATION,Attapulgite,Attapulgite,,attapulgite,ADSORBENT,actapulgite,true,false
+MDT_AZATHIOPRINE,MEDICATION,Azathioprine,Azathioprine,,azathioprine,,imuran|imurek|imurel,false,false
+MDT_AZELASTINE,MEDICATION,Azélastine,Azélastine,,azelastine,,allergodil|azeal,true,false
+MDT_AZITHROMYCINE,MEDICATION,Azithromycine,أزيثروميسين,,azithromycine,BOUND_BY_ANTACID,azacine|azithro|azithrocine|azitral|azitromin duo|azitromin trio|azix|azro|azyter|trimax|trimax uno|zithrocare|zithromax|zithromax uno|zitro|zitromax|zomax,true,false
+MDT_BACILLUS_CLAUSII,MEDICATION,Bacillus clausii,Bacillus clausii,,bacillus clausii,,enterogermina,true,false
+MDT_BACLOFENE,MEDICATION,Baclofène,Baclofène,,baclofene,,liorefen|pms-baclofen,false,false
+MDT_BARICITINIB,MEDICATION,Baricitinib,Baricitinib,,baricitinib,,olumiant,false,false
+MDT_BECLOMETASONE,MEDICATION,Béclométasone,Béclométasone,,beclometasone,ASTHMA_MEDICINE,beclo-asma|beclojet|beclonil|beclospin|beconase|clenil|clenil forte|cortis|cortis sus/inha|miflasone|rinoclenil,true,false
+MDT_BENAZEPRIL,MEDICATION,Bénazépril,Bénazépril,,benazepril,ACE_ARB,cibacene,true,false
+MDT_BENZALKONIUM_CHLORURE,MEDICATION,Chlorure de benzalkonium,Chlorure de benzalkonium,,benzalkonium chlorure,,benzalkonium chlorure|pharmatex,false,false
+MDT_BENZATHINE_BENZYLPENICILLINE,MEDICATION,Benzathine benzylpénicilline,Benzathine benzylpénicilline,,benzathine benzylpenicilline,,penitard|retarpen|tardipen,true,false
+MDT_BENZOATE_DE_BENZYLE,MEDICATION,Benzoate de benzyle,Benzoate de benzyle,,benzoate de benzyle,,ascalol,false,false
+MDT_BENZODODECINIUM,MEDICATION,Benzododecinium,Benzododecinium,,benzododecinium,,benzosept,false,false
+MDT_BENZYDAMINE,MEDICATION,Benzydamine,Benzydamine,,benzydamine,,benzydex|verax|verax blu,false,false
+MDT_BENZYLPENICILLINE,MEDICATION,Benzylpénicilline,Benzylpénicilline,,benzylpenicilline,,penicilline g,false,false
+MDT_BENZYLTHIOURACILE,MEDICATION,Benzylthiouracile,Benzylthiouracile,,benzylthiouracile,,basdene,false,false
+MDT_BETA_ALANINE,MEDICATION,Bêta-alanine,Bêta-alanine,,beta-alanine,,abufene,false,false
+MDT_BETAHISTINE,MEDICATION,Bétahistine,Bétahistine,,betahistine,,betagam|betaserc|serc,true,false
+MDT_BETAMETHASONE,MEDICATION,Bétaméthasone,Bétaméthasone,,betamethasone,CORTICOSTEROID|ANTACID_SPACING,alergosone|betacort|betasone|betastene|celasone|celestene|celestene chronodose|dermosone|dimetasone|diprostene|suprasone|suprastene|valecort,true,false
+MDT_BETASITOSTEROL,MEDICATION,Bêtasitostérol,Bêtasitostérol,,betasitosterol,,mebo,false,false
+MDT_BETAXOLOL,MEDICATION,Bétaxolol,Bétaxolol,,betaxolol,BETA_BLOCKER,betoptic|kerlone|ketaxol|keval,true,false
+MDT_BEZAFIBRATE,MEDICATION,Bézafibrate,Bézafibrate,,bezafibrate,CHOLESTEROL_MEDICINE,befizal,true,false
+MDT_BICLOTYMOL,MEDICATION,Biclotymol,Biclotymol,,biclotymol,,hexaspray|humex mal de gorge|humex mal de gorge miel citron,true,false
+MDT_BILASTINE,MEDICATION,Bilastine,Bilastine,,bilastine,,bilaska|inorial,true,false
+MDT_BIMATOPROST,MEDICATION,Bimatoprost,Bimatoprost,,bimatoprost,,lumigan,true,false
+MDT_BIPERIDENE,MEDICATION,Bipéridène,Bipéridène,,biperidene,,akineton|akiriden,false,false
+MDT_BISACODYL,MEDICATION,Bisacodyl,Bisacodyl,,bisacodyl,BOUND_BY_ANTACID,contalax|dulcolax,true,false
+MDT_BISOPROLOL,MEDICATION,Bisoprolol,بيسوبرولول,,bisoprolol,BETA_BLOCKER,cardensiel|detensiel|biprocard|bisocor|bisopral|bisotens|bonacor|cincor|evocor,true,false
+MDT_BOLDINE,MEDICATION,Boldine,Boldine,,boldine,,oxyboldine,false,false
+MDT_BRIMONIDINE,MEDICATION,Brimonidine,Brimonidine,,brimonidine,,alphacol|alphacol free|alphagan,true,false
+MDT_BRINZOLAMIDE,MEDICATION,Brinzolamide,Brinzolamide,,brinzolamide,,azopt,true,false
+MDT_BROMAZEPAM,MEDICATION,Bromazépam,Bromazépam,,bromazepam,,anxiomyl|diroxyl|lexomil,true,false
+MDT_BROMHEXINE,MEDICATION,Bromhexine,Bromhexine,,bromhexine,,bromisol|mucolyte,true,false
+MDT_BROMOCRIPTINE,MEDICATION,Bromocriptine,Bromocriptine,,bromocriptine,,ronalin,false,false
+MDT_BROMOGALACTOGLUCONATE_DE_CALCIUM,MEDICATION,Bromogalactogluconate de calcium,Bromogalactogluconate de calcium,,bromogalactogluconate de calcium,,calcibronat,false,false
+MDT_BUDESONIDE,MEDICATION,Budésonide,Budésonide,,budesonide,ASTHMA_MEDICINE,aeronide|airycort|bercum|budena|cortinase|desonid|eolide easy flow|miflonide|pulmicort|rhinocort,true,false
+MDT_BUMETANIDE,MEDICATION,Bumétanide,Bumétanide,,bumetanide,DIURETIC,burinex,true,false
+MDT_BUPRENORPHINE,MEDICATION,Buprénorphine,Buprénorphine,,buprenorphine,,subutex|temgesic,false,false
+MDT_BUPROPION,MEDICATION,Bupropion,Bupropion,,bupropion,,zyban,false,false
+MDT_BUSPIRONE,MEDICATION,Buspirone,Buspirone,,buspirone,,buspar,true,false
+MDT_BUTAMIRATE,MEDICATION,Butamirate,Butamirate,,butamirate,,dricod,false,false
+MDT_BUTYLSCOPOLAMINE,MEDICATION,Butylscopolamine,Butylscopolamine,,butylscopolamine,,buscopan,true,false
+MDT_CABERGOLINE,MEDICATION,Cabergoline,Cabergoline,,cabergoline,,cabergol|caberlex|dostinex|hypolactine|prolact,true,false
+MDT_CALCIPOTRIOL,MEDICATION,Calcipotriol,Calcipotriol,,calcipotriol,,daivonex,true,false
+MDT_CALCIUM,MEDICATION,Calcium,كالسيوم,,calcium,,calciboise|calcifast|calcitop|calcium sandoz|calperos|calplus|chlorure de calcium|densical|tonucal,true,false
+MDT_CANDESARTAN,MEDICATION,Candésartan,Candésartan,,candesartan,ACE_ARB,aralead|atacand|mono-etiken|presscand,true,false
+MDT_CAPECITABINE,MEDICATION,Capécitabine,Capécitabine,,capecitabine,,xeloda,false,false
+MDT_CAPTOPRIL,MEDICATION,Captopril,Captopril,,captopril,ACE_ARB,actopril|capocard|capril|capto-pril alliance|convertal|hypotensyl|lopril|tensopril,true,false
+MDT_CARBAMAZEPINE,MEDICATION,Carbamazépine,كاربامازيبين,,carbamazepine,ENZYME_INDUCER,carbatol|taver|tegretol,true,false
+MDT_CARBIMAZOLE,MEDICATION,Carbimazole,Carbimazole,,carbimazole,,neomercazole,false,false
+MDT_CARBOCISTEINE,MEDICATION,Carbocistéine,Carbocistéine,,carbocisteine,,bronchokod|bronchothiol|bronchotux|carbogam|carbostine|drill expectorant|drill expectorant s. sucre|mucolare|mucosol|rhinathiol,true,false
+MDT_CARBOMERE,MEDICATION,Carbomère,Carbomère,,carbomere,,gel larmes gel opht|gel-larmes|lacryvisc|liposic|siccafluid,true,false
+MDT_CARIPRAZINE,MEDICATION,Cariprazine,Cariprazine,,cariprazine,,reagila,false,false
+MDT_CARMELLOSE,MEDICATION,Carmellose,Carmellose,,carmellose,,celluvisc,true,false
+MDT_CARTEOLOL,MEDICATION,Cartéolol,Cartéolol,,carteolol,BETA_BLOCKER,betacol|carteol,true,false
+MDT_CARVEDILOL,MEDICATION,Carvédilol,Carvédilol,,carvedilol,BETA_BLOCKER,cardilol|carvidol|karvex,true,false
+MDT_CEFADROXIL,MEDICATION,Céfadroxil,Céfadroxil,,cefadroxil,,cedrox|oracefal|saiforal,true,false
+MDT_CEFAZOLINE,MEDICATION,Céfazoline,Céfazoline,,cefazoline,,cefazol im|cefazol im iv,false,false
+MDT_CEFDINIR,MEDICATION,Cefdinir,Cefdinir,,cefdinir,,omnicef,true,false
+MDT_CEFIXIME,MEDICATION,Céfixime,Céfixime,,cefixime,,cefoken|faloxim|megacef|oroken|oroken nourr,true,false
+MDT_CEFOTAXIME,MEDICATION,Céfotaxime,Céfotaxime,,cefotaxime,,cefotim im|cefotim im iv,false,false
+MDT_CEFPODOXIME,MEDICATION,Cefpodoxime,Cefpodoxime,,cefpodoxime,ANTACID_SPACING,cefodox|orelox,true,false
+MDT_CEFTRIAXONE,MEDICATION,Céftriaxone,Céftriaxone,,ceftriaxone,,antibacin|cefapor iv|cefaxone im|cefaxone im iv sc|cefaxone im/iv|cefaxone iv|cefort|ceftriaxone labesfal iv|ceftriaxone panpharma|triaxone im|triaxone iv,false,false
+MDT_CEFUROXIME,MEDICATION,Céfuroxime,Céfuroxime,,cefuroxime,,u-cef|zinnat|zinox,true,false
+MDT_CELECOXIB,MEDICATION,Célécoxib,Célécoxib,,celecoxib,NSAID,adybrex|algibrex|artibrex|celebrex|celoxx|coxibrex|inflacox|inibrex|inicox|x-back,true,false
+MDT_CELIPROLOL,MEDICATION,Céliprolol,Céliprolol,,celiprolol,BETA_BLOCKER,celiprol,true,false
+MDT_CETHOXINIUM,MEDICATION,Céthoxinium,Céthoxinium,,cethoxinium,,visiodis,false,false
+MDT_CETIRIZINE,MEDICATION,Cétirizine,سيتيريزين,,cetirizine,,airgix|allergica|allertec|arhin|c-tolerge|cetrix|virlix|zyrtec,true,false
+MDT_CETRORELIX,MEDICATION,Cétrorélix,Cétrorélix,,cetrorelix,,cetrotide,false,false
+MDT_CHARBON_ACTIVE,MEDICATION,Charbon activé,Charbon activé,,charbon active,ADSORBENT,carbactive|carbophos,true,false
+MDT_CHLORHEXIDINE,MEDICATION,Chlorhexidine,Chlorhexidine,,chlorhexidine,,baseal|colluxid|eludril|hexident|septeal,true,false
+MDT_CHLOROQUINE,MEDICATION,Chloroquine,Chloroquine,,chloroquine,ANTACID_SPACING,nivaquine,true,false
+MDT_CHLOROTHIAZIDE,MEDICATION,Chlorothiazide,Chlorothiazide,,chlorothiazide,DIURETIC,,true,false
+MDT_CHLORPHENIRAMINE,MEDICATION,Chlorphéniramine,Chlorphéniramine,,chlorpheniramine,,chlorohistol,true,false
+MDT_CHLORPROMAZINE,MEDICATION,Chlorpromazine,Chlorpromazine,,chlorpromazine,ANTACID_SPACING,largactil,true,false
+MDT_CHLORTETRACYCLINE,MEDICATION,Chlortétracycline,Chlortétracycline,,chlortetracycline,ANTACID_SPACING,aureomycine|orecycline,true,false
+MDT_CHLORURE_DE_POTASSIUM,MEDICATION,Chlorure de potassium,Chlorure de potassium,,chlorure de potassium,POTASSIUM,kaleorid|kalinor retard,true,false
+MDT_CHLORURE_DE_SODIUM,MEDICATION,Chlorure de sodium,Chlorure de sodium,,sodium chloride,,larmes artificielles|physiol,true,false
+MDT_CHONDROITINE,MEDICATION,Chondroitine,Chondroitine,,chondroitine,,cartifor|cartilum|chondrosulf|lacrypos|structum,true,false
+MDT_CICLESONIDE,MEDICATION,Ciclésonide,Ciclésonide,,ciclesonide,ASTHMA_MEDICINE,alve-one,true,false
+MDT_CICLOPIROXOLAMINE,MEDICATION,Ciclopiroxolamine,Ciclopiroxolamine,,ciclopiroxolamine,,mycorex|mycoster|mycoster vernis|sebiprox,true,false
+MDT_CICLOSPORINE,MEDICATION,Ciclosporine,Ciclosporine,,ciclosporine,,neoral|sandimmun,false,false
+MDT_CIMETIDINE,MEDICATION,Cimétidine,Cimétidine,,cimetidine,ANTACID_SPACING,cimedine|mexine|unitag,true,false
+MDT_CINACALCET,MEDICATION,Cinacalcet,Cinacalcet,,cinacalcet,,mimpara,false,false
+MDT_CIPROFIBRATE,MEDICATION,Ciprofibrate,Ciprofibrate,,ciprofibrate,CHOLESTEROL_MEDICINE,lipanor,true,false
+MDT_CIPROFLOXACINE,MEDICATION,Ciprofloxacine,Ciprofloxacine,,ciprofloxacine,QUINOLONE|ANTACID_SPACING,cipro|ciprocine|ciprodar|ciproflex|ciprolon|cipromax|ciprosaiph|neofloxin|quinolox|sifloks|siprodis,true,false
+MDT_CITALOPRAM,MEDICATION,Citalopram,Citalopram,,citalopram,SEROTONIN,celopram,true,false
+MDT_CITRULLINE,MEDICATION,Citrulline,Citrulline,,citrulline,,stimol,false,false
+MDT_CLARITHROMYCINE,MEDICATION,Clarithromycine,Clarithromycine,,clarithromycine,,clamycine|clarid|clarimax|clarithro|dominar|klaromin|xylar|zeclar|zelid,true,false
+MDT_CLEMASTINE,MEDICATION,Clémastine,Clémastine,,clemastine,,tavegyl,true,false
+MDT_CLINDAMYCINE,MEDICATION,Clindamycine,Clindamycine,,clindamycine,ANTACID_SPACING,dalacine t topic,true,false
+MDT_CLOBAZAM,MEDICATION,Clobazam,Clobazam,,clobazam,,urbanyl,true,false
+MDT_CLOBETASOL,MEDICATION,Clobétasol,Clobétasol,,clobetasol,,clobex|dermocort|psoriacort|psoriacort gel capillaire|psoris,false,false
+MDT_CLODRONATE,MEDICATION,Clodronate,Clodronate,,clodronate,ANTACID_SPACING,bonefos,true,false
+MDT_CLOMIFENE,MEDICATION,Clomifène,Clomifène,,clomifene,,citom|serpafar,false,false
+MDT_CLOMIPRAMINE,MEDICATION,Clomipramine,Clomipramine,,clomipramine,SEROTONIN,anafranil,true,false
+MDT_CLONAZEPAM,MEDICATION,Clonazépam,Clonazépam,,clonazepam,,aklonil|pms clonazepam,true,false
+MDT_CLOPIDOGREL,MEDICATION,Clopidogrel,كلوبيدوغريل,,clopidogrel,ANTIPLATELET,plavix|clopix|cloven|copigrel|pidogrel|plagrel,true,false
+MDT_CLORAZEPATE,MEDICATION,Clorazépate,Clorazépate,,clorazepate,,tranxene,false,false
+MDT_CLOTRIMAZOLE,MEDICATION,Clotrimazole,Clotrimazole,,clotrimazole,,camysten|mycoten|mycoten vaginal cream,true,false
+MDT_CLOZAPINE,MEDICATION,Clozapine,Clozapine,,clozapine,,clozarem|leponex,false,false
+MDT_CODEINE,MEDICATION,Codéine,كودايين,,codeine,,codenfan|neo-codion,true,false
+MDT_COLCHICINE,MEDICATION,Colchicine,كولشيسين,,colchicine,,colchicina,false,false
+MDT_CORTISONE,MEDICATION,Cortisone,كورتيزون,,cortisone,CORTICOSTEROID,corticoide|corticoides,true,false
+MDT_COTRIMOXAZOLE,MEDICATION,Cotrimoxazole,Cotrimoxazole,,cotrimoxazole,POTASSIUM,bactekod|bactrim|bactrim forte|berlocid|cotrimox|sulfatrim,true,false
+MDT_CROMOGLYCATE_DE_SODIUM,MEDICATION,Cromoglycate de sodium,Cromoglycate de sodium,,cromoglycate de sodium,,unicrom,true,false
+MDT_CROTAMITON,MEDICATION,Crotamiton,Crotamiton,,crotamiton,,eurax|prurex,false,false
+MDT_CYCLOPENTOLATE,MEDICATION,Cyclopentolate,Cyclopentolate,,cyclopentolate,,cyclocol,false,false
+MDT_CYPROHEPTADINE,MEDICATION,Cyproheptadine,Cyproheptadine,,cyproheptadine,,cipractine|ciptadine,true,false
+MDT_CYPROTERONE,MEDICATION,Cyprotérone,Cyprotérone,,cyproterone,,androcur,false,false
+MDT_CYSTINE,MEDICATION,Cystine,Cystine,,cystine,,cystina,false,false
+MDT_DABIGATRAN,MEDICATION,Dabigatran,Dabigatran,,dabigatran,ANTICOAGULANT,pradaxa,true,false
+MDT_DALTEPARINE,MEDICATION,Daltéparine,Daltéparine,,dalteparine,ANTICOAGULANT,fragmin,true,false
+MDT_DANAZOL,MEDICATION,Danazol,Danazol,,danazol,HEPATOTOXIC,danatrol,true,false
+MDT_DAPAGLIFLOZINE,MEDICATION,Dapagliflozine,Dapagliflozine,,dapagliflozine,DIABETES_MEDICINE,divinus|forxiga|inovia,true,false
+MDT_DAPOXETINE,MEDICATION,Dapoxétine,Dapoxétine,,dapoxetine,SEROTONIN,dapox|doxenda|priligy,true,false
+MDT_DEFERASIROX,MEDICATION,Déférasirox,Déférasirox,,deferasirox,,exjade,false,false
+MDT_DEFERIPRONE,MEDICATION,Défériprone,Défériprone,,deferiprone,,ferriprox,false,false
+MDT_DEFLAZACORT,MEDICATION,Déflazacort,Déflazacort,,deflazacort,CORTICOSTEROID,,true,false
+MDT_DESLORATADINE,MEDICATION,Desloratadine,Desloratadine,,desloratadine,,aerius|allergus|clarius|deslor|desloryne|histam|lorinex,true,false
+MDT_DESMOPRESSINE,MEDICATION,Desmopressine,Desmopressine,,desmopressine,,minirin|minirinmelt lyophilisat oral,true,false
+MDT_DESOGESTREL,MEDICATION,Désogestrel,Désogestrel,,desogestrel,,moonia,true,false
+MDT_DESONIDE,MEDICATION,Désonide,Désonide,,desonide,,locapred|locatop,false,false
+MDT_DEXAMETHASONE,MEDICATION,Dexaméthasone,Dexaméthasone,,dexamethasone,CORTICOSTEROID|ANTACID_SPACING,dexamedis|dexamedis fort|dexone|maxidex|medaxon|medaxon fort|oradexan|unidex|unidex fort,true,false
+MDT_DEXCHLORPHENIRAMINE,MEDICATION,Dexchlorphéniramine,Dexchlorphéniramine,,dexchlorpheniramine,,allergamine|denir,true,false
+MDT_DEXKETOPROFENE,MEDICATION,Dexkétoprofène,Dexkétoprofène,,dexketoprofene,NSAID,enantyum,true,false
+MDT_DEXPANTHENOL,MEDICATION,Dexpanthenol,Dexpanthenol,,dexpanthenol,,corneregel,true,false
+MDT_DEXTROMETHORPHANE,MEDICATION,Dextrométhorphane,Dextrométhorphane,,dextromethorphane,,drill toux seche|drill toux seche dextrometorphane|novatoux|pectolyse|tussidane,true,false
+MDT_DEXTROPROPOXYPHENE,MEDICATION,Dextropropoxyphène,Dextropropoxyphène,,dextropropoxyphene,,,false,false
+MDT_DIAZEPAM,MEDICATION,Diazépam,Diazépam,,diazepam,,,true,false
+MDT_DICLOFENAC,MEDICATION,Diclofénac,ديكلوفيناك,,diclofenac,NSAID,voltarene|voltaren|dicloabak|diclobak|diclofen|diclofen gel|diclogesic|diclopal|dicloreum|flector tissugel ep|itami|medisium|volfenac|voltarene retard|votrex|votril|xedol|xedol emulgel,true,false
+MDT_DIENOGEST,MEDICATION,Diénogest,Diénogest,,dienogest,,vezia|visanne,true,false
+MDT_DIGOXINE,MEDICATION,Digoxine,ديجوكسين,,digoxine,CARDIAC_GLYCOSIDE|ANTACID_SPACING,digoxin,true,false
+MDT_DIHYDROERGOTOXINE,MEDICATION,Dihydroergotoxine,Dihydroergotoxine,,dihydroergotoxine,,ergokod,false,false
+MDT_DILTIAZEM,MEDICATION,Diltiazem,Diltiazem,,diltiazem,HYPERTENSION_MEDICINE,altiazem|bi-tildiem|cardiadil|mono-tiazem|mono-tildiem|tildiem,true,false
+MDT_DIOSMECTITE,MEDICATION,Diosmectite,Diosmectite,,diosmectite,ADSORBENT,smecta|gastrostop|smactyl|smectite,true,false
+MDT_DIOSMINE,MEDICATION,Diosmine,Diosmine,,diosmine,,diogam,true,false
+MDT_DIPHENHYDRAMINE,MEDICATION,Diphenhydramine,Diphenhydramine,,diphenhydramine,,nautamine,true,false
+MDT_DIPYRIDAMOLE,MEDICATION,Dipyridamole,Dipyridamole,,dipyridamole,ANTIPLATELET,procardin,true,false
+MDT_DISOPYRAMIDE,MEDICATION,Disopyramide,Disopyramide,,disopyramide,,rythmodan,false,false
+MDT_DOCUSATE_SODIQUE,MEDICATION,Docusate sodique,Docusate sodique,,docusate sodique,,laxagel|orilyse|waxsol,false,false
+MDT_DOLUTEGRAVIR,MEDICATION,Dolutegravir,Dolutegravir,,dolutegravir,,tivicay,false,false
+MDT_DOMPERIDONE,MEDICATION,Dompéridone,Dompéridone,,domperidone,,domper|dompyrex|dopidium|motilium|oroperidys|peridys|perilium|piradium|vomicalm,true,false
+MDT_DONEPEZIL,MEDICATION,Donépézil,Donépézil,,donepezil,,alzhecept|aricept|arizil|braval|donecept|dopezil|norocept|nozil,true,false
+MDT_DORZOLAMIDE,MEDICATION,Dorzolamide,Dorzolamide,,dorzolamide,,alzor|dorzo sp,true,false
+MDT_DOXAZOSINE,MEDICATION,Doxazosine,Doxazosine,,doxazosine,HYPERTENSION_MEDICINE,cardox,true,false
+MDT_DOXYCYCLINE,MEDICATION,Doxycycline,Doxycycline,,doxycycline,ANTACID_SPACING,doxy|monocline|tetradox|vibra|vibramycine n,true,false
+MDT_DRONEDARONE,MEDICATION,Dronédarone,Dronédarone,,dronedarone,HEART_MEDICINE,multaq,true,false
+MDT_DULAGLUTIDE,MEDICATION,Dulaglutide,Dulaglutide,,dulaglutide,DIABETES_MEDICINE,trulicity,true,false
+MDT_DULOXETINE,MEDICATION,Duloxétine,Duloxétine,,duloxetine,SEROTONIN,cymbalta,true,false
+MDT_DUTASTERIDE,MEDICATION,Dutastéride,Dutastéride,,dutasteride,,avodart,true,false
+MDT_DYDROGESTERONE,MEDICATION,Dydrogestérone,Dydrogestérone,,dydrogesterone,,duphaston,true,false
+MDT_EAU_OXYGENEE,MEDICATION,Eau oxygénée,Eau oxygénée,,eau oxygenee,,perox eau oxygenee stabilisee codex|perox pulverisateur,false,false
+MDT_EBASTINE,MEDICATION,Ébastine,Ébastine,,ebastine,,kestin,true,false
+MDT_ECONAZOLE,MEDICATION,Éconazole,Éconazole,,econazole,,ecorex|ecozyl|fongicil|gyno pevaryl|gyno-perozyl|mycoderm|mycoderme|perozyl|pevaryl,true,false
+MDT_EDOXABAN,MEDICATION,Édoxaban,Édoxaban,,edoxaban,ANTICOAGULANT,lixiana,true,false
+MDT_EFAVIRENZ,MEDICATION,Éfavirenz,Éfavirenz,,efavirenz,,sustiva,false,false
+MDT_ELETRIPTAN,MEDICATION,Élétriptan,Élétriptan,,eletriptan,,relpax,true,false
+MDT_EMPAGLIFLOZINE,MEDICATION,Empagliflozine,Empagliflozine,,empagliflozine,DIABETES_MEDICINE,empa|empazine|emperial|gliflodis|jardiance|rempag,true,false
+MDT_ENALAPRIL,MEDICATION,Énalapril,Énalapril,,enalapril,ACE_ARB,angiotec|enapril,true,false
+MDT_ENOXAPARINE,MEDICATION,Énoxaparine,Énoxaparine,,enoxaparine,ANTICOAGULANT,enoxa|enoxamed|lovenox,true,false
+MDT_ENTACAPONE,MEDICATION,Entacapone,Entacapone,,entacapone,,comtan,false,false
+MDT_EOSINE,MEDICATION,Éosine,Éosine,,eosine,,eosine aqueuse,false,false
+MDT_EPLERENONE,MEDICATION,Éplérénone,Éplérénone,,eplerenone,DIURETIC,inspra,true,false
+MDT_EPROSARTAN,MEDICATION,Éprosartan,Éprosartan,,eprosartan,ACE_ARB,teveten,true,false
+MDT_ERYTHROMYCINE,MEDICATION,Érythromycine,Érythromycine,,erythromycine,,abboticine|eryfluid|erysol|erythro|erythrocine,true,false
+MDT_ERYTHROPOIETINE,MEDICATION,Érythropoïétine,Érythropoïétine,,erythropoietine,,aranesp|eprex,false,false
+MDT_ESCITALOPRAM,MEDICATION,Escitalopram,Escitalopram,,escitalopram,SEROTONIN,cibramine|escitapur|esoprex|mediprex|purlex|retabliss|scitoplex|seroplex|serotonyl,true,false
+MDT_ESOMEPRAZOLE,MEDICATION,Ésoméprazole,إيسوميبرازول,,esomeprazole,,inexium|actipp|enomeral|esocalm|esocare|esocare gelu gastro -resis|esoral|ippsium|mesopral|nexium|nexus|rgeo|rugdal|rugdal gel gastro-resistante|stelar|stelar gel .gastro-resist,true,false
+MDT_ESSENCE_DE_TEREBENTHINE,MEDICATION,Essence de térébenthine,Essence de térébenthine,,essence de terebenthine,,ozothine a la diprophylline|ozothine diprophylline,false,false
+MDT_ESTAZOLAM,MEDICATION,Estazolam,Estazolam,,estazolam,,nuctalon,false,false
+MDT_ESTRADIOL,MEDICATION,Estradiol,Estradiol,,estradiol,,estrado|oestrogel|oromone,true,false
+MDT_ESTRIOL,MEDICATION,Estriol,Estriol,,estriol,,blissel,false,false
+MDT_ETAMSYLATE,MEDICATION,Étamsylate,Étamsylate,,etamsylate,,dicynone,false,false
+MDT_ETANERCEPT,MEDICATION,Étanercept,Étanercept,,etanercept,,enbrel,false,false
+MDT_ETHAMBUTOL,MEDICATION,Éthambutol,Éthambutol,,ethambutol,ANTACID_SPACING,myambutol,false,false
+MDT_ETIFOXINE,MEDICATION,Étifoxine,Étifoxine,,etifoxine,,stresam,true,false
+MDT_ETODOLAC,MEDICATION,Étodolac,Étodolac,,etodolac,NSAID,lodine,true,false
+MDT_ETONOGESTREL,MEDICATION,Étonogestrel,Étonogestrel,,etonogestrel,,implanon|nexplanon,true,false
+MDT_ETORICOXIB,MEDICATION,Étoricoxib,Étoricoxib,,etoricoxib,NSAID,arcoxia,true,false
+MDT_EXTRAIT_D_INSAPONIFIABLES_D_AVOCAT_ET_SOJA,MEDICATION,Extrait d'insaponifiables d'avocat et soja,Extrait d'insaponifiables d'avocat et soja,,extrait d'insaponifiables d'avocat et soja,,piascledine,false,false
+MDT_EXTRAIT_SEC_DE_FEUILLE_DE_LIERRE,MEDICATION,Extrait sec de feuille de lierre,Extrait sec de feuille de lierre,,extrait sec de feuille de lierre,,ivex|liblab|prospan,false,false
+MDT_EZETIMIBE,MEDICATION,Ézétimibe,Ézétimibe,,ezetimibe,CHOLESTEROL_MEDICINE,ezemib,true,false
+MDT_FAMOTIDINE,MEDICATION,Famotidine,Famotidine,,famotidine,ANTACID_SPACING,ah-deux|famo|famodar|famodar abr|famodine|gastrosidin|gastrozen|uldine,true,false
+MDT_FEBUXOSTAT,MEDICATION,Fébuxostat,Fébuxostat,,febuxostat,BOUND_BY_ANTACID,fixuric,true,false
+MDT_FENOFIBRATE,MEDICATION,Fénofibrate,Fénofibrate,,fenofibrate,CHOLESTEROL_MEDICINE,antilip|fenolip|fenothyl|hypolip|lipanthyl,true,false
+MDT_FENTANYL,MEDICATION,Fentanyl,Fentanyl,,fentanyl,,durogesic,false,false
+MDT_FER,MEDICATION,Fer,حديد,,fer,ANTACID_SPACING,حديد|fer plus|feroven|fumafer|hymofer|iv-fer|tardyferon nourissons,true,false
+MDT_FESOTERODINE,MEDICATION,Fésotérodine,Fésotérodine,,fesoterodine,,toviaz,true,false
+MDT_FEXOFENADINE,MEDICATION,Fexofénadine,Fexofénadine,,fexofenadine,ANTACID_SPACING,allergyfast|telfast,true,false
+MDT_FINASTERIDE,MEDICATION,Finastéride,Finastéride,,finasteride,,alopia|chibro-proscar,true,false
+MDT_FLECAINIDE,MEDICATION,Flécaïnide,Flécaïnide,,flecainide,HEART_MEDICINE,flecaine|flecav,true,false
+MDT_FLUCLOXACILLINE,MEDICATION,Flucloxacilline,Flucloxacilline,,flucloxacilline,FLUCLOXACILLIN,floxapen|fluxa|staflox,true,false
+MDT_FLUCONAZOLE,MEDICATION,Fluconazole,Fluconazole,,fluconazole,,diflu|diflucan|difluzol|flinzol|flucand|flucazole|flukas|funzol|fylcol,false,false
+MDT_FLUINDIONE,MEDICATION,Fluindione,Fluindione,,fluindione,ANTICOAGULANT|VITAMIN_K_ANTAGONIST,previscan,true,false
+MDT_FLUOCINONIDE,MEDICATION,Fluocinonide,Fluocinonide,,fluocinonide,,cortema|cortema apg|cortema gel|cortema gras|fluskin,false,false
+MDT_FLUOROMETHOLONE,MEDICATION,Fluorométholone,Fluorométholone,,fluorometholone,,flucon,false,false
+MDT_FLUOXETINE,MEDICATION,Fluoxétine,فلوكستين,,fluoxetine,SEROTONIN,anxetin|dinalexin|prozac|rosal|serotyl,true,false
+MDT_FLUPHENAZINE,MEDICATION,Fluphénazine,Fluphénazine,,fluphenazine,ANTACID_SPACING,,true,false
+MDT_FLURBIPROFENE,MEDICATION,Flurbiprofène,Flurbiprofène,,flurbiprofene,NSAID,antadine|antafen|dysfen|flurofen|prodys,true,false
+MDT_FLUTICASONE,MEDICATION,Fluticasone,Fluticasone,,fluticasone,ASTHMA_MEDICINE,avamys|erva|flixonase|flixotide|flixotide diskus|fluderm|flutica|fluticapen|flutisone|perinase|rinosal,true,false
+MDT_FLUVASTATINE,MEDICATION,Fluvastatine,Fluvastatine,,fluvastatine,CHOLESTEROL_MEDICINE,fluvasta|lescol,true,false
+MDT_FLUVOXAMINE,MEDICATION,Fluvoxamine,Fluvoxamine,,fluvoxamine,SEROTONIN,floxyfral,true,false
+MDT_FONDAPARINUX,MEDICATION,Fondaparinux,Fondaparinux,,fondaparinux,ANTICOAGULANT,arixtra,true,false
+MDT_FORMOTEROL,MEDICATION,Formotérol,Formotérol,,formoterol,ASTHMA_MEDICINE,aerofor|atimos|atimos sol/inh|atyfor|foradil|formopen|formopen gel|notos easy flow|raforex|respyfor,true,false
+MDT_FOSFOMYCINE,MEDICATION,Fosfomycine,Fosfomycine,,fosfomycine,,cystodose|monuril,true,false
+MDT_FOSINOPRIL,MEDICATION,Fosinopril,Fosinopril,,fosinopril,ACE_ARB,fozitec,true,false
+MDT_FROVATRIPTAN,MEDICATION,Frovatriptan,Frovatriptan,,frovatriptan,,rilamig,true,false
+MDT_FSH,MEDICATION,FSH,FSH,,fsh,,fostimon|gonal f pdre/prep|gonal-f pen,false,false
+MDT_FUROSEMIDE,MEDICATION,Furosémide,فوروسيميد,,furosemide,DIURETIC,lasilix|ansemid|furans|furoxem|lasicare|lasilix retard,true,false
+MDT_GABAPENTINE,MEDICATION,Gabapentine,Gabapentine,,gabapentine,BOUND_BY_ANTACID,gaba|gabentin|gabinor|gaborex|neuralgin,true,false
+MDT_GALANTAMINE,MEDICATION,Galantamine,Galantamine,,galantamine,,reminyl,true,false
+MDT_GANCICLOVIR,MEDICATION,Ganciclovir,Ganciclovir,,ganciclovir,,virgan,false,false
+MDT_GENTAMICINE,MEDICATION,Gentamicine,Gentamicine,,gentamicine,,cidomycine|genta|gentainject|unigenta,false,false
+MDT_GINKGO_BILOBA,MEDICATION,Ginkgo biloba,Ginkgo biloba,,ginkgo biloba,,ginkgo|tanakan,false,false
+MDT_GLIBENCLAMIDE,MEDICATION,Glibenclamide,غليبنكلاميد,,glibenclamide,DIABETES_MEDICINE,daonil|diabenyl|hemi-daonil|mi-diabenil,true,false
+MDT_GLICLAZIDE,MEDICATION,Gliclazide,غليكلازيد,,gliclazide,DIABETES_MEDICINE,diabenorm|diamezid|diamicron lm|theradiam,true,false
+MDT_GLIMEPIRIDE,MEDICATION,Glimépiride,غليميبيريد,,glimepiride,DIABETES_MEDICINE,amarel|diabirel|glimerel|glimid|glitra|irys|monorel,true,false
+MDT_GLIPIZIDE,MEDICATION,Glipizide,Glipizide,,glipizide,DIABETES_MEDICINE,sucrazide,true,false
+MDT_GLIQUIDONE,MEDICATION,Gliquidone,Gliquidone,,gliquidone,DIABETES_MEDICINE,glurenor,true,false
+MDT_GLUCOSAMINE,MEDICATION,Glucosamine,Glucosamine,,glucosamine,,structoflex,true,false
+MDT_GLYCERINE,MEDICATION,Glycérine,Glycérine,,glycerine,,glyss|laxolyne adult|laxolyne children,false,false
+MDT_GLYCOPYRRONIUM,MEDICATION,Glycopyrronium,Glycopyrronium,,glycopyrronium,ASTHMA_MEDICINE,seebri breezhaler,true,false
+MDT_GOMME_DE_STERCULIA,MEDICATION,Gomme de sterculia,Gomme de sterculia,,gomme de sterculia,,normacol lavement,false,false
+MDT_GONADOTROPHINE_CHORIONIQUE,MEDICATION,Gonadotrophine chorionique,Gonadotrophine chorionique,,gonadotrophine chorionique,,ovitrelle,false,false
+MDT_GRISEOFULVINE,MEDICATION,Griséofulvine,Griséofulvine,,griseofulvine,HEPATOTOXIC,,true,false
+MDT_HALOPERIDOL,MEDICATION,Halopéridol,Halopéridol,,haloperidol,,haldol|haldol decanoas|halidol|neurodol,true,false
+MDT_HEPARINE,MEDICATION,Héparine,Héparine,,heparine,ANTICOAGULANT,menaven|menaven gel derm,true,false
+MDT_HEPTAMINOL,MEDICATION,Heptaminol,Heptaminol,,heptaminol,,hept-a-myl|heptamyl,false,false
+MDT_HEXAMIDINE,MEDICATION,Hexamidine,Hexamidine,,hexamidine,,bacticid|desomedine|hexomedine,false,false
+MDT_HEXETIDINE,MEDICATION,Hexétidine,Hexétidine,,hexetidine,,hexabain,false,false
+MDT_HYALURONATE_DE_SODIUM,MEDICATION,Hyaluronate de sodium,Hyaluronate de sodium,,hyaluronate de sodium,,amvisc plus|connettivina|eyefill c|eyefill mb|healon gv|healon pro|hyalgan|hyalosilver|hyalubrix|ophtalin|ophtalin plus|provisc|sinovial|structovial|suplasyn|synocrom,true,false
+MDT_HYDROCORTISONE,MEDICATION,Hydrocortisone,Hydrocortisone,,hydrocortisone,CORTICOSTEROID,cortef|steza|suranil,true,false
+MDT_HYDROQUINONE,MEDICATION,Hydroquinone,Hydroquinone,,hydroquinone,,dequinone,false,false
+MDT_HYDROXYCARBAMIDE,MEDICATION,Hydroxycarbamide,Hydroxycarbamide,,hydroxycarbamide,,hydrea|siklos,false,false
+MDT_HYDROXYCHLOROQUINE,MEDICATION,Hydroxychloroquine,Hydroxychloroquine,,hydroxychloroquine,ANTACID_SPACING,plaquenil,true,false
+MDT_HYDROXYDE_D_ALUMINIUM,MEDICATION,Hydroxyde d'aluminium,Hydroxyde d'aluminium,,aluminium hydroxide,ANTACID,rocgel,true,false
+MDT_HYDROXYZINE,MEDICATION,Hydroxyzine,Hydroxyzine,,hydroxyzine,,atarax|sedarax,true,false
+MDT_HYPOCHLORITE_DE_SODIUM,MEDICATION,Hypochlorite de sodium,Hypochlorite de sodium,,hypochlorite de sodium,,amuchina|amugyn|dakin cooper stabilisee,false,false
+MDT_HYPROMELLOSE,MEDICATION,Hypromellose,Hypromellose,,hypromellose,,artelac,true,false
+MDT_IBANDRONATE,MEDICATION,Ibandronate,Ibandronate,,ibandronate,ANTACID_SPACING,bonviva,true,false
+MDT_IMATINIB,MEDICATION,Imatinib,Imatinib,,imatinib,,glivec,false,false
+MDT_IMIQUIMOD,MEDICATION,Imiquimod,Imiquimod,,imiquimod,,aldara,true,false
+MDT_INDACATEROL,MEDICATION,Indacatérol,Indacatérol,,indacaterol,ASTHMA_MEDICINE,onbrez breezhaler,true,false
+MDT_INDAPAMIDE,MEDICATION,Indapamide,Indapamide,,indapamide,DIURETIC,adex|diurex|fludex|flupamide,true,false
+MDT_INDOMETACINE,MEDICATION,Indométacine,Indométacine,,indometacine,NSAID|ANTACID_SPACING,indocine|indocollyre|indometacine i|indopal|methacin|tendinyl,true,false
+MDT_INFLIXIMAB,MEDICATION,Infliximab,Infliximab,,infliximab,,remicade,false,false
+MDT_INOSINE,MEDICATION,Inosine,Inosine,,inosine,,catacol|correctol,false,false
+MDT_IPRATROPIUM,MEDICATION,Ipratropium,Ipratropium,,ipratropium,ASTHMA_MEDICINE,atroaldo|ipratropium aguettant|iprol|iprovent,true,false
+MDT_IRBESARTAN,MEDICATION,Irbésartan,Irbésartan,,irbesartan,ACE_ARB,aprovel|aprozar|aradeux|araven|irbegen|irbesar|irbextra|irby|irivel,true,false
+MDT_ISOCONAZOLE,MEDICATION,Isoconazole,Isoconazole,,isoconazole,,philaderm|vocozole,true,false
+MDT_ISONIAZIDE,MEDICATION,Isoniazide,Isoniazide,,isoniazide,HEPATOTOXIC|ANTACID_SPACING,pdp-isoniazide,false,false
+MDT_ISOSORBIDE_DINITRATE,MEDICATION,Isosorbide dinitrate,Isosorbide dinitrate,,isosorbide dinitrate,HEART_MEDICINE,isodil|pensordil,true,false
+MDT_ISOTRETINOINE,MEDICATION,Isotrétinoïne,Isotrétinoïne,,isotretinoine,,acneta|curacne|curacne ge|xaractan|xeractan,false,false
+MDT_ISRADIPINE,MEDICATION,Isradipine,Isradipine,,isradipine,HYPERTENSION_MEDICINE,icaz,true,false
+MDT_ITRACONAZOLE,MEDICATION,Itraconazole,Itraconazole,,itraconazole,BOUND_BY_ANTACID,itra gyn|itra skin|itracim|itrazol,true,false
+MDT_IVABRADINE,MEDICATION,Ivabradine,Ivabradine,,ivabradine,HEART_MEDICINE,procoralan,true,false
+MDT_IVERMECTINE,MEDICATION,Ivermectine,Ivermectine,,ivermectine,,soolantra,true,false
+MDT_KETOCONAZOLE,MEDICATION,Kétoconazole,Kétoconazole,,ketoconazole,HEPATOTOXIC|ANTACID_SPACING,ketoderm|ketoderm gel derm|ketogel|ketolin|ketozol|ketozol gel moussant|ketozol shampooing|koderm|philazole shampooing,true,false
+MDT_KETOPROFENE,MEDICATION,Kétoprofène,كيتوبروفين,,ketoprofene,NSAID,profenid|axen|bi-profenid|flexen|ketalgic|ketofen|ketomed im|ketoprof|ketoprogel|ketum|profenid im|rhutagel|rhutasuppo,true,false
+MDT_KETOTIFENE,MEDICATION,Kétotifène,Kétotifène,,ketotifene,,ketin|tefanyl|zalerg,true,false
+MDT_LABETALOL,MEDICATION,Labétalol,Labétalol,,labetalol,BETA_BLOCKER,trandate,true,false
+MDT_LACTOBACILLUS_ACIDOPHILUS,MEDICATION,Lactobacillus acidophilus,Lactobacillus acidophilus,,lactobacillus acidophilus,,lacteol|lacteol fort pdre,true,false
+MDT_LACTULOSE,MEDICATION,Lactulose,Lactulose,,lactulose,,duphalac|laxatyl|perilax,true,false
+MDT_LAMIVUDINE,MEDICATION,Lamivudine,Lamivudine,,lamivudine,,epivir|zeffix,false,false
+MDT_LAMOTRIGINE,MEDICATION,Lamotrigine,Lamotrigine,,lamotrigine,,lamictal|lamictal25mg|lamilep|thymoreg,false,false
+MDT_LANSOPRAZOLE,MEDICATION,Lansoprazole,Lansoprazole,,lansoprazole,ANTACID_SPACING,iniprazol|ippzor|lansopral|lanzor|prazor,true,false
+MDT_LATANOPROST,MEDICATION,Latanoprost,Latanoprost,,latanoprost,,lata sp|latanocol|latapol|lataz|monoprost|xalatan,true,false
+MDT_LATANOPROSTENE,MEDICATION,Latanoprostène,Latanoprostène,,latanoprostene,,vyzulta,false,false
+MDT_LEFLUNOMIDE,MEDICATION,Léflunomide,Léflunomide,,leflunomide,,arava,false,false
+MDT_LERCANIDIPINE,MEDICATION,Lercanidipine,Lercanidipine,,lercanidipine,HYPERTENSION_MEDICINE,lowradip|zanidip,true,false
+MDT_LETROZOLE,MEDICATION,Létrozole,Létrozole,,letrozole,,femara,false,false
+MDT_LEVETIRACETAM,MEDICATION,Lévétiracétam,Lévétiracétam,,levetiracetam,,antiomal|epilepta|epitam|epixx|keppra|levet|teracetam|vetira,true,false
+MDT_LEVOCABASTINE,MEDICATION,Lévocabastine,Lévocabastine,,levocabastine,,allergiflash|levophta,true,false
+MDT_LEVOCETIRIZINE,MEDICATION,Lévocétirizine,Lévocétirizine,,levocetirizine,,alezine|allergy-stop|levoca|levofast|levorgica|levostamine|xylix|xyzall,true,false
+MDT_LEVOFLOXACINE,MEDICATION,Lévofloxacine,Lévofloxacine,,levofloxacine,QUINOLONE|ANTACID_SPACING,avoxine|levocine|levodis|levoflox|levofor|levomax|levorec|levox|lovik|tavaflox|tavanic,true,false
+MDT_LEVOMEPROMAZINE,MEDICATION,Lévomépromazine,Lévomépromazine,,levomepromazine,ANTACID_SPACING,nozinan,true,false
+MDT_LEVONORGESTREL,MEDICATION,Lévonorgestrel,Lévonorgestrel,,levonorgestrel,,microluton|microval|navela,true,false
+MDT_LEVONORGESTREL_IMPLANT,MEDICATION,Stérilet hormonal ou pilule du lendemain (lévonorgestrel),Stérilet hormonal ou pilule du lendemain (lévonorgestrel),,levonorgestrel implant,,levonorgestrel implant|mirena|norlevo,true,false
+MDT_LIDOCAINE,MEDICATION,Lidocaïne,Lidocaïne,,lidocaine,,lidoca|unicaine|xylogel,false,false
+MDT_LINAGLIPTINE,MEDICATION,Linagliptine,Linagliptine,,linagliptine,DIABETES_MEDICINE,trajenta,true,false
+MDT_LINCOMYCINE,MEDICATION,Lincomycine,Lincomycine,,lincomycine,ANTACID_SPACING,lincocine,true,false
+MDT_LINDANE,MEDICATION,Lindane,Lindane,,lindane,,asca-poudre|ascapoudre,false,false
+MDT_LIOTHYRONINE,MEDICATION,Liothyronine,Liothyronine,,liothyronine,ANTACID_SPACING,cynomel,true,false
+MDT_LIRAGLUTIDE,MEDICATION,Liraglutide,Liraglutide,,liraglutide,DIABETES_MEDICINE,saxenda|victoza,true,false
+MDT_LISINOPRIL,MEDICATION,Lisinopril,Lisinopril,,lisinopril,ACE_ARB,prinivil|zestril,true,false
+MDT_LITHIUM,MEDICATION,Lithium,Lithium,,lithium,LITHIUM,teralithe,false,false
+MDT_LOPERAMIDE,MEDICATION,Lopéramide,Lopéramide,,loperamide,,diarestop|diaretyl|idium|imodium,true,false
+MDT_LOPINAVIR,MEDICATION,Lopinavir,Lopinavir,,lopinavir,,kaletra,false,false
+MDT_LORATADINE,MEDICATION,Loratadine,لوراتادين,,loratadine,,histadine|loradine|oramine|restamine,true,false
+MDT_LORAZEPAM,MEDICATION,Lorazépam,Lorazépam,,lorazepam,,temesta,true,false
+MDT_LOSARTAN,MEDICATION,Losartan,لوسارتان,,losartan,ACE_ARB,losar|losar fort|medzar|medzar fort|zartan|zartan fort,true,false
+MDT_LOTEPREDNOL,MEDICATION,Lotéprednol,Lotéprednol,,loteprednol,,lotemax,false,false
+MDT_LUTROPINE_ALFA,MEDICATION,Lutropine alfa,Lutropine alfa,,lutropine alfa,,luveris,false,false
+MDT_LYMECYCLINE,MEDICATION,Lymécycline,Lymécycline,,lymecycline,ANTACID_SPACING,tetralysal,true,false
+MDT_MACROGOL,MEDICATION,Macrogol,Macrogol,,macrogol,,forlax|fortrans|ilax|movicol|osmolax|transiton,true,false
+MDT_MAFENIDE_ACETATE,MEDICATION,Mafénide acétate,Mafénide acétate,,mafenide acetate,,healer,false,false
+MDT_MAGNESIUM,MEDICATION,Magnésium,مغنيسيوم,,magnesium,ANTACID,magnesium glycocolle|megamag|spasmag iv,true,false
+MDT_MANIDIPINE,MEDICATION,Manidipine,Manidipine,,manidipine,HYPERTENSION_MEDICINE,iperten,true,false
+MDT_MEBENDAZOLE,MEDICATION,Mébendazole,Mébendazole,,mebendazole,,vermox|vermozol,true,false
+MDT_MEBEVERINE,MEDICATION,Mébévérine,Mébévérine,,mebeverine,,duspatalin,true,false
+MDT_MECLOZINE,MEDICATION,Méclozine,Méclozine,,meclozine,,agyrax,true,false
+MDT_MEDROGESTONE,MEDICATION,Médrogestone,Médrogestone,,medrogestone,,colprone,false,false
+MDT_MEFLOQUINE,MEDICATION,Méfloquine,Méfloquine,,mefloquine,,lariam,false,false
+MDT_MELATONINE,MEDICATION,Mélatonine,Mélatonine,,melatonine,,circadin,true,false
+MDT_MELOXICAM,MEDICATION,Méloxicam,Méloxicam,,meloxicam,NSAID,mobic|moven|oximal|xicalm,true,false
+MDT_MEMANTINE,MEDICATION,Mémantine,Mémantine,,memantine,,appelom|ebixa|memixa,true,false
+MDT_MEPHENESINE,MEDICATION,Méphénésine,Méphénésine,,mephenesine,,decontractyl|myorelax|myorelax baume,false,false
+MDT_MEPROBAMATE,MEDICATION,Méprobamate,Méprobamate,,meprobamate,,,false,false
+MDT_MEQUITAZINE,MEDICATION,Méquitazine,Méquitazine,,mequitazine,,primalan|primalan fort,true,false
+MDT_MERCAPTOPURINE,MEDICATION,Mercaptopurine,Mercaptopurine,,mercaptopurine,,purinethol,false,false
+MDT_MERCUROBUTOL,MEDICATION,Mercurobutol,Mercurobutol,,mercurobutol,,mercryl,false,false
+MDT_MESALAZINE,MEDICATION,Mésalazine,Mésalazine,,mesalazine,,cinkasa|mesatec|pentasa,false,false
+MDT_METHADONE,MEDICATION,Méthadone,Méthadone,,methadone,,,false,false
+MDT_METHOCARBAMOL,MEDICATION,Méthocarbamol,Méthocarbamol,,methocarbamol,,ortoton,false,false
+MDT_METHOTREXATE,MEDICATION,Méthotrexate,Méthotrexate,,methotrexate,,ebetrexat,false,false
+MDT_METHOXSALENE,MEDICATION,Méthoxsalène,Méthoxsalène,,methoxsalene,,meladinine|meladlnine,false,false
+MDT_METHYLDOPA,MEDICATION,Méthyldopa,Méthyldopa,,methyldopa,HEPATOTOXIC|HYPERTENSION_MEDICINE,dopanore,true,false
+MDT_METHYLERGOMETRINE,MEDICATION,Méthylergométrine,Méthylergométrine,,methylergometrine,,methergin|metrol,false,false
+MDT_METHYLPHENIDATE,MEDICATION,Méthylphénidate,Méthylphénidate,,methylphenidate,,concerta|ritaline,false,false
+MDT_METHYLPREDNISOLONE,MEDICATION,Méthylprednisolone,Méthylprednisolone,,methylprednisolone,CORTICOSTEROID|ANTACID_SPACING,depo-medrol|medrol|solu-medrol,true,false
+MDT_METOCLOPRAMIDE,MEDICATION,Métoclopramide,Métoclopramide,,metoclopramide,,doperan|pradis|pradis fort|pramidyl|primperan,true,false
+MDT_METOPROLOL,MEDICATION,Métoprolol,Métoprolol,,metoprolol,BETA_BLOCKER|ANTACID_SPACING,vasocard,true,false
+MDT_METRONIDAZOLE,MEDICATION,Métronidazole,ميترونيدازول,,metronidazole,,flagyl|flamet|metrogyl|nidazol|nidazole|protogyl|tamizol|vagilen,true,false
+MDT_MICONAZOLE,MEDICATION,Miconazole,Miconazole,,miconazole,,daktarin|micoral|mycoheal,true,false
+MDT_MIDECAMYCINE,MEDICATION,Midécamycine,Midécamycine,,midecamycine,,miocamen|miocamen pdre,false,false
+MDT_MILLEPERTUIS,MEDICATION,Millepertuis,Millepertuis,,millepertuis,ENZYME_INDUCER,mildac,true,false
+MDT_MILNACIPRAN,MEDICATION,Milnacipran,Milnacipran,,milnacipran,SEROTONIN,ixel,true,false
+MDT_MINOCYCLINE,MEDICATION,Minocycline,Minocycline,,minocycline,ANTACID_SPACING,mynocine,true,false
+MDT_MINOXIDIL,MEDICATION,Minoxidil,Minoxidil,,minoxidil,,alopexy|minopexil|minostyl,false,false
+MDT_MIRABEGRON,MEDICATION,Mirabégron,Mirabégron,,mirabegron,,betmiga,true,false
+MDT_MIRTAZAPINE,MEDICATION,Mirtazapine,Mirtazapine,,mirtazapine,,mirazine,true,false
+MDT_MIZOLASTINE,MEDICATION,Mizolastine,Mizolastine,,mizolastine,,mizollen,true,false
+MDT_MOLSIDOMINE,MEDICATION,Molsidomine,Molsidomine,,molsidomine,HEART_MEDICINE,angoral|cardomine|corvasal|dilacor|molsicor,true,false
+MDT_MOMETASONE,MEDICATION,Mométasone,Mométasone,,mometasone,ASTHMA_MEDICINE,mesone|nasomet|nasonex|risomax|sinocort,true,false
+MDT_MONTELUKAST,MEDICATION,Montélukast,Montélukast,,montelukast,ASTHMA_MEDICINE,asmulair|astair|moncas|onceair|singulair,true,false
+MDT_MONTMORILLONITE,MEDICATION,Montmorillonite,Montmorillonite,,montmorillonite,ADSORBENT,bedelix,true,false
+MDT_MORPHINE,MEDICATION,Morphine,Morphine,,morphine,,morfia cr|moscontin|skenan,false,false
+MDT_MOXIFLOXACINE,MEDICATION,Moxifloxacine,Moxifloxacine,,moxifloxacine,QUINOLONE|ANTACID_SPACING,odycin,true,false
+MDT_MOXONIDINE,MEDICATION,Moxonidine,Moxonidine,,moxonidine,HYPERTENSION_MEDICINE,droptens|moxonyl|physiotens|tenar,true,false
+MDT_MUPIROCINE,MEDICATION,Mupirocine,Mupirocine,,mupirocine,,bactroban,true,false
+MDT_MYCOPHENOLATE,MEDICATION,Mycophénolate,Mycophénolate,,mycophenolate,,cellcept|myfortic,false,false
+MDT_NABUMETONE,MEDICATION,Nabumétone,Nabumétone,,nabumetone,NSAID,nabucox,true,false
+MDT_NADOLOL,MEDICATION,Nadolol,Nadolol,,nadolol,BETA_BLOCKER,corgard,true,false
+MDT_NADROPARINE,MEDICATION,Nadroparine,Nadroparine,,nadroparine,ANTICOAGULANT,fraxiparine|fraxodi,true,false
+MDT_NAFTIDROFURYL,MEDICATION,Naftidrofuryl,Naftidrofuryl,,naftidrofuryl,,naftor|praxilene,true,false
+MDT_NALTREXONE,MEDICATION,Naltrexone,Naltrexone,,naltrexone,,revia,false,false
+MDT_NAPROXENE,MEDICATION,Naproxène,Naproxène,,naproxene,NSAID,apranax|nipral|noxen,true,false
+MDT_NARATRIPTAN,MEDICATION,Naratriptan,Naratriptan,,naratriptan,,naramig,true,false
+MDT_NEBIVOLOL,MEDICATION,Nébivolol,Nébivolol,,nebivolol,BETA_BLOCKER,nebicard|nebicor|nebilet|nebilus|nebipress,true,false
+MDT_NEFOPAM,MEDICATION,Néfopam,Néfopam,,nefopam,,acupan|nefomed,false,false
+MDT_NEOMYCINE,MEDICATION,Néomycine,Néomycine,,neomycine,,,false,false
+MDT_NETILMICINE,MEDICATION,Nétilmicine,Nétilmicine,,netilmicine,,netromicine,false,false
+MDT_NICARDIPINE,MEDICATION,Nicardipine,Nicardipine,,nicardipine,HYPERTENSION_MEDICINE,loxen,true,false
+MDT_NICORANDIL,MEDICATION,Nicorandil,Nicorandil,,nicorandil,NICORANDIL,adancor|ikorel,true,false
+MDT_NICOTINE,MEDICATION,Nicotine,Nicotine,,nicotine,,nicopass,false,false
+MDT_NIFEDIPINE,MEDICATION,Nifédipine,Nifédipine,,nifedipine,HYPERTENSION_MEDICINE,adalate retard|coracten,true,false
+MDT_NIFUROXAZIDE,MEDICATION,Nifuroxazide,Nifuroxazide,,nifuroxazide,,diarryl|diaryl|ercefuryl|nifroxid,true,false
+MDT_NIMESULIDE,MEDICATION,Nimésulide,Nimésulide,,nimesulide,NSAID,nexen,true,false
+MDT_NITAZOXANIDE,MEDICATION,Nitazoxanide,Nitazoxanide,,nitazoxanide,,,false,false
+MDT_NITRAZEPAM,MEDICATION,Nitrazépam,Nitrazépam,,nitrazepam,,mogadon,false,false
+MDT_NITRENDIPINE,MEDICATION,Nitrendipine,Nitrendipine,,nitrendipine,HYPERTENSION_MEDICINE,lusopress,true,false
+MDT_NITROFURANTOINE,MEDICATION,Nitrofurantoïne,Nitrofurantoïne,,nitrofurantoine,,furadantine,false,false
+MDT_NIZATIDINE,MEDICATION,Nizatidine,Nizatidine,,nizatidine,ANTACID_SPACING,nizaxid,true,false
+MDT_NOMEGESTROL,MEDICATION,Nomégestrol,Nomégestrol,,nomegestrol,,,true,false
+MDT_NORETHISTERONE,MEDICATION,Noréthistérone,Noréthistérone,,norethisterone,,primolut-nor,true,false
+MDT_NORFLOXACINE,MEDICATION,Norfloxacine,Norfloxacine,,norfloxacine,QUINOLONE|ANTACID_SPACING,floxamed|noracin,true,false
+MDT_NYSTATINE,MEDICATION,Nystatine,Nystatine,,nystatine,,mikostat,true,false
+MDT_OFLOXACINE,MEDICATION,Ofloxacine,Ofloxacine,,ofloxacine,QUINOLONE|ANTACID_SPACING,gamoflo|monoflocet|oflocet|oflocol|oflodis|oflomed,true,false
+MDT_OLANZAPINE,MEDICATION,Olanzapine,Olanzapine,,olanzapine,,olanza|olanza odt|olanzia oro|oroza|polar|pranza|vaincor,true,false
+MDT_OLMESARTAN,MEDICATION,Olmésartan,Olmésartan,,olmesartan,ACE_ARB,olmecard|olmetec,true,false
+MDT_OLOPATADINE,MEDICATION,Olopatadine,Olopatadine,,olopatadine,,olopan|opatanol,true,false
+MDT_ONDANSETRON,MEDICATION,Ondansétron,Ondansétron,,ondansetron,,zophren,true,false
+MDT_ORAL_REHYDRATION,MEDICATION,Sels de réhydratation orale,Sels de réhydratation orale,,oral rehydration salts,,adiaril|fanolyte|sro,true,false
+MDT_OSELTAMIVIR,MEDICATION,Oseltamivir,Oseltamivir,,oseltamivir,,tamiflu,false,false
+MDT_OTILONIUM,MEDICATION,Otilonium,Otilonium,,otilonium,,spasmomen|spastop,true,false
+MDT_OXACILLINE,MEDICATION,Oxacilline,Oxacilline,,oxacilline,,oxacil im iv|oxagram|oxapen,true,false
+MDT_OXAZEPAM,MEDICATION,Oxazépam,Oxazépam,,oxazepam,,seresta,true,false
+MDT_OXCARBAZEPINE,MEDICATION,Oxcarbazépine,Oxcarbazépine,,oxcarbazepine,ENZYME_INDUCER,trileptal,true,false
+MDT_OXELADINE,MEDICATION,Oxéladine,Oxéladine,,oxeladine,,paxeladine,false,false
+MDT_OXETORONE,MEDICATION,Oxétorone,Oxétorone,,oxetorone,,nocertone,false,false
+MDT_OXOLAMINE,MEDICATION,Oxolamine,Oxolamine,,oxolamine,,,false,false
+MDT_OXOMEMAZINE,MEDICATION,Oxomémazine,Oxomémazine,,oxomemazine,,toplexil,false,false
+MDT_OXYBUTYNINE,MEDICATION,Oxybutynine,Oxybutynine,,oxybutynine,,oxybtan,true,false
+MDT_OXYCODONE,MEDICATION,Oxycodone,Oxycodone,,oxycodone,,oxycontin,false,false
+MDT_OXYDE_DE_ZINC,MEDICATION,Oxyde de zinc,Oxyde de zinc,,oxyde de zinc,,mytoplastine,false,false
+MDT_OXYMETAZOLINE,MEDICATION,Oxymétazoline,Oxymétazoline,,oxymetazoline,,nazolin,true,false
+MDT_OXYMETHOLONE,MEDICATION,Oxymétholone,Oxymétholone,,oxymetholone,,,false,false
+MDT_OXYTETRACYCLINE,MEDICATION,Oxytétracycline,Oxytétracycline,,oxytetracycline,ANTACID_SPACING,,true,false
+MDT_PALIPERIDONE,MEDICATION,Palipéridone,Palipéridone,,paliperidone,,xeplion,false,false
+MDT_PANCREATINE,MEDICATION,Pancréatine,Pancréatine,,pancreatine,,creon,true,false
+MDT_PANTOPRAZOLE,MEDICATION,Pantoprazole,Pantoprazole,,pantoprazole,,pantopral|pentop|razon,true,false
+MDT_PAROXETINE,MEDICATION,Paroxétine,باروكستين,,paroxetine,SEROTONIN,deproxyl|deroxat|divarius|humoxat|parexat|paroxine,true,false
+MDT_PENICILLAMINE,MEDICATION,Pénicillamine,Pénicillamine,,penicillamine,ANTACID_SPACING,cupripen|trolovol,false,false
+MDT_PENTOXIFYLLINE,MEDICATION,Pentoxifylline,Pentoxifylline,,pentoxifylline,PENTOXIFYLLINE,pentoxiphat|torental,true,false
+MDT_PERINDOPRIL,MEDICATION,Périndopril,Périndopril,,perindopril,ACE_ARB,cardosyl|coversyl|therapril,true,false
+MDT_PEROXYDE_DE_BENZOYLE,MEDICATION,Peroxyde de benzoyle,Peroxyde de benzoyle,,peroxyde de benzoyle,,eclaran,true,false
+MDT_PHENOBARBITAL,MEDICATION,Phénobarbital,Phénobarbital,,phenobarbital,ENZYME_INDUCER,bialminal|gardenal,true,false
+MDT_PHENOXYMETHYLPENICILLINE,MEDICATION,Phénoxyméthylpénicilline,Phénoxyméthylpénicilline,,phenoxymethylpenicilline,,oracilline|ospen|peni-v,true,false
+MDT_PHENYLEPHRINE,MEDICATION,Phénylephrine,Phénylephrine,,phenylephrine,,neophrine,false,false
+MDT_PHENYTOINE,MEDICATION,Phénytoïne,Phénytoïne,,phenytoine,ENZYME_INDUCER,diphantoine,true,false
+MDT_PHLOROGLUCINOL,MEDICATION,Phloroglucinol,Phloroglucinol,,phloroglucinol,,spasfon|actafon|actafon sl|anaspasm -oro|antispasm|colocalm|nospasm|novasfon|perispasm|phloro|spacinol|spascare|spasmocalm|spasmolax|spasmopro|spasmostop,true,false
+MDT_PHYTOMENADIONE,MEDICATION,Phytoménadione,Phytoménadione,,phytomenadione,,,false,false
+MDT_PHYTOTHERAPIE_FENUGREC,MEDICATION,Fenugrec,Fenugrec,,phytotherapie fenugrec,,phytotherapie fenugrec,false,false
+MDT_PICLOXYDINE,MEDICATION,Picloxydine,Picloxydine,,picloxydine,,vitabact,false,false
+MDT_PICOSULFATE,MEDICATION,Picosulfate,Picosulfate,,picosulfate,,,true,false
+MDT_PIMOZIDE,MEDICATION,Pimozide,Pimozide,,pimozide,,orap,false,false
+MDT_PINAVERIUM,MEDICATION,Pinavérium,Pinavérium,,pinaverium,,dicetel,true,false
+MDT_PIOGLITAZONE,MEDICATION,Pioglitazone,Pioglitazone,,pioglitazone,DIABETES_MEDICINE,actos,true,false
+MDT_PIPAMPERONE,MEDICATION,Pipampérone,Pipampérone,,pipamperone,,dipiperon,false,false
+MDT_PIPOTIAZINE,MEDICATION,Pipotiazine,Pipotiazine,,pipotiazine,ANTACID_SPACING,piportil,true,false
+MDT_PIRACETAM,MEDICATION,Piracétam,Piracétam,,piracetam,,nootropyl|piracet,true,false
+MDT_PIRIBEDIL,MEDICATION,Piribédil,Piribédil,,piribedil,,trivastal,false,false
+MDT_PIROXICAM,MEDICATION,Piroxicam,Piroxicam,,piroxicam,NSAID,arthrosyl|cycladol|cyclodex|feldene|feldene dispersible|geldene|inflaced|painoxam|piraldene|piroxen|piroxen dispersible|roxam|roxam sachet,true,false
+MDT_PITAVASTATINE,MEDICATION,Pitavastatine,Pitavastatine,,pitavastatine,CHOLESTEROL_MEDICINE,livazo,true,false
+MDT_PIVMECILLINAM,MEDICATION,Pivmécillinam,Pivmécillinam,,pivmecillinam,,selexid,true,false
+MDT_PIZOTIFENE,MEDICATION,Pizotifène,Pizotifène,,pizotifene,,pizofen,true,false
+MDT_POLYSTYRENE_SULFONATE,MEDICATION,Polystyrène sulfonate,Polystyrène sulfonate,,polystyrene sulfonate,ANTACID_SPACING,kayexalate,true,false
+MDT_POLYVIDONE,MEDICATION,Polyvidone,Polyvidone,,polyvidone,,fluidabak|lacrymed,false,false
+MDT_POLYVIDONE_IODEE,MEDICATION,Polyvidone iodée,Polyvidone iodée,,polyvidone iodee,,betadine|betadine scrub|betaseptine,true,false
+MDT_POLYVITAMINES,MEDICATION,Polyvitamines,Polyvitamines,,polyvitamines,,hydrosol polyvitamine,false,false
+MDT_PRAMIPEXOLE,MEDICATION,Pramipexole,Pramipexole,,pramipexole,,pexol|sifrol,true,false
+MDT_PRASUGREL,MEDICATION,Prasugrel,Prasugrel,,prasugrel,ANTIPLATELET,efient,true,false
+MDT_PRAVASTATINE,MEDICATION,Pravastatine,Pravastatine,,pravastatine,CHOLESTEROL_MEDICINE,pravast,true,false
+MDT_PRAZEPAM,MEDICATION,Prazépam,Prazépam,,prazepam,,lysanxia,true,false
+MDT_PRAZOSINE,MEDICATION,Prazosine,Prazosine,,prazosine,HYPERTENSION_MEDICINE,alpress,true,false
+MDT_PREDNISONE,MEDICATION,Prednisone,بريدنيزون,,prednisone,CORTICOSTEROID|ANTACID_SPACING,cortivans|dipred,true,false
+MDT_PREGABALINE,MEDICATION,Prégabaline,Prégabaline,,pregabaline,,lyrica|aciryl|adontag|dolicasaiph|edgar|gabamim|gabamin|lydol|nergesic|nervica|neuromed|neuryl|pregab|prerica,true,false
+MDT_PRIFINIUM,MEDICATION,Prifinium,Prifinium,,prifinium,,riabal,false,false
+MDT_PRIMIDONE,MEDICATION,Primidone,Primidone,,primidone,ENZYME_INDUCER,mysoline,true,false
+MDT_PRISTINAMYCINE,MEDICATION,Pristinamycine,Pristinamycine,,pristinamycine,,pyostacine,true,false
+MDT_PROGESTERONE,MEDICATION,Progestérone,Progestérone,,progesterone,,estima|progest|progesterone depot|progestogel|progestogel gel derm|prolutex|utrogestan,true,false
+MDT_PROMETHAZINE,MEDICATION,Prométhazine,Prométhazine,,promethazine,,,true,false
+MDT_PROPAFENONE,MEDICATION,Propafénone,Propafénone,,propafenone,HEART_MEDICINE,rythmol,true,false
+MDT_PROPERICIAZINE,MEDICATION,Propériciazine,Propériciazine,,propericiazine,ANTACID_SPACING,neuleptil,true,false
+MDT_PROPRANOLOL,MEDICATION,Propranolol,Propranolol,,propranolol,BETA_BLOCKER|ANTACID_SPACING,normocardil,true,false
+MDT_PROPYLTHIOURACILE,MEDICATION,Propylthiouracile,Propylthiouracile,,propylthiouracile,,propylex,false,false
+MDT_PYRANTEL,MEDICATION,Pyrantel,Pyrantel,,pyrantel,,helmintox|pyrantin,true,false
+MDT_PYRAZINAMIDE,MEDICATION,Pyrazinamide,Pyrazinamide,,pyrazinamide,HEPATOTOXIC,pirilene,false,false
+MDT_PYRIDOSTIGMINE,MEDICATION,Pyridostigmine,Pyridostigmine,,pyridostigmine,,mestinon,false,false
+MDT_QUETIAPINE,MEDICATION,Quétiapine,Quétiapine,,quetiapine,,quetap|seroquel,true,false
+MDT_QUINAPRIL,MEDICATION,Quinapril,Quinapril,,quinapril,ACE_ARB,acuitel,true,false
+MDT_QUININE_UREE,MEDICATION,Quinine-urée,Quinine-urée,,quinine-uree,,kinurea h,false,false
+MDT_RABEPRAZOLE,MEDICATION,Rabéprazole,Rabéprazole,,rabeprazole,,pariet,true,false
+MDT_RACECADOTRIL,MEDICATION,Racécadotril,Racécadotril,,racecadotril,,cadotrex|diacure|diaren|enkephal|tiorfan|tiorfan nour|tiortec,true,false
+MDT_RALOXIFENE,MEDICATION,Raloxifène,Raloxifène,,raloxifene,,evista,false,false
+MDT_RAMIPRIL,MEDICATION,Ramipril,راميبريل,,ramipril,ACE_ARB,prevensyl|rapril|triatec,true,false
+MDT_RANELATE_DE_STRONTIUM,MEDICATION,Ranélate de strontium,Ranélate de strontium,,ranelate de strontium,,protelos,false,false
+MDT_RANITIDINE,MEDICATION,Ranitidine,Ranitidine,,ranitidine,ANTACID_SPACING,tanidina|zantac,true,false
+MDT_RANOLAZINE,MEDICATION,Ranolazine,Ranolazine,,ranolazine,HEART_MEDICINE,ranexa,true,false
+MDT_RASAGILINE,MEDICATION,Rasagiline,Rasagiline,,rasagiline,,azilect,false,false
+MDT_REPAGLINIDE,MEDICATION,Répaglinide,Répaglinide,,repaglinide,DIABETES_MEDICINE,glinorm|novonorm,true,false
+MDT_RIFAMPICINE,MEDICATION,Rifampicine,Rifampicine,,rifampicine,ENZYME_INDUCER,rifadin|rifadin pdre/prep|rifadine,false,false
+MDT_RIFAMYCINE,MEDICATION,Rifamycine,Rifamycine,,rifamycine,,rifamycine chibret|rifocine,false,false
+MDT_RIFAXIMINE,MEDICATION,Rifaximine,Rifaximine,,rifaximine,,diarix|normix|rifixine,false,false
+MDT_RISEDRONATE,MEDICATION,Risédronate,Risédronate,,risedronate,ANTACID_SPACING,actonel|aktonate|ostenel|risonel,true,false
+MDT_RISPERIDONE,MEDICATION,Rispéridone,Rispéridone,,risperidone,,raxidone|respirox|risdone|risper oro|risperdal,true,false
+MDT_RITUXIMAB,MEDICATION,Rituximab,Rituximab,,rituximab,,mabthera,false,false
+MDT_RIVAROXABAN,MEDICATION,Rivaroxaban,Rivaroxaban,,rivaroxaban,ANTICOAGULANT,riva|xaban|xarelto|xinib,true,false
+MDT_RIVASTIGMINE,MEDICATION,Rivastigmine,Rivastigmine,,rivastigmine,,exelon,true,false
+MDT_RIZATRIPTAN,MEDICATION,Rizatriptan,Rizatriptan,,rizatriptan,,maxalt,true,false
+MDT_ROPINIROLE,MEDICATION,Ropinirole,Ropinirole,,ropinirole,,requip,true,false
+MDT_ROSUVASTATINE,MEDICATION,Rosuvastatine,Rosuvastatine,,rosuvastatine,CHOLESTEROL_MEDICINE|ANTACID_SPACING,crestor|neacrest|rocor|rosact|rosulip|rosuvans|rosuvascor|rosuvast|rovastine|rozuvie|superstat|vissen,true,false
+MDT_ROXITHROMYCINE,MEDICATION,Roxithromycine,Roxithromycine,,roxithromycine,,romac|roxamed|roximax|rulid,true,false
+MDT_RUPATADINE,MEDICATION,Rupatadine,Rupatadine,,rupatadine,,wystamm,true,false
+MDT_SACCHAROMYCES_BOULARDII,MEDICATION,Saccharomyces boulardii,Saccharomyces boulardii,,saccharomyces boulardii,,ultra-levure,true,false
+MDT_SALBUTAMOL,MEDICATION,Salbutamol,سالبوتامول,,salbutamol,ASTHMA_MEDICINE,ventoline|ventolin|aerol|albutol|salbumol|ventaxx,true,false
+MDT_SALICYLATE_DE_CHOLINE,MEDICATION,Salicylate de choline,Salicylate de choline,,salicylate de choline,NSAID,pansoral,true,false
+MDT_SALMETEROL,MEDICATION,Salmétérol,Salmétérol,,salmeterol,ASTHMA_MEDICINE,sybrol,true,false
+MDT_SAXAGLIPTINE,MEDICATION,Saxagliptine,Saxagliptine,,saxagliptine,DIABETES_MEDICINE,onglyza,true,false
+MDT_SELEGILINE,MEDICATION,Sélégiline,Sélégiline,,selegiline,,deprenyl,false,false
+MDT_SEMAGLUTIDE,MEDICATION,Sémaglutide,Sémaglutide,,semaglutide,DIABETES_MEDICINE,ozempic,true,false
+MDT_SERENOA_REPENS,MEDICATION,Serenoa repens,Serenoa repens,,serenoa repens,,permixon,true,false
+MDT_SERTRALINE,MEDICATION,Sertraline,سيرترالين,,sertraline,SEROTONIN,netral|serval|solotik|zolit|zoloft,true,false
+MDT_SEVELAMER,MEDICATION,Sévélamer,Sévélamer,,sevelamer,,renagel|renvela,false,false
+MDT_SILDENAFIL,MEDICATION,Sildenafil,Sildenafil,,sildenafil,,adenafil|as-one|eratec|erecta|extement|silaplus|sildenafil-actavis|viadis|viagra|viamaxim|viatec|viaxon,true,false
+MDT_SILODOSINE,MEDICATION,Silodosine,Silodosine,,silodosine,,prostalpha|urorec,true,false
+MDT_SIMVASTATINE,MEDICATION,Simvastatine,Simvastatine,,simvastatine,CHOLESTEROL_MEDICINE,lipicard|redulip|simvax|sivastyn|vascor|zovatin,true,false
+MDT_SITAGLIPTINE,MEDICATION,Sitagliptine,Sitagliptine,,sitagliptine,DIABETES_MEDICINE,glipita|glitivia|januvia|sita|sitaglip|sitavia,true,false
+MDT_SODIUM_BICARBONATE,MEDICATION,Sodium bicarbonate,Sodium bicarbonate,,sodium bicarbonate,ANTACID,,true,false
+MDT_SOLIFENACINE,MEDICATION,Solifénacine,Solifénacine,,solifenacine,,solficine|solicare|uricare|vesicare,true,false
+MDT_SORBITOL,MEDICATION,Sorbitol,Sorbitol,,sorbitol,,,false,false
+MDT_SOTALOL,MEDICATION,Sotalol,Sotalol,,sotalol,BETA_BLOCKER,,true,false
+MDT_SPIRAMYCINE,MEDICATION,Spiramycine,Spiramycine,,spiramycine,,rovamycine|spira|spirox,true,false
+MDT_SPIRONOLACTONE,MEDICATION,Spironolactone,Spironolactone,,spironolactone,DIURETIC,aldactone|noractone,true,false
+MDT_SUCRALFATE,MEDICATION,Sucralfate,Sucralfate,,sucralfate,,ulcar|ulcefix,false,false
+MDT_SULFAGUANIDINE,MEDICATION,Sulfaguanidine,Sulfaguanidine,,sulfaguanidine,,,false,false
+MDT_SULFASALAZINE,MEDICATION,Sulfasalazine,Sulfasalazine,,sulfasalazine,,salazopyrine,false,false
+MDT_SULODEXIDE,MEDICATION,Sulodexide,Sulodexide,,sulodexide,ANTICOAGULANT,edixol|treparin|vessel,true,false
+MDT_SULPIRIDE,MEDICATION,Sulpiride,Sulpiride,,sulpiride,ANTACID_SPACING,dogmacare|dogmatil|dogmatil fort|doprid|doprid per os|sedatyl|sinaprid|sulpiril,true,false
+MDT_SUMATRIPTAN,MEDICATION,Sumatriptan,Sumatriptan,,sumatriptan,,imigran,true,false
+MDT_TACROLIMUS,MEDICATION,Tacrolimus,Tacrolimus,,tacrolimus,,advagraf|prograf|protopic,false,false
+MDT_TADALAFIL,MEDICATION,Tadalafil,Tadalafil,,tadalafil,,aphrodis|bifor|bontalis|ciaplus|kalivi|tadalis|tadamax|tadaplus|teros|vitalis,true,false
+MDT_TAMARIN,MEDICATION,Tamarin,Tamarin,,tamarin,,delabarre,false,false
+MDT_TAMOXIFENE,MEDICATION,Tamoxifène,Tamoxifène,,tamoxifene,,ebefen|tamifen|tamifen ds,false,false
+MDT_TAMSULOSINE,MEDICATION,Tamsulosine,Tamsulosine,,tamsulosine,,mecir|omnic ocas|prostam,true,false
+MDT_TELMISARTAN,MEDICATION,Telmisartan,Telmisartan,,telmisartan,ACE_ARB,micardis|telmycor,true,false
+MDT_TENOFOVIR,MEDICATION,Ténofovir,Ténofovir,,tenofovir,,viread,false,false
+MDT_TENONITROZOLE,MEDICATION,Ténonitrozole,Ténonitrozole,,tenonitrozole,,atrican,false,false
+MDT_TENOXICAM,MEDICATION,Ténoxicam,Ténoxicam,,tenoxicam,NSAID,tilcotil,true,false
+MDT_TERBINAFINE,MEDICATION,Terbinafine,Terbinafine,,terbinafine,HEPATOTOXIC,lamisil|mycophil|onycal|tallis|terbisil|tercyd|tinasil,true,false
+MDT_TERBUTALINE,MEDICATION,Terbutaline,Terbutaline,,terbutaline,ASTHMA_MEDICINE,betanyl|bricanyl|bricanyl turbuhaler|talin,true,false
+MDT_TERIFLUNOMIDE,MEDICATION,Tériflunomide,Tériflunomide,,teriflunomide,,aubagio,false,false
+MDT_TESTOSTERONE,MEDICATION,Testostérone,Testostérone,,testosterone,,androtardyl|pantestone|testex prolongatum,false,false
+MDT_TETRACYCLINE,MEDICATION,Tétracycline,Tétracycline,,tetracycline,ANTACID_SPACING,metacycline,true,false
+MDT_THEOPHYLLINE,MEDICATION,Théophylline,Théophylline,,theophylline,ASTHMA_MEDICINE,bronchofyline|bronchofylline|dilatrane,true,false
+MDT_THIAMAZOLE,MEDICATION,Thiamazole,Thiamazole,,thiamazole,,thyrozol,false,false
+MDT_THIAMPHENICOL,MEDICATION,Thiamphénicol,Thiamphénicol,,thiamphenicol,,thiobactin,false,false
+MDT_THIOCOLCHICOSIDE,MEDICATION,Thiocolchicoside,Thiocolchicoside,,thiocolchicoside,,coltramyl|miorel|myolax|relaxil|thiomed,true,false
+MDT_TIANEPTINE,MEDICATION,Tianeptine,Tianeptine,,tianeptine,,stablon,true,false
+MDT_TIAPRIDE,MEDICATION,Tiapride,Tiapride,,tiapride,,tiapridal,false,false
+MDT_TIBOLONE,MEDICATION,Tibolone,Tibolone,,tibolone,,livial,true,false
+MDT_TICAGRELOR,MEDICATION,Ticagrelor,Ticagrelor,,ticagrelor,ANTIPLATELET,brilique|brilor|iniplac|theraglor|ticagrel,true,false
+MDT_TICLOPIDINE,MEDICATION,Ticlopidine,Ticlopidine,,ticlopidine,ANTIPLATELET,ticlid,true,false
+MDT_TIEMONIUM,MEDICATION,Tiémonium,Tiémonium,,tiemonium,,visceralgine,true,false
+MDT_TIMOLOL,MEDICATION,Timolol,Timolol,,timolol,BETA_BLOCKER,intramol|normoptic|tunolol,true,false
+MDT_TINIDAZOLE,MEDICATION,Tinidazole,Tinidazole,,tinidazole,,fasigyne,false,false
+MDT_TINZAPARINE,MEDICATION,Tinzaparine,Tinzaparine,,tinzaparine,ANTICOAGULANT,innohep,true,false
+MDT_TIOTROPIUM,MEDICATION,Tiotropium,Tiotropium,,tiotropium,ASTHMA_MEDICINE,respyva|spiriva|xtiova easy flow,true,false
+MDT_TIXOCORTOL,MEDICATION,Tixocortol,Tixocortol,,tixocortol,,pivalone,false,false
+MDT_TIZANIDINE,MEDICATION,Tizanidine,Tizanidine,,tizanidine,,sirdalud,false,false
+MDT_TOBRAMYCINE,MEDICATION,Tobramycine,Tobramycine,,tobramycine,,tobra sp|tobracol|tobrex,true,false
+MDT_TOFACITINIB,MEDICATION,Tofacitinib,Tofacitinib,,tofacitinib,,xeljanz,false,false
+MDT_TOLNAFTATE,MEDICATION,Tolnaftate,Tolnaftate,,tolnaftate,,sporalim|tomycose,false,false
+MDT_TOLTERODINE,MEDICATION,Toltérodine,Toltérodine,,tolterodine,,detrusitol retard,true,false
+MDT_TOPIRAMATE,MEDICATION,Topiramate,Topiramate,,topiramate,ENZYME_INDUCER,epitomax|topamax,true,false
+MDT_TRAMADOL,MEDICATION,Tramadol,ترامادول,,tramadol,SEROTONIN,astradol|latifex|souladol|tramadis|tramal|tramal retard,true,false
+MDT_TRANDOLAPRIL,MEDICATION,Trandolapril,Trandolapril,,trandolapril,ACE_ARB,odrik,true,false
+MDT_TRAVOPROST,MEDICATION,Travoprost,Travoprost,,travoprost,,travatan,true,false
+MDT_TRAZODONE,MEDICATION,Trazodone,Trazodone,,trazodone,,desyrel,false,false
+MDT_TRETINOINE,MEDICATION,Trétinoïne,Trétinoïne,,tretinoine,,locacid|retisol a,false,false
+MDT_TRIAMCINOLONE,MEDICATION,Triamcinolone,Triamcinolone,,triamcinolone,CORTICOSTEROID,kenacort ret|kenacort retard|nasacort,true,false
+MDT_TRICLOSAN,MEDICATION,Triclosan,Triclosan,,triclosan,,amustil|septisan|till|triclobacter,false,false
+MDT_TRIHEXYPHENIDYLE,MEDICATION,Trihexyphénidyle,Trihexyphénidyle,,trihexyphenidyle,,parkizol,false,false
+MDT_TRIMEBUTINE,MEDICATION,Trimébutine,Trimébutine,,trimebutine,,colospasmyl|debricol|debridat|trimedine|trimegam,true,false
+MDT_TRIMETAZIDINE,MEDICATION,Trimétazidine,Trimétazidine,,trimetazidine,HEART_MEDICINE,vastarel,true,false
+MDT_TRIMETHOPRIME,MEDICATION,Triméthoprime,Triméthoprime,,trimethoprime,POTASSIUM,,true,false
+MDT_TRIMIPRAMINE,MEDICATION,Trimipramine,Trimipramine,,trimipramine,,surmontil,false,false
+MDT_TRINITRINE,MEDICATION,Trinitrine,Trinitrine,,trinitrine,HEART_MEDICINE,natispray,true,false
+MDT_TROLAMINE,MEDICATION,Trolamine,Trolamine,,trolamine,,biafine|biafine emulsion|trolamine neitum,false,false
+MDT_TROPICAMIDE,MEDICATION,Tropicamide,Tropicamide,,tropicamide,,mydricol,true,false
+MDT_TROSPIUM,MEDICATION,Trospium,Trospium,,trospium,,ceris,true,false
+MDT_ULIPRISTAL,MEDICATION,Ulipristal,Ulipristal,,ulipristal,ANTACID_SPACING,ellaone,true,false
+MDT_VALACICLOVIR,MEDICATION,Valaciclovir,Valaciclovir,,valaciclovir,,aviral|cyvaltex|valcyvir|zelitrex|zelivir,true,false
+MDT_VALPROMIDE,MEDICATION,Valpromide,Valpromide,,valpromide,HEPATOTOXIC,depamide,true,false
+MDT_VALSARTAN,MEDICATION,Valsartan,فالسارتان,,valsartan,ACE_ARB,diostar|reta|tareg|tensiovals|val|zarteg,true,false
+MDT_VARDENAFIL,MEDICATION,Vardénafil,Vardénafil,,vardenafil,,levitra,true,false
+MDT_VARENICLINE,MEDICATION,Varénicline,Varénicline,,varenicline,,champix,false,false
+MDT_VASELINE,MEDICATION,Vaseline,Vaseline,,vaseline,,,false,false
+MDT_VENLAFAXINE,MEDICATION,Venlafaxine,Venlafaxine,,venlafaxine,SEROTONIN,efexor|effexor|tedema|zenexor,true,false
+MDT_VERAPAMIL,MEDICATION,Vérapamil,Vérapamil,,verapamil,HYPERTENSION_MEDICINE,isoptine,true,false
+MDT_VIGABATRIN,MEDICATION,Vigabatrin,Vigabatrin,,vigabatrin,,sabril,false,false
+MDT_VILDAGLIPTINE,MEDICATION,Vildagliptine,Vildagliptine,,vildagliptine,DIABETES_MEDICINE,diavil|galvine|galvus|gliptavil|monodiab|vilda|vildyne,true,false
+MDT_VITAMINE_A,MEDICATION,Vitamine A,Vitamine A,,vitamine a,,vitamine a faure,true,false
+MDT_VITAMINE_B1,MEDICATION,Vitamine B1,Vitamine B1,,vitamine b1,,,true,false
+MDT_VITAMINE_B12,MEDICATION,Vitamine B12,Vitamine B12,,vitamine b12,,hydroxocobalamine|vita|vita b,true,false
+MDT_VITAMINE_C,MEDICATION,Vitamine C,فيتامين ج,,vitamine c,,acide ascorbique a|vitamyl|vitascorbol,true,false
+MDT_VITAMINE_D,MEDICATION,Vitamine D,فيتامين د,,vitamine d,,d-max|d3plus|dedrogyl|dibase|sterogyl|vit d|vitamine d3,true,false
+MDT_VITAMINE_E,MEDICATION,Vitamine E,Vitamine E,,vitamine e,,vitamin e,true,false
+MDT_VORTIOXETINE,MEDICATION,Vortioxetine,Vortioxetine,,vortioxetine,SEROTONIN,brintellix,true,false
+MDT_XYLENE,MEDICATION,Xylène,Xylène,,xylene,,cerulyse,false,false
+MDT_XYLOMETAZOLINE,MEDICATION,Xylométazoline,Xylométazoline,,xylometazoline,,decozal,true,false
+MDT_YOHIMBINE,MEDICATION,Yohimbine,Yohimbine,,yohimbine,,,false,false
+MDT_ZIDOVUDINE,MEDICATION,Zidovudine,Zidovudine,,zidovudine,,retrovir,false,false
+MDT_ZIPRASIDONE,MEDICATION,Ziprasidone,Ziprasidone,,ziprasidone,,zeldox,false,false
+MDT_ZOFENOPRIL,MEDICATION,Zofénopril,Zofénopril,,zofenopril,ACE_ARB,zantipres,true,false
+MDT_ZOLMITRIPTAN,MEDICATION,Zolmitriptan,Zolmitriptan,,zolmitriptan,,zomig,true,false
+MDT_ZOLPIDEM,MEDICATION,Zolpidem,Zolpidem,,zolpidem,,somex|stilnox|zolpinox,true,false
+MDT_ZOPICLONE,MEDICATION,Zopiclone,Zopiclone,,zopiclone,,imovane,true,false
+MDT_ACIDE_ACETYLSALICYLIQUE_CAFEINE,MEDICATION,Acide acétylsalicylique + caféine,أسبرين + كافيين,,acide acetylsalicylique|cafeine,NSAID|ANTIPLATELET|ANTACID_SPACING,cafenol,true,false
+MDT_ACIDE_ACETYLSALICYLIQUE_PHENOBARBITAL,MEDICATION,Acide acétylsalicylique + phénobarbital,أسبرين + Phénobarbital,,acide acetylsalicylique|phenobarbital,NSAID|ANTIPLATELET|ANTACID_SPACING|ENZYME_INDUCER,phenaspirine,true,false
+MDT_ACIDE_BORIQUE_BORATE_DE_SOUDE,MEDICATION,Acide borique + borate de soude,Acide borique + Borate de soude,,acide borique|borate de soude,,dacurose,false,false
+MDT_AMOXICILLINE_ACIDE_CLAVULANIQUE,MEDICATION,Amoxicilline + acide clavulanique,أموكسيسيلين + Acide clavulanique,,amoxicilline|acide clavulanique,,amoclan|amoxi-clav|augmentin|biclavor|ciblor|clavor|clavumox|clavumox nourisson|mediclav|novaclav|vaamox iv,true,false
+MDT_FER_ACIDE_FOLIQUE,MEDICATION,Fer + acide folique,حديد + حمض الفوليك,,fer|acide folique,ANTACID_SPACING,fefol,true,false
+MDT_ACIDE_FUSIDIQUE_BETAMETHASONE,MEDICATION,Acide fusidique + bétaméthasone,Acide fusidique + Bétaméthasone,,acide fusidique|betamethasone,CORTICOSTEROID|ANTACID_SPACING,afusidic plus|dermocine plus|tricidine plus|uciderm plus,true,false
+MDT_ACIDE_LACTIQUE_ACIDE_SALICYLIQUE,MEDICATION,Acide lactique + acide salicylique,Acide lactique + Acide salicylique,,acide lactique|acide salicylique,,duofilm,false,false
+MDT_BETAMETHASONE_ACIDE_SALICYLIQUE,MEDICATION,Bétaméthasone + acide salicylique,Bétaméthasone + Acide salicylique,,betamethasone|acide salicylique,CORTICOSTEROID|ANTACID_SPACING,betasalic|dermosalic,false,false
+MDT_ACIDE_SALICYLIQUE_COLLODION_OFFICINAL,MEDICATION,Acide salicylique + collodion officinal,Acide salicylique + Collodion officinal,,acide salicylique|collodion officinal,,coricide le diable|coricide verrucide liquide|cvl plus,false,false
+MDT_ADAPALENE_PEROXYDE_DE_BENZOYLE,MEDICATION,Adapalène + peroxyde de benzoyle,Adapalène + Peroxyde de benzoyle,,adapalene|peroxyde de benzoyle,,epiduo gel|epiduo gel derm. pompe /30gr,true,false
+MDT_ALENDRONATE_VITAMINE_D,MEDICATION,Alendronate + vitamine D,Alendronate + فيتامين د,,alendronate|vitamine d,ANTACID_SPACING,fosalen d|fosalen d3|fosavance,true,false
+MDT_SPIRONOLACTONE_ALTIZIDE,MEDICATION,Spironolactone + altizide,Spironolactone + Altizide,,spironolactone|altizide,DIURETIC,aldactazine,true,false
+MDT_ALVERINE_CITRATE_SIMETICONE,MEDICATION,Alverine citrate + siméticone,Alverine citrate + Siméticone,,alverine citrate|simeticone,,meteospasmyl,true,false
+MDT_AMILORIDE_HYDROCHLOROTHIAZIDE,MEDICATION,Amiloride + hydrochlorothiazide,Amiloride + هيدروكلوروثيازيد,,amiloride|hydrochlorothiazide,DIURETIC,amuretic,true,false
+MDT_AMLODIPINE_ATORVASTATINE,MEDICATION,Amlodipine + atorvastatine,أملوديبين + أتورفاستاتين,,amlodipine|atorvastatine,HYPERTENSION_MEDICINE|CHOLESTEROL_MEDICINE,caduet|lipta,true,false
+MDT_BISOPROLOL_AMLODIPINE,MEDICATION,Bisoprolol + amlodipine,بيسوبرولول + أملوديبين,,bisoprolol|amlodipine,BETA_BLOCKER|HYPERTENSION_MEDICINE,biprocard amlo|bisocor amlo|concor amlo,true,false
+MDT_CANDESARTAN_AMLODIPINE,MEDICATION,Candésartan + amlodipine,Candésartan + أملوديبين,,candesartan|amlodipine,ACE_ARB|HYPERTENSION_MEDICINE,unisia,true,false
+MDT_INDAPAMIDE_AMLODIPINE,MEDICATION,Indapamide + amlodipine,Indapamide + أملوديبين,,indapamide|amlodipine,DIURETIC|HYPERTENSION_MEDICINE,natrixam,true,false
+MDT_IRBESARTAN_AMLODIPINE,MEDICATION,Irbésartan + amlodipine,Irbésartan + أملوديبين,,irbesartan|amlodipine,ACE_ARB|HYPERTENSION_MEDICINE,aprofort|aprovasc|aradeux plus|araven ic,true,false
+MDT_AMLODIPINE_OLMESARTAN,MEDICATION,Amlodipine + olmésartan,أملوديبين + Olmésartan,,amlodipine|olmesartan,HYPERTENSION_MEDICINE|ACE_ARB,olmesartan medoxomil & amlodipine|olmesatan medoxomil & amlodipine|sevikar,true,false
+MDT_PERINDOPRIL_AMLODIPINE,MEDICATION,Périndopril + amlodipine,Périndopril + أملوديبين,,perindopril|amlodipine,ACE_ARB|HYPERTENSION_MEDICINE,co-therapril|coveram|viacoram,true,false
+MDT_TELMISARTAN_AMLODIPINE,MEDICATION,Telmisartan + amlodipine,Telmisartan + أملوديبين,,telmisartan|amlodipine,ACE_ARB|HYPERTENSION_MEDICINE,telmycor-am|twynsta,true,false
+MDT_AMLODIPINE_VALSARTAN,MEDICATION,Amlodipine + valsartan,أملوديبين + فالسارتان,,amlodipine|valsartan,HYPERTENSION_MEDICINE|ACE_ARB,amlovar|duofor|exforge|icatens|neaforge|tensiovals duo|value plus,true,false
+MDT_ARGENT_COLLARGOL_ARGENT_COLLOIDAL,MEDICATION,Argent collargol + argent colloidal,Argent collargol + Argent colloidal,,argent collargol|argent colloidal,,collargol,false,false
+MDT_ATENOLOL_CHLORTALIDONE,MEDICATION,Aténolol + chlortalidone,Aténolol + Chlortalidone,,atenolol|chlortalidone,BETA_BLOCKER|ANTACID_SPACING|DIURETIC,tenoretic,true,false
+MDT_PROGUANIL_ATOVAQUONE,MEDICATION,Proguanil + atovaquone,Proguanil + Atovaquone,,proguanil|atovaquone,,malarone,false,false
+MDT_BECLOMETASONE_FORMOTEROL,MEDICATION,Béclométasone + formotérol,Béclométasone + Formotérol,,beclometasone|formoterol,ASTHMA_MEDICINE,fortyx|foster,true,false
+MDT_BENSERAZIDE_LEVODOPA,MEDICATION,Bensérazide + lévodopa,Bensérazide + Lévodopa,,benserazide|levodopa,,madopar,true,false
+MDT_CHLORHEXIDINE_BENZALKONIUM,MEDICATION,Chlorhexidine + benzalkonium,Chlorhexidine + Benzalkonium,,chlorhexidine|benzalkonium,,bisteryl|dermobacter,false,false
+MDT_BENZOATE_DE_BENZYLE_SULFIRAME,MEDICATION,Benzoate de benzyle + sulfirame,Benzoate de benzyle + Sulfirame,,benzoate de benzyle|sulfirame,,ascabiol,false,false
+MDT_CALCIPOTRIOL_BETAMETHASONE,MEDICATION,Calcipotriol + bétaméthasone,Calcipotriol + Bétaméthasone,,calcipotriol|betamethasone,CORTICOSTEROID|ANTACID_SPACING,daivobet|daivobet gel dermique|daivoderm|psoderm plus|psoriasone,true,false
+MDT_BETAMETHASONE_NEOMYCINE,MEDICATION,Bétaméthasone + néomycine,Bétaméthasone + Néomycine,,betamethasone|neomycine,CORTICOSTEROID|ANTACID_SPACING,dermosone neo|valecort neomycine,false,false
+MDT_BIMATOPROST_TIMOLOL,MEDICATION,Bimatoprost + timolol,Bimatoprost + Timolol,,bimatoprost|timolol,BETA_BLOCKER,ganfort,true,false
+MDT_BISOPROLOL_PERINDOPRIL,MEDICATION,Bisoprolol + périndopril,بيسوبرولول + Périndopril,,bisoprolol|perindopril,BETA_BLOCKER|ACE_ARB,cosimprel,true,false
+MDT_BRIMONIDINE_TIMOLOL,MEDICATION,Brimonidine + timolol,Brimonidine + Timolol,,brimonidine|timolol,BETA_BLOCKER,combigan,true,false
+MDT_BROMHEXINE_TETRACYCLINE,MEDICATION,Bromhexine + tétracycline,Bromhexine + Tétracycline,,bromhexine|tetracycline,ANTACID_SPACING,bronchocine,true,false
+MDT_BUDESONIDE_FORMOTEROL,MEDICATION,Budésonide + formotérol,Budésonide + Formotérol,,budesonide|formoterol,ASTHMA_MEDICINE,combifor|notos combi|symbicort turbuhaler,true,false
+MDT_CAFEINE_ERGOTAMINE_TARTRATE,MEDICATION,Caféine + ergotamine tartrate,كافيين + Ergotamine tartrate,,cafeine|ergotamine tartrate,,gynergene cafeine,false,false
+MDT_PARACETAMOL_CAFEINE,MEDICATION,Paracétamol + caféine,باراسيتامول + كافيين,,paracetamol|cafeine,ANALGESIC,adol extra|algesic extra|algidol extra|analgan extra|dolopro extra|novadol extra|panadol extra|stopalgic extra,true,false
+MDT_CALCIUM_VITAMINE_C,MEDICATION,Calcium + vitamine C,كالسيوم + فيتامين ج,,calcium|vitamine c,,calcemil,true,false
+MDT_CALCIUM_VITAMINE_D,MEDICATION,Calcium + vitamine D,كالسيوم + فيتامين د,,calcium|vitamine d,,fixical|frubiose calcique faible|natecal d,true,false
+MDT_CALCIUM_ASCORBATE_LYSINE_ASCORBATE,MEDICATION,Calcium ascorbate + lysine ascorbate,Calcium ascorbate + Lysine ascorbate,,calcium ascorbate|lysine ascorbate,,tonicalcium,false,false
+MDT_CANDESARTAN_HYDROCHLOROTHIAZIDE,MEDICATION,Candésartan + hydrochlorothiazide,Candésartan + هيدروكلوروثيازيد,,candesartan|hydrochlorothiazide,ACE_ARB|DIURETIC,aralead plus|etiken|hytacand|presscand plus,true,false
+MDT_CAPTOPRIL_HYDROCHLOROTHIAZIDE,MEDICATION,Captopril + hydrochlorothiazide,Captopril + هيدروكلوروثيازيد,,captopril|hydrochlorothiazide,ACE_ARB|DIURETIC,actozid|captozid|co-tensopril|ecazide,true,false
+MDT_CARBONATE_DE_CALCIUM_CARBONATE_DE_MAGNESIUM,MEDICATION,Carbonate de calcium + carbonate de magnésium,Carbonate de calcium + Carbonate de magnésium,,carbonate de calcium|carbonate de magnesium,ANTACID,calmacide,true,false
+MDT_CARRAGHAHEEN_LIDOCAINE,MEDICATION,Carraghénane + lidocaïne,Carraghénane + Lidocaïne,,carraghaheen|lidocaine,,titanoreine lidocaine|carraghaheen + lidocaine,false,false
+MDT_CARRAGHENATES_ZINC_SULFATE,MEDICATION,Carraghénates + zinc sulfate,Carraghénates + Zinc sulfate,,carraghenates|zinc sulfate,BOUND_BY_ANTACID,titanoreine,false,false
+MDT_CHARBON_ACTIVE_SIMETICONE,MEDICATION,Charbon activé + siméticone,Charbon activé + Siméticone,,charbon active|simeticone,ADSORBENT,carbosylane,true,false
+MDT_CHLORHEXIDINE_CHLORBUTANOL,MEDICATION,Chlorhexidine + chlorbutanol,Chlorhexidine + Chlorbutanol,,chlorhexidine|chlorbutanol,,eludrilpro,false,false
+MDT_CLIDINIUM_CHLORDIAZEPOXIDE,MEDICATION,Clidinium + chlordiazépoxide,Clidinium + Chlordiazépoxide,,clidinium|chlordiazepoxide,,librax,false,false
+MDT_CHLORHEXIDINE_LIDOCAINE,MEDICATION,Chlorhexidine + lidocaïne,Chlorhexidine + Lidocaïne,,chlorhexidine|lidocaine,,orex,false,false
+MDT_CHLORMADINONE_ACETATE_ETHINYLESTRADIOL,MEDICATION,Chlormadinone acétate + éthinylestradiol,Chlormadinone acétate + Éthinylestradiol,,chlormadinone acetate|ethinylestradiol,,belara,true,false
+MDT_PARACETAMOL_CHLORPHENIRAMINE,MEDICATION,Paracétamol + chlorphéniramine,باراسيتامول + Chlorphéniramine,,paracetamol|chlorpheniramine,ANALGESIC,drill rhume,true,false
+MDT_SORBITOL_CHOLINE,MEDICATION,Sorbitol + choline,Sorbitol + Choline,,sorbitol|choline,,sorbitocholine,false,false
+MDT_CLOTRIMAZOLE_METRONIDAZOLE,MEDICATION,Clotrimazole + métronidazole,Clotrimazole + ميترونيدازول,,clotrimazole|metronidazole,,meclon,true,false
+MDT_CODEINE_ESPECES_PECTORALES,MEDICATION,Codéine + espèces pectorales,كودايين + Espèces pectorales,,codeine|especes pectorales,,,false,false
+MDT_CODEINE_GAIACOL,MEDICATION,Codéine + gaiacol,كودايين + Gaiacol,,codeine|gaiacol,,pulmoserum,false,false
+MDT_CODEINE_PARACETAMOL,MEDICATION,Codéine + paracétamol,كودايين + باراسيتامول,,codeine|paracetamol,ANALGESIC,efferalgan codeine|codoliprane|dafalgan codeine|doliprane codeine|adoline fort|algesic plus|algisedal|analgan codeine|co-algesic|co-algidol|codolopro|fortalgic|klipal codeine|stopalgic codeine,true,false
+MDT_CYPROTERONE_ETHINYLESTRADIOL,MEDICATION,Cyprotérone + éthinylestradiol,Cyprotérone + Éthinylestradiol,,cyproterone|ethinylestradiol,,diane|elleacnelle,false,false
+MDT_DAPAGLIFLOZINE_METFORMINE,MEDICATION,Dapagliflozine + metformine,Dapagliflozine + ميتفورمين,,dapagliflozine|metformine,DIABETES_MEDICINE,divinusmet xr,true,false
+MDT_DELAPRIL_INDAPAMIDE,MEDICATION,Délapril + indapamide,Délapril + Indapamide,,delapril|indapamide,ACE_ARB|DIURETIC,delapride,true,false
+MDT_DEXAMETHASONE_FRAMYCETINE,MEDICATION,Dexaméthasone + framycétine,Dexaméthasone + Framycétine,,dexamethasone|framycetine,CORTICOSTEROID|ANTACID_SPACING,frakidex,false,false
+MDT_DEXAMETHASONE_NEOMYCINE,MEDICATION,Dexaméthasone + néomycine,Dexaméthasone + Néomycine,,dexamethasone|neomycine,CORTICOSTEROID|ANTACID_SPACING,dexamex,false,false
+MDT_DEXAMETHASONE_TOBRAMYCINE,MEDICATION,Dexaméthasone + tobramycine,Dexaméthasone + Tobramycine,,dexamethasone|tobramycine,CORTICOSTEROID|ANTACID_SPACING,bitobra sp|tobracort|tobradex,true,false
+MDT_DEXTROMETHORPHANE_GUAIFENESINE,MEDICATION,Dextrométhorphane + guaïfénésine,Dextrométhorphane + Guaïfénésine,,dextromethorphane|guaifenesine,,tussipax,false,false
+MDT_DICLOFENAC_MISOPROSTOL,MEDICATION,Diclofénac + misoprostol,ديكلوفيناك + Misoprostol,,diclofenac|misoprostol,NSAID,artotec,false,false
+MDT_DIOSMINE_HESPERIDINE,MEDICATION,Diosmine + hespéridine,Diosmine + Hespéridine,,diosmine|hesperidine,,daflon|vascular,true,false
+MDT_DORZOLAMIDE_TIMOLOL,MEDICATION,Dorzolamide + timolol,Dorzolamide + Timolol,,dorzolamide|timolol,BETA_BLOCKER,bidorzo sp|cosopt|dualkopt|optodrop-co|zolol,true,false
+MDT_DROSPIRENONE_ETHINYLESTRADIOL,MEDICATION,Drospirénone + éthinylestradiol,Drospirénone + Éthinylestradiol,,drospirenone|ethinylestradiol,POTASSIUM,drosbela diario|ellanite|jasmine,true,false
+MDT_ESTRADIOL_DYDROGESTERONE,MEDICATION,Estradiol + dydrogestérone,Estradiol + Dydrogestérone,,estradiol|dydrogesterone,,climaston,true,false
+MDT_EMPAGLIFLOZINE_METFORMINE,MEDICATION,Empagliflozine + metformine,Empagliflozine + ميتفورمين,,empagliflozine|metformine,DIABETES_MEDICINE,empamet|emperial plus,true,false
+MDT_TENOFOVIR_EMTRICITABINE,MEDICATION,Ténofovir + emtricitabine,Ténofovir + Emtricitabine,,tenofovir|emtricitabine,,truvada,false,false
+MDT_ENALAPRIL_HYDROCHLOROTHIAZIDE,MEDICATION,Énalapril + hydrochlorothiazide,Énalapril + هيدروكلوروثيازيد,,enalapril|hydrochlorothiazide,ACE_ARB|DIURETIC,angiozide|hypril,true,false
+MDT_ENALAPRIL_LERCANIDIPINE,MEDICATION,Énalapril + lercanidipine,Énalapril + Lercanidipine,,enalapril|lercanidipine,ACE_ARB|HYPERTENSION_MEDICINE,zanextra,true,false
+MDT_PHOLCODINE_ERYSIMUM,MEDICATION,Pholcodine + érysimum,Pholcodine + Érysimum,,pholcodine|erysimum,,polery,false,false
+MDT_ESSENCES_NATURELLES_SALICYLAMIDE,MEDICATION,Essences naturelles + salicylamide,Essences naturelles + Salicylamide,,essences naturelles|salicylamide,NSAID,baume aroma,false,false
+MDT_ETHINYLESTRADIOL_LEVONORGESTREL,MEDICATION,Éthinylestradiol + lévonorgestrel,Éthinylestradiol + Lévonorgestrel,,ethinylestradiol|levonorgestrel,,pilule|pilule contraceptive|contraceptif|microgynon,true,false
+MDT_EXT_DE_RUSCUS_ACULEATUS_EXT_FLUIDE_DE_MELILOT,MEDICATION,Ext de ruscus aculeatus + ext fluide de mélilot,Ext de ruscus aculeatus + Ext fluide de mélilot,,ext de ruscus aculeatus|ext fluide de melilot,,,false,false
+MDT_FENOTEROL_IPRATROPIUM,MEDICATION,Fénotérol + ipratropium,Fénotérol + Ipratropium,,fenoterol|ipratropium,ASTHMA_MEDICINE,bronchodual,true,false
+MDT_FLUOCINONIDE_NEOMYCINE,MEDICATION,Fluocinonide + néomycine,Fluocinonide + Néomycine,,fluocinonide|neomycine,,cortema neomycine|fluskin neo,false,false
+MDT_SALMETEROL_FLUTICASONE,MEDICATION,Salmétérol + fluticasone,Salmétérol + Fluticasone,,salmeterol|fluticasone,ASTHMA_MEDICINE,cyvax|rolenium|seretide|seretide diskus,true,false
+MDT_FSH_LH,MEDICATION,FSH + LH,FSH + LH,,fsh|lh,,menopur|merional|merional hg,false,false
+MDT_SPIRONOLACTONE_FUROSEMIDE,MEDICATION,Spironolactone + furosémide,Spironolactone + فوروسيميد,,spironolactone|furosemide,DIURETIC,aldalix,true,false
+MDT_SIMETICONE_GAIAZULENE,MEDICATION,Siméticone + gaïazulène,Siméticone + Gaïazulène,,simeticone|gaiazulene,,pepsane,false,false
+MDT_METFORMINE_GLIBENCLAMIDE,MEDICATION,Metformine + glibenclamide,ميتفورمين + غليبنكلاميد,,metformine|glibenclamide,DIABETES_MEDICINE,glucovance,true,false
+MDT_GLYCOPYRRONIUM_INDACATEROL,MEDICATION,Glycopyrronium + indacatérol,Glycopyrronium + Indacatérol,,glycopyrronium|indacaterol,ASTHMA_MEDICINE,ultibro breezhaler,true,false
+MDT_IRBESARTAN_HYDROCHLOROTHIAZIDE,MEDICATION,Irbésartan + hydrochlorothiazide,Irbésartan + هيدروكلوروثيازيد,,irbesartan|hydrochlorothiazide,ACE_ARB|DIURETIC,co-aradeux|co-irbesar|co-irbesartan|co-irby|co-irivel|coaprovel|coaprozar|coaraven|irbegen plus|irbextra plus,true,false
+MDT_LOSARTAN_HYDROCHLOROTHIAZIDE,MEDICATION,Losartan + hydrochlorothiazide,لوسارتان + هيدروكلوروثيازيد,,losartan|hydrochlorothiazide,ACE_ARB|DIURETIC,co-losar|co-losar fort|co-losar plus|co-losartan|co-medzar|co-medzar fort|co-zartan|co-zartan fort,true,false
+MDT_NEBIVOLOL_HYDROCHLOROTHIAZIDE,MEDICATION,Nébivolol + hydrochlorothiazide,Nébivolol + هيدروكلوروثيازيد,,nebivolol|hydrochlorothiazide,BETA_BLOCKER|DIURETIC,co-nebilus|nebilet plus,true,false
+MDT_OLMESARTAN_HYDROCHLOROTHIAZIDE,MEDICATION,Olmésartan + hydrochlorothiazide,Olmésartan + هيدروكلوروثيازيد,,olmesartan|hydrochlorothiazide,ACE_ARB|DIURETIC,co-olmetec|coolmetec|olmecard plus,true,false
+MDT_RAMIPRIL_HYDROCHLOROTHIAZIDE,MEDICATION,Ramipril + hydrochlorothiazide,راميبريل + هيدروكلوروثيازيد,,ramipril|hydrochlorothiazide,ACE_ARB|DIURETIC,corapril|tritazide,true,false
+MDT_TELMISARTAN_HYDROCHLOROTHIAZIDE,MEDICATION,Telmisartan + hydrochlorothiazide,Telmisartan + هيدروكلوروثيازيد,,telmisartan|hydrochlorothiazide,ACE_ARB|DIURETIC,micardis plus|telmycor plus,true,false
+MDT_VALSARTAN_HYDROCHLOROTHIAZIDE,MEDICATION,Valsartan + hydrochlorothiazide,فالسارتان + هيدروكلوروثيازيد,,valsartan|hydrochlorothiazide,ACE_ARB|DIURETIC,bival|co-valsartan|cotareg|diostar-plus|retazid,true,false
+MDT_ZOFENOPRIL_HYDROCHLOROTHIAZIDE,MEDICATION,Zofénopril + hydrochlorothiazide,Zofénopril + هيدروكلوروثيازيد,,zofenopril|hydrochlorothiazide,ACE_ARB|DIURETIC,zantipride,true,false
+MDT_HYDROCORTISONE_OXYTETRACYCLINE,MEDICATION,Hydrocortisone + oxytétracycline,Hydrocortisone + Oxytétracycline,,hydrocortisone|oxytetracycline,CORTICOSTEROID|ANTACID_SPACING,ster-dex,true,false
+MDT_HYDROXYDE_D_ALUMINIUM_HYDROXYDE_DE_MAGNESIUM,MEDICATION,Hydroxyde d'aluminium + hydroxyde de magnésium,Hydroxyde d'aluminium + Hydroxyde de magnésium,,aluminium hydroxide|magnesium hydroxide,ANTACID,maalox|antacid|gastramyl|moxal,true,false
+MDT_HYDROXYDE_D_ALUMINIUM_SIMETICONE,MEDICATION,Hydroxyde d'aluminium + siméticone,Hydroxyde d'aluminium + Siméticone,,aluminium hydroxide|simeticone,ANTACID,,true,false
+MDT_IBUPROFENE_MENTHOL,MEDICATION,Ibuprofène + menthol,إيبوبروفين + Menthol,,ibuprofen|menthol,NSAID,cliptol,true,false
+MDT_IBUPROFENE_PSEUDOEPHEDRINE,MEDICATION,Ibuprofène + pseudoéphédrine,إيبوبروفين + Pseudoéphédrine,,ibuprofen|pseudoephedrine,NSAID,iburhume|iburhume fort,true,false
+MDT_PERINDOPRIL_INDAPAMIDE,MEDICATION,Périndopril + indapamide,Périndopril + Indapamide,,perindopril|indapamide,ACE_ARB|DIURETIC,bi-therapril|bipreterax,true,false
+MDT_LATANOPROST_TIMOLOL,MEDICATION,Latanoprost + timolol,Latanoprost + Timolol,,latanoprost|timolol,BETA_BLOCKER,bilata|lataz-co|timoprost|xalacom|xalanol,true,false
+MDT_MONOSULFURE_DE_SODIUM_LEVURES,MEDICATION,Monosulfure de sodium + levures,Monosulfure de sodium + Levures,,monosulfure de sodium|levures,,actisoufre,false,false
+MDT_PHENAZONE_LIDOCAINE,MEDICATION,Phénazone + lidocaïne,Phénazone + Lidocaïne,,phenazone|lidocaine,,auripax|otipax,false,false
+MDT_LIDOCAINE_PRILOCAINE,MEDICATION,Lidocaïne + prilocaïne,Lidocaïne + Prilocaïne,,lidocaine|prilocaine,,lidoca plus|lidoca plus sans pansement|prilia|prilocalm|prilocam,false,false
+MDT_LIDOCAINE_SULFATE_DE_ZINC,MEDICATION,Lidocaïne + sulfate de zinc,Lidocaïne + Sulfate de zinc,,lidocaine|sulfate de zinc,BOUND_BY_ANTACID,aftagel|aftagel gel buccal,false,false
+MDT_LINAGLIPTINE_METFORMINE,MEDICATION,Linagliptine + metformine,Linagliptine + ميتفورمين,,linagliptine|metformine,DIABETES_MEDICINE,jentadueto,true,false
+MDT_MAGNESIUM_VITAMINE_B6,MEDICATION,Magnésium + vitamine B6,مغنيسيوم + Vitamine B6,,magnesium|vitamine b6,ANTACID,pyrimag|uvimag b6,true,false
+MDT_SITAGLIPTINE_METFORMINE,MEDICATION,Sitagliptine + metformine,Sitagliptine + ميتفورمين,,sitagliptine|metformine,DIABETES_MEDICINE,sitaglimet|sitavia plus,true,false
+MDT_VILDAGLIPTINE_METFORMINE,MEDICATION,Vildagliptine + metformine,Vildagliptine + ميتفورمين,,vildagliptine|metformine,DIABETES_MEDICINE,bi-galvine|combidiab|galvumet|gliptamet|vildamet,true,false
+MDT_METHYCLOTHIAZIDE_TRIAMTERENE,MEDICATION,Méthyclothiazide + triamtérène,Méthyclothiazide + Triamtérène,,methyclothiazide|triamterene,DIURETIC,isobar,true,false
+MDT_METHYLTHIONINIUM_NAPHAZOLINE_NITRATE,MEDICATION,Méthylthioninium + naphazoline nitrate,Méthylthioninium + Naphazoline nitrate,,methylthioninium|naphazoline nitrate,,,false,false
+MDT_METRONIDAZOLE_SPIRAMYCINE,MEDICATION,Métronidazole + spiramycine,ميترونيدازول + Spiramycine,,metronidazole|spiramycine,,bi-spirazol|bi-spirogyl|biogyl|birodogyl|ogyl|rodogyl|spiramizole|spirazol|spirogyl,true,false
+MDT_PREDNISOLONE_NEOMYCINE,MEDICATION,Prednisolone + néomycine,بريدنيزولون + Néomycine,,prednisolone|neomycine,CORTICOSTEROID|ANTACID_SPACING,neopred,false,false
+MDT_TRIAMCINOLONE_NEOMYCINE,MEDICATION,Triamcinolone + néomycine,Triamcinolone + Néomycine,,triamcinolone|neomycine,CORTICOSTEROID,cinoderm|neocilone,false,false
+MDT_TIOTROPIUM_OLODATEROL,MEDICATION,Tiotropium + olodatérol,Tiotropium + Olodatérol,,tiotropium|olodaterol,ASTHMA_MEDICINE,spiolto respimat,true,false
+MDT_OXYGLURATE_NEUTRE_DE_L_ORNITHINE_MONOHYDRAT,MEDICATION,Oxyglurate neutre de l + ornithine monohydrat,Oxyglurate neutre de l + Ornithine monohydrat,,oxyglurate neutre de l|ornithine monohydrat,,cetornan,false,false
+MDT_TRAMADOL_PARACETAMOL,MEDICATION,Tramadol + paracétamol,ترامادول + باراسيتامول,,tramadol|paracetamol,SEROTONIN|ANALGESIC,algetra|bi-algic|cetradol|doliprane pro|fortadol|latifex plus|supradol|synalvic|zaldiar,true,false
+MDT_PARACETAMOL_VITAMINE_C,MEDICATION,Paracétamol + vitamine C,باراسيتامول + فيتامين ج,,paracetamol|vitamine c,ANALGESIC,doliprane vit.c|doliprane vitamine c|efferalgan vit c|efferalgan vitamine c|paralvit vitamine c,true,false
+MDT_PHENIRAMINE_TETRAHYDROZOLINE,MEDICATION,Phéniramine + tétrahydrozoline,Phéniramine + Tétrahydrozoline,,pheniramine|tetrahydrozoline,,lrj,false,false
+MDT_PHLOROGLUCINOL_SIMETICONE,MEDICATION,Phloroglucinol + siméticone,Phloroglucinol + Siméticone,,phloroglucinol|simeticone,,meteoxane|meteoxane gel . bt,true,false
+MDT_PHLOROGLUCINOL_TRIMETHYLPHLOROGLUCINOL,MEDICATION,Phloroglucinol + triméthylphloroglucinol,Phloroglucinol + Triméthylphloroglucinol,,phloroglucinol|trimethylphloroglucinol,,spasmed,true,false
+MDT_PILOCARPINE_TIMOLOL,MEDICATION,Pilocarpine + timolol,Pilocarpine + Timolol,,pilocarpine|timolol,BETA_BLOCKER,pilolol,false,false
+MDT_PSEUDOEPHEDRINE_TRIPROLIDINE,MEDICATION,Pseudoéphédrine + triprolidine,Pseudoéphédrine + Triprolidine,,pseudoephedrine|triprolidine,,actifed rhume,false,false
+MDT_RUSCOGENINES_TETRACAINE,MEDICATION,Ruscogénines + tétracaïne,Ruscogénines + Tétracaïne,,ruscogenines|tetracaine,,ruscolog,false,false
+MDT_VALSARTAN_SACUBITRIL,MEDICATION,Valsartan + sacubitril,فالسارتان + Sacubitril,,valsartan|sacubitril,ACE_ARB,entresto|sacuval,true,false
+MDT_TILBROQUINOL_TILIQUINOL,MEDICATION,Tilbroquinol + tiliquinol,Tilbroquinol + Tiliquinol,,tilbroquinol|tiliquinol,,intetrix,false,false
+MDT_TRAVOPROST_TIMOLOL,MEDICATION,Travoprost + timolol,Travoprost + Timolol,,travoprost|timolol,BETA_BLOCKER,duotrav,true,false
+MDT_ACETYLCYSTEINE_TUAMINOHEPTANE_SULFATE_CHRE_BENZALKONIUM,MEDICATION,Acétylcystéine + tuaminoheptane sulfate + chlorure de benzalkonium,Acétylcystéine + Tuaminoheptane sulfate + Chlorure de benzalkonium,,acetylcysteine|tuaminoheptane sulfate|chre benzalkonium,,rhinofluimucil|acetylcysteine + tuaminoheptane sulfate + chre benzalkonium,false,false
+MDT_PARACETAMOL_ACIDE_ACETYLSALICYLIQUE_CODEINE,MEDICATION,Paracétamol + acide acétylsalicylique + codéine,باراسيتامول + أسبرين + كودايين,,paracetamol|acide acetylsalicylique|codeine,NSAID|ANTIPLATELET|ANTACID_SPACING|ANALGESIC,vigaspir,true,false
+MDT_ACIDE_ACETYLSALICYLIQUE_VITAMINE_C_VITAMINE_B1,MEDICATION,Acide acétylsalicylique + vitamine C + vitamine B1,أسبرين + فيتامين ج + Vitamine B1,,acide acetylsalicylique|vitamine c|vitamine b1,NSAID|ANTIPLATELET|ANTACID_SPACING,cebaspirine,true,false
+MDT_ACIDE_CITRIQUE_SODIUM_MAGNESIUM,MEDICATION,Acide citrique + sodium + magnésium,Acide citrique + Sodium + مغنيسيوم,,acide citrique|sodium|magnesium,ANTACID_SPACING|ANTACID,picoprep,false,false
+MDT_ALCOOL_DICHLOROBENZYLIQUE_AMYLMETACRESOL_VITAMINE_C,MEDICATION,Alcool dichlorobenzylique + amylmetacresol + vitamine C,Alcool dichlorobenzylique + Amylmetacresol + فيتامين ج,,alcool dichlorobenzylique|amylmetacresol|vitamine c,,strepsils orange with vitamine c|strepsils orange with vitamine c pastilles,false,false
+MDT_CARBONATE_DE_CALCIUM_SODIUM_BICARBONATE_ALGINATE_DE_SODI,MEDICATION,Carbonate de calcium + sodium bicarbonate + alginate de sodium,Carbonate de calcium + Sodium bicarbonate + Alginate de sodium,,carbonate de calcium|sodium bicarbonate|alginate de sodium,ANTACID,apyrosis double action,true,false
+MDT_AMLODIPINE_VALSARTAN_HYDROCHLOROTHIAZIDE,MEDICATION,Amlodipine + valsartan + hydrochlorothiazide,أملوديبين + فالسارتان + هيدروكلوروثيازيد,,amlodipine|valsartan|hydrochlorothiazide,HYPERTENSION_MEDICINE|ACE_ARB|DIURETIC,duofor plus|exforge hct,true,false
+MDT_PERINDOPRIL_INDAPAMIDE_AMLODIPINE,MEDICATION,Périndopril + indapamide + amlodipine,Périndopril + Indapamide + أملوديبين,,perindopril|indapamide|amlodipine,ACE_ARB|DIURETIC|HYPERTENSION_MEDICINE,triplixam,true,false
+MDT_ARGININE_VITAMINE_B1_VITAMINE_B6,MEDICATION,Arginine + vitamine B1 + vitamine B6,Arginine + Vitamine B1 + Vitamine B6,,arginine|vitamine b1|vitamine b6,,vitargine,false,false
+MDT_BECLOMETASONE_FORMOTEROL_GLYCOPYRRONIUM,MEDICATION,Béclométasone + formotérol + glycopyrronium,Béclométasone + Formotérol + Glycopyrronium,,beclometasone|formoterol|glycopyrronium,ASTHMA_MEDICINE,trimbow,true,false
+MDT_PARACETAMOL_BELLADONA_OPIUM,MEDICATION,Paracétamol + belladona + opium,باراسيتامول + Belladona + Opium,,paracetamol|belladona|opium,ANALGESIC,lamaline,false,false
+MDT_BENZALKONIUM_CHLORURE_BORATE_DE_SOUDE_SYNEPHRINE,MEDICATION,Chlorure de benzalkonium + borate de soude + synéphrine,Chlorure de benzalkonium + Borate de soude + Synéphrine,,benzalkonium chlorure|borate de soude|synephrine,,uniphrine|benzalkonium chlorure + borate de soude + synephrine,false,false
+MDT_METRONIDAZOLE_TETRACYCLINE_BISMUTH,MEDICATION,Métronidazole + tétracycline + bismuth,ميترونيدازول + Tétracycline + Bismuth,,metronidazole|tetracycline|bismuth,ANTACID_SPACING,pylera|tripylori,false,false
+MDT_PARACETAMOL_CAFEINE_CODEINE,MEDICATION,Paracétamol + caféine + codéine,باراسيتامول + كافيين + كودايين,,paracetamol|cafeine|codeine,ANALGESIC,migral|rompalgine,true,false
+MDT_PARACETAMOL_CAFEINE_PHENYLEPHRINE,MEDICATION,Paracétamol + caféine + phénylephrine,باراسيتامول + كافيين + Phénylephrine,,paracetamol|cafeine|phenylephrine,ANALGESIC,dolirhume extra,false,false
+MDT_PARACETAMOL_CAFEINE_PSEUDOEPHEDRINE,MEDICATION,Paracétamol + caféine + pseudoéphédrine,باراسيتامول + كافيين + Pseudoéphédrine,,paracetamol|cafeine|pseudoephedrine,ANALGESIC,algesic rhume,true,false
+MDT_CAMPHRE_EUCALYPTOL_GAIACOL,MEDICATION,Camphre + eucalyptol + gaiacol,Camphre + Eucalyptol + Gaiacol,,camphre|eucalyptol|gaiacol,,,false,false
+MDT_CAMPHRE_EUCALYPTOL_MENTHOL,MEDICATION,Camphre + eucalyptol + menthol,Camphre + Eucalyptol + Menthol,,camphre|eucalyptol|menthol,,baume calmol,false,false
+MDT_MENTHOL_CAMPHRE_THYMOL,MEDICATION,Menthol + camphre + thymol,Menthol + Camphre + Thymol,,menthol|camphre|thymol,,goldix,false,false
+MDT_CARBONATE_DE_CALCIUM_CARBONATE_DE_MAGNESIUM_SIMETICONE,MEDICATION,Carbonate de calcium + carbonate de magnésium + siméticone,Carbonate de calcium + Carbonate de magnésium + Siméticone,,carbonate de calcium|carbonate de magnesium|simeticone,ANTACID,deflatine,true,false
+MDT_CHARBON_EXT_SEC_DE_RHUBARBE_FEUILLE_DE_SENNE,MEDICATION,Charbon + ext sec de rhubarbe + feuille de séné,Charbon + Ext sec de rhubarbe + Feuille de séné,,charbon|ext sec de rhubarbe|feuille de senne,ADSORBENT,eucarbon|charbon + ext sec de rhubarbe + feuille de senne,false,false
+MDT_CHLORHEXIDINE_CHLOROCRESOL_HEXAMIDINE,MEDICATION,Chlorhexidine + chlorocrésol + hexamidine,Chlorhexidine + Chlorocrésol + Hexamidine,,chlorhexidine|chlorocresol|hexamidine,,cyteal,false,false
+MDT_CHLORHEXIDINE_LYSOZYME_TETRACAINE,MEDICATION,Chlorhexidine + lysozyme + tétracaïne,Chlorhexidine + Lysozyme + Tétracaïne,,chlorhexidine|lysozyme|tetracaine,,cantalene,false,false
+MDT_VITAMINE_C_CHLORHEXIDINE_TETRACAINE,MEDICATION,Vitamine C + chlorhexidine + tétracaïne,فيتامين ج + Chlorhexidine + Tétracaïne,,vitamine c|chlorhexidine|tetracaine,,drill|drill citron|drill miel rosat,false,false
+MDT_PARACETAMOL_PSEUDOEPHEDRINE_CHLORPHENIRAMINE,MEDICATION,Paracétamol + pseudoéphédrine + chlorphéniramine,باراسيتامول + Pseudoéphédrine + Chlorphéniramine,,paracetamol|pseudoephedrine|chlorpheniramine,ANALGESIC,rhinostop|rhuvex jour et nuit,true,false
+MDT_CODEINE_CODETHYLINE_ESPECES_PECTORALES,MEDICATION,Codéine + codéthyline + espèces pectorales,كودايين + Codéthyline + Espèces pectorales,,codeine|codethyline|especes pectorales,,,false,false
+MDT_CODEINE_VITAMINE_C_ESPECES_PECTORALES,MEDICATION,Codéine + vitamine C + espèces pectorales,كودايين + فيتامين ج + Espèces pectorales,,codeine|vitamine c|especes pectorales,,,false,false
+MDT_CODEINE_EUCALYPTOL_GAIACOL,MEDICATION,Codéine + eucalyptol + gaiacol,كودايين + Eucalyptol + Gaiacol,,codeine|eucalyptol|gaiacol,,,false,false
+MDT_CYSTINE_SOUFRE_SUBLIME_VITAMINE_A,MEDICATION,Cystine + soufre sublimé + vitamine A,Cystine + Soufre sublimé + Vitamine A,,cystine|soufre sublime|vitamine a,,,false,false
+MDT_DEXAMETHASONE_NEOMYCINE_POLYMYXINE_B,MEDICATION,Dexaméthasone + néomycine + polymyxine b,Dexaméthasone + Néomycine + Polymyxine b,,dexamethasone|neomycine|polymyxine b,CORTICOSTEROID|ANTACID_SPACING,maxidrol|polydexa,false,false
+MDT_VITAMINE_C_ESPECES_PECTORALES_SODIUM_BENZOATE,MEDICATION,Vitamine C + espèces pectorales + sodium benzoate,فيتامين ج + Espèces pectorales + Sodium benzoate,,vitamine c|especes pectorales|sodium benzoate,,,false,false
+MDT_ESSENCE_DE_TEREBENTHINE_EUCALYPTOL_GAIACOL,MEDICATION,Essence de térébenthine + eucalyptol + gaiacol,Essence de térébenthine + Eucalyptol + Gaiacol,,essence de terebenthine|eucalyptol|gaiacol,,,false,false
+MDT_LACTOBACILLUS_CASEI_PROGESTERONE_ESTRIOL,MEDICATION,Lactobacillus casei + progestérone + estriol,Lactobacillus casei + Progestérone + Estriol,,lactobacillus casei|progesterone|estriol,,trophigil,false,false
+MDT_EUCALYPTOL_MENTHOL_SALICYLATE_DE_METHYLE,MEDICATION,Eucalyptol + menthol + salicylate de méthyle,Eucalyptol + Menthol + Salicylate de méthyle,,eucalyptol|menthol|salicylate de methyle,NSAID,chefix|chefix liniment,false,false
+MDT_EUCALYPTOL_MENTHOL_THYMOL,MEDICATION,Eucalyptol + menthol + thymol,Eucalyptol + Menthol + Thymol,,eucalyptol|menthol|thymol,,,false,false
+MDT_VITAMINE_C_EXT_DE_RUSCUS_ACULEATUS_HESPERIDINE_METHYL_CH,MEDICATION,Vitamine C + ext de ruscus aculeatus + hespéridine méthyl chalco,فيتامين ج + Ext de ruscus aculeatus + Hespéridine méthyl chalco,,vitamine c|ext de ruscus aculeatus|hesperidine methyl chalco,,,true,false
+MDT_GINKGO_BILOBA_TROXERUTINE_HEPTAMINOL,MEDICATION,Ginkgo biloba + troxérutine + heptaminol,Ginkgo biloba + Troxérutine + Heptaminol,,ginkgo biloba|troxerutine|heptaminol,,ginkor fort,false,false
+MDT_GLYCEROL_PARAFFINE_LIQUIDE_VASELINE,MEDICATION,Glycérol + paraffine liquide + vaseline,Glycérol + Paraffine liquide + Vaseline,,glycerol|paraffine liquide|vaseline,,dexeryl,false,false
+MDT_SIMETICONE_HYDROXYDE_D_ALUMINIUM_HYDROXYDE_DE_MAGNESIUM,MEDICATION,Siméticone + hydroxyde d'aluminium + hydroxyde de magnésium,Siméticone + Hydroxyde d'aluminium + Hydroxyde de magnésium,,simeticone|aluminium hydroxide|magnesium hydroxide,ANTACID,,true,false
+MDT_HYDROXYDE_D_ALUMINIUM_MAGNESIUM_TRISILICATE_SIMETICONE,MEDICATION,Hydroxyde d'aluminium + magnésium trisilicate + siméticone,Hydroxyde d'aluminium + Magnésium trisilicate + Siméticone,,aluminium hydroxide|magnesium trisilicate|simeticone,ANTACID,contracide,true,false
+MDT_LIPINUS_ALBUS_VATERIA_INDICA_MENTHA_PIPERITA,MEDICATION,Lipinus albus + vateria indica + mentha piperita,Lipinus albus + Vateria indica + Mentha piperita,,lipinus albus|vateria indica|mentha piperita,,neo healar,false,false
+MDT_METRONIDAZOLE_NEOMYCINE_NYSTATINE,MEDICATION,Métronidazole + néomycine + nystatine,ميترونيدازول + Néomycine + Nystatine,,metronidazole|neomycine|nystatine,,tergynan,false,false
+MDT_NEOMYCINE_NYSTATINE_POLYMYXINE_B,MEDICATION,Néomycine + nystatine + polymyxine b,Néomycine + Nystatine + Polymyxine b,,neomycine|nystatine|polymyxine b,,polyginax|polygynax,false,false
+MDT_TRIAMCINOLONE_NEOMYCINE_NYSTATINE,MEDICATION,Triamcinolone + néomycine + nystatine,Triamcinolone + Néomycine + Nystatine,,triamcinolone|neomycine|nystatine,CORTICOSTEROID,neofungine|neostyne,false,false
+MDT_PARACETAMOL_PHENIRAMINE_VITAMINE_C,MEDICATION,Paracétamol + phéniramine + vitamine C,باراسيتامول + Phéniramine + فيتامين ج,,paracetamol|pheniramine|vitamine c,ANALGESIC,activex|fervex|fibrex|gripex|novex|rhinofebral,false,false
+MDT_PARACETAMOL_PSEUDOEPHEDRINE_TRIPROLIDINE,MEDICATION,Paracétamol + pseudoéphédrine + triprolidine,باراسيتامول + Pseudoéphédrine + Triprolidine,,paracetamol|pseudoephedrine|triprolidine,ANALGESIC,actifed rhume et fievre|rhuvex rhume et fievre|trifed plus,false,false
+MDT_PARACETAMOL_PSEUDOEPHEDRINE_VITAMINE_C,MEDICATION,Paracétamol + pseudoéphédrine + vitamine C,باراسيتامول + Pseudoéphédrine + فيتامين ج,,paracetamol|pseudoephedrine|vitamine c,ANALGESIC,actifed vitamine c|doliprex|rhuvex vitamine c,true,false
+MDT_VITAMINE_C_RUTOSIDE_VITAMINE_E,MEDICATION,Vitamine C + rutoside + vitamine E,فيتامين ج + Rutoside + Vitamine E,,vitamine c|rutoside|vitamine e,,veliten,true,false
+MDT_SODIUM_BENZOATE_SODIUM_BROMURE_SULFOGAIACOL,MEDICATION,Sodium benzoate + sodium bromure + sulfogaiacol,Sodium benzoate + Sodium bromure + Sulfogaiacol,,sodium benzoate|sodium bromure|sulfogaiacol,,,false,false
+MDT_VITAMINE_A_VITAMINE_D_ZINC_OXYDE,MEDICATION,Vitamine A + vitamine D + zinc oxyde,Vitamine A + فيتامين د + Zinc oxyde,,vitamine a|vitamine d|zinc oxyde,,dermovit a+d,false,false
+MDT_VITAMINE_B1_VITAMINE_B12_VITAMINE_B6,MEDICATION,Vitamine B1 + vitamine B12 + vitamine B6,Vitamine B1 + Vitamine B12 + Vitamine B6,,vitamine b1|vitamine b12|vitamine b6,,tri,true,false
+MDT_ACIDE_SALICYLIQUE_MENTHOL_RESORCINE_VERATROL,MEDICATION,Acide salicylique + menthol + résorcine + vératrol,Acide salicylique + Menthol + Résorcine + Vératrol,,acide salicylique|menthol|resorcine|veratrol,,saverol|synthol,false,false
+MDT_CYSTINE_SOUFRE_VITAMINE_A_LEVURES,MEDICATION,Cystine + soufre + vitamine A + levures,Cystine + Soufre + Vitamine A + Levures,,cystine|soufre|vitamine a|levures,,,false,false
+MDT_DEXAMETHASONE_NYSTATINE_POLYMYXINE_B_OXYTETRACYCLINE,MEDICATION,Dexaméthasone + nystatine + polymyxine b + oxytétracycline,Dexaméthasone + Nystatine + Polymyxine b + Oxytétracycline,,dexamethasone|nystatine|polymyxine b|oxytetracycline,CORTICOSTEROID|ANTACID_SPACING,auricularum,false,false
+MDT_EUCALYPTOL_MENTHOL_SALICYLATE_DE_METHYLE_HUILE_ESSENTIEL,MEDICATION,Eucalyptol + menthol + salicylate de méthyle + huile essentielle,Eucalyptol + Menthol + Salicylate de méthyle + Huile essentielle,,eucalyptol|menthol|salicylate de methyle|huile essentielle,NSAID,calyptine,false,false
+MDT_FLUDROCORTISONE_LIDOCAINE_NEOMYCINE_POLYMYXINE_B,MEDICATION,Fludrocortisone + lidocaïne + néomycine + polymyxine b,Fludrocortisone + Lidocaïne + Néomycine + Polymyxine b,,fludrocortisone|lidocaine|neomycine|polymyxine b,CORTICOSTEROID,panotile,false,false
