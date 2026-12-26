@@ -535,3 +535,8 @@ def test_fr41_a_version_without_the_two_limits_reads_no_temperature():
     old = clinical.load_bundle("demo_v1")
     assert reader.read_temperature(old, "40 de fièvre") == {} and reader.convert(old, "40 de fièvre")
 
+
+@pytest.mark.parametrize("answer, blocked", [("NO", False), ("YES", True), ("NOT_SURE", True), ("UNSURE", True), ("", True)])
+def test_fr12_only_a_plain_no_opens_a_medicine_that_pregnancy_forbids(answer, blocked):
+    assert rules._maybe({"sex": "F", "pregnancy": answer}, "pregnancy", 30 * 12) is blocked
+

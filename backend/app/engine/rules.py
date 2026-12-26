@@ -96,7 +96,7 @@ def _maybe(profile: dict, field: str, age_months: int) -> bool:
     answer = profile.get(field)
     if answer is None:
         return asks_pregnancy(profile.get("sex"), age_months)
-    return answer in ("YES", "NOT_SURE")
+    return answer != "NO"   # a value the app does not know can never open a medicine
 
 
 def _rule_blocks(rule, facts: dict, profile: dict, age_months: int) -> bool:
