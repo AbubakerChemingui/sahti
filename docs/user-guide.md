@@ -33,6 +33,7 @@ Sahti checks every medicine against the profile of the person who is ill, so fil
 - **Health lists:** allergies, chronic illnesses and the medicines you take now. Tick a common one, or type a name, a brand or an abbreviation ("Doliprane", "HTA", "السكري") and tap the right suggestion. You can type several, separated by commas.
   - An item that Sahti does not recognise is kept, and the form says so. Sahti **will not suggest any medicine** while it is there, because it cannot check medicines against it. The same goes for an item that it recognises but that *"a pharmacist must still check"*. Most remedies are still shown.
   - Tick **"None"** when you have none.
+- **To delete one profile:** press **Modifier** (Edit), then **Supprimer ce profil** (Delete this profile) at the bottom, and confirm. Its consultations are deleted with it.
 - **A child (2–17):** press **Ajouter un enfant** (Add a child). The child's **weight is required**, because it chooses the dose.
   - The app asks *"Are you sure of this weight?"*. If you are not sure, Sahti uses the dose for a lighter child, so the dose can never be too high.
 - **A baby under 2** can be saved, but Sahti always says to see a doctor: babies are too fragile for self-care advice.
@@ -106,6 +107,7 @@ Press **Historique** under a person to see their past consultations, newest firs
 Open the **gear icon** at the top.
 
 - **Langue** (language): Français or العربية. In Arabic the whole app is right-to-left; numbers stay as 0–9.
+- **Accord pour vos données de santé** (consent): says whether you gave it. To take it back, delete the account.
 - **Supprimer mon compte** (delete my account): enter your password to confirm. Your account, every profile and every consultation are deleted for good.
 
 | Settings | Home in Arabic |

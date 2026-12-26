@@ -21,6 +21,7 @@ html.lenis body{height: auto;}
 :root{--paper: #F3F5F2; --box: #FFFFFF; --ink: #0F1F1A; --muted: #56655F; --cross: #00A651; --cross-ink: #007A3C; --night: #0B3328; --night-muted: #9FB5AC; --signal: #C8221A; --hair: rgba(15, 31, 26, .16); --page: var(--paper); --surface: var(--box); --surface-2: #EAEFEB; --ink-2: var(--muted); --line: var(--hair); --blue: var(--ink); --blue-ink: #FFFFFF; --blue-soft: #E4EBE6; --green: var(--cross-ink); --green-soft: #E2F3E8; --red: var(--signal); --red-soft: #FBE9E7; --amber-bg: #FFF3D1; --amber-ink: #6E4A00; --radius-s: 2px; --radius-m: 0px; --radius-l: 0px; --shadow: none; --font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; --display: "Archivo", "IBM Plex Sans Arabic", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; --e-out: cubic-bezier(.16, 1, .3, 1); --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;}
 *{box-sizing: border-box;}
 html{-webkit-text-size-adjust: 100%;}
+html, body{overflow-x: clip;}
 body{margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.55; min-height: 100dvh;}
 :focus-visible{outline: 3px solid #5B9BD5; outline-offset: 2px; border-radius: 6px;}
 .skip{position: absolute; inset-inline-start: 8px; top: -60px; background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 50;}
@@ -30,7 +31,7 @@ body{margin: 0; background: var(--page); color: var(--ink); font-family: var(--f
 svg.i{width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;}
 .topbar{background: var(--blue); color: var(--blue-ink); position: sticky; top: 0; z-index: 20;}
 .topbar-inner{max-width: 1040px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;}
-.brand{display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none;}
+.brand{display: flex; min-height: 44px; align-items: center; gap: 10px; color: inherit; text-decoration: none;}
 .brand-mark{width: 32px; height: 32px;}
 .brand-mark rect{fill: #fff;}
 .brand-mark path{fill: var(--green);}
@@ -38,7 +39,7 @@ svg.i{width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 .brand-ar{font-weight: 600; font-size: 1.1rem; opacity: .85;}
 #nav{display: flex; gap: 4px;}
 #nav button{background: transparent; border: 0; color: #fff; min-height: 44px; padding: 0 12px; border-radius: 10px; cursor: pointer; font-weight: 500; font-size: .95rem; display: inline-flex; align-items: center; gap: 6px;}
-#nav button:hover{background: rgba(255,255,255,.12);}
+@media (hover: hover){#nav button:hover{background: rgba(255,255,255,.12);}}
 #nav button[aria-current=page]{background: rgba(255,255,255,.18);}
 #nav button.logout{opacity: .85;}
 .draft-banner{background: var(--amber-bg); color: var(--amber-ink); font-size: .88rem; font-weight: 600; text-align: center; padding: 7px 16px; border-bottom: 1px solid #F0D58A;}
@@ -47,12 +48,12 @@ main{max-width: 600px; margin: 0 auto; padding: var(--s6) 16px 96px; outline: no
 main.wide{max-width: 1040px;}
 h1{font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.2; margin: 0 0 var(--s3); font-weight: 700; text-wrap: balance;}
 .btn{display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 20px; border-radius: 12px; border: 1.5px solid var(--blue); background: var(--blue); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; touch-action: manipulation; transition: background-color .15s, transform .1s;}
-.btn:hover{background: #093F6F;}
+@media (hover: hover){.btn:hover{background: #093F6F;}}
 .btn:active{transform: scale(.98);}
 .btn.secondary{background: #fff; color: var(--blue);}
-.btn.secondary:hover{background: var(--blue-soft);}
+@media (hover: hover){.btn.secondary:hover{background: var(--blue-soft);}}
 .btn.quiet{background: transparent; border-color: transparent; color: var(--blue); padding: 0 8px;}
-.btn.quiet:hover{background: var(--blue-soft);}
+@media (hover: hover){.btn.quiet:hover{background: var(--blue-soft);}}
 .btn.danger{background: var(--red); border-color: var(--red);}
 .btn.block{width: 100%;}
 .btn.lg{min-height: 58px; font-size: 1.08rem;}
@@ -74,21 +75,21 @@ h1{font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: .95;}
 .brand-mark path{fill: #fff;}
 .brand-name{font-family: var(--display); font-stretch: 72%; font-weight: 800; font-size: 1.5rem; letter-spacing: .01em; text-transform: uppercase;}
 #nav button{color: var(--ink); border-radius: 0;}
-#nav button:hover{background: var(--surface-2);}
+@media (hover: hover){#nav button:hover{background: var(--surface-2);}}
 #nav button[aria-current=page]{background: transparent; box-shadow: inset 0 -2px 0 var(--ink);}
 .btn{border-radius: 0; min-height: 52px; border-width: 1.5px; font-weight: 600; transition: background-color .15s var(--e-out), color .15s var(--e-out), transform .1s;}
-.btn:hover{background: var(--cross-ink); border-color: var(--cross-ink);}
+@media (hover: hover){.btn:hover{background: var(--cross-ink); border-color: var(--cross-ink);}}
 .btn.secondary{background: transparent; color: var(--ink); border-color: var(--ink);}
-.btn.secondary:hover{background: var(--ink); color: var(--paper);}
-.btn.quiet:hover{background: var(--surface-2);}
+@media (hover: hover){.btn.secondary:hover{background: var(--ink); color: var(--paper);}}
+@media (hover: hover){.btn.quiet:hover{background: var(--surface-2);}}
 .btn:active{transform: translateY(1px);}
 .btn:disabled, .btn[aria-busy=true]{opacity: .45; cursor: not-allowed;}
-.btn.danger:hover{background: #A11A13; border-color: #A11A13;}
+@media (hover: hover){.btn.danger:hover{background: #A11A13; border-color: #A11A13;}}
 .draft-banner{background: var(--ink); color: var(--paper); border: 0; font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 500;}
 main.landing{max-width: none; padding: 0;}
 body.is-landing .topbar{background: var(--paper); border-bottom-color: transparent; position: relative;}
 .nav-lang{display: flex; gap: 0; border: 1.5px solid var(--ink);}
-#nav .nav-lang button{min-height: 40px; min-width: 52px; border: 0; background: transparent; color: var(--ink); font-weight: 600; cursor: pointer; border-radius: 0;}
+#nav .nav-lang button{min-height: 44px; min-width: 52px; border: 0; background: transparent; color: var(--ink); font-weight: 600; cursor: pointer; border-radius: 0;}
 #nav .nav-lang button[aria-pressed=true]{background: var(--ink); color: var(--paper);}
 #nav .nav-login{min-height: 44px; font-weight: 600;}
 .chapter{position: relative;}
@@ -133,7 +134,8 @@ body.is-landing .topbar{background: var(--paper); border-bottom-color: transpare
 .numbers a{color: #fff; text-decoration: none; padding: 18px 0 0; display: grid; gap: 4px;}
 .numbers a + a{border-inline-start: 1.5px solid rgba(255,255,255,.7); padding-inline-start: 20px;}
 .numbers b{font-family: var(--display); font-stretch: 70%; font-weight: 800; font-size: clamp(5rem, 13vw, 12rem); line-height: .8;}
-.numbers a:hover b, .numbers a:focus-visible b{text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 8px;}
+.numbers a:focus-visible b{text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 8px;}
+@media (hover: hover){.numbers a:hover b{text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 8px;}}
 @media (max-width: 767px){.stage{height: 52vh;}.stamp{width: 104px; height: 104px; top: 0;}}
 @media (prefers-reduced-motion: reduce){.scroll-cue i, .leaf .said .caret{animation: none;}}
 html.has-cursor body, html.has-cursor button, html.has-cursor a, html.has-cursor label{cursor: none;}
@@ -151,6 +153,8 @@ html.has-cursor .btn:disabled{cursor: not-allowed;}
 .authed .hero2[data-ssr]{visibility: hidden;}
 html[lang=fr] .brand-ar, html[lang=fr] .box-name small, html[lang=fr] .stamp text, html[lang=fr] #nav .nav-lang button[lang=ar], html[lang=fr] .skip{font-family: "Sahti Mark", var(--font);}
 html[lang=fr] .stamp text{font-family: var(--mono), "Sahti Mark";}
+[dir=rtl] h1, [dir=rtl] .question, [dir=rtl] .result-head .illness{line-height: 1.35;}
+@media (max-width: 360px){.topbar-inner{padding-inline: 12px; gap: 8px;}#nav .nav-lang button{min-width: 44px; padding: 0 8px;}#nav .nav-login{padding: 0 6px;}}
 </style>
   <link rel="preload" href="/static/styles.css" as="style">
   <script>(function () { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/static/styles.css"; document.head.appendChild(l); })();</script>
@@ -167,7 +171,7 @@ html[lang=fr] .stamp text{font-family: var(--mono), "Sahti Mark";}
       <nav id="nav" aria-label="Menu"></nav>
     </div>
   </header>
-  <div id="draft-banner" class="draft-banner" role="note">DONNÉES DE DÉMONSTRATION (BROUILLON) — NE PAS UTILISER POUR DE VRAIS SOINS</div>
+  <aside id="draft-banner" class="draft-banner" aria-label="Avertissement / تنبيه">DONNÉES DE DÉMONSTRATION (BROUILLON) — NE PAS UTILISER POUR DE VRAIS SOINS</aside>
   <div id="danger-banner" class="danger-banner" role="alert" hidden></div>
   <script>try { if (sessionStorage.getItem("sahti.token")) document.documentElement.classList.add("authed"); } catch (e) {}</script>
   <main id="app" class="landing" tabindex="-1">

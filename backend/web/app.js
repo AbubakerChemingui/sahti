@@ -13,7 +13,9 @@ const T = {
     disclaimer: "J'ai compris.",
     create: "Créer mon compte", haveAccount: "J'ai déjà un compte", login: "Se connecter", loginTitle: "Connexion",
     noAccount: "Créer un compte", logout: "Déconnexion", home: "Accueil", addSelf: "Créer mon profil", addChild: "Ajouter un enfant",
-    feelSick: "Je me sens malade", history: "Historique", edit: "Modifier", ageLabel: "Âge :", and: "et",
+    feelSick: "Je me sens malade", history: "Historique", edit: "Modifier", ageLabel: "Âge :", answerFor: "Répondez pour", passwordShort: "Mot de passe", showPw: "Afficher", hidePw: "Masquer", needDisc: "Cochez « J'ai compris » pour continuer.",
+    consentTitle: "Accord pour vos données de santé", consentOn: "Vous l'avez donné. Pour le retirer, supprimez votre compte : tout sera effacé.",
+    deleteProfile: "Supprimer ce profil", deleteProfileHelp: "Le profil de {name} et toutes ses consultations seront effacés. C'est définitif.", deleteForGood: "Supprimer définitivement", and: "et",
     under2: "Moins de 2 ans : Sahti vous orientera vers un médecin.",
     expired: "Une consultation commencée le {d} n'a pas été terminée en 24 heures. Elle a été fermée. Vous pouvez en commencer une nouvelle.",
     profileTitle: "Profil de santé", childProfileTitle: "Profil de l'enfant",
@@ -52,7 +54,7 @@ const T = {
     rtREFERRAL_FAILURE: "Erreur — médecin", rtREFERRAL_DANGER: "Urgence : appelez les secours", resume: "Reprendre",
     settings: "Réglages", deleteAccount: "Supprimer mon compte", deleteHelp: "Toutes vos données seront effacées. Entrez votre mot de passe pour confirmer.",
     language: "Langue", consentMissing: "Votre accord est nécessaire pour enregistrer des données de santé.", giveConsent: "Donner mon accord",
-    dataVersion: "Données", genericError: "Erreur technique. Réessayez.",
+    dataVersion: "Données :", genericError: "Erreur technique. Réessayez.",
     netError: "Connexion perdue. Vos réponses sont enregistrées.",
     offlineTitle: "Pas de connexion", offline: "Sahti n'arrive pas à joindre le serveur. Vous êtes toujours connecté(e) à votre compte.", retry: "Réessayer",
     listNeeded: "Pour chaque liste, choisissez au moins un élément ou cochez « Aucun(e) » :",
@@ -69,7 +71,9 @@ const T = {
     disclaimer: "فهمت.",
     create: "إنشاء حسابي", haveAccount: "لدي حساب بالفعل", login: "تسجيل الدخول", loginTitle: "تسجيل الدخول",
     noAccount: "إنشاء حساب", logout: "خروج", home: "الرئيسية", addSelf: "إنشاء ملفي", addChild: "إضافة طفل",
-    feelSick: "أشعر بالمرض", history: "السجل", edit: "تعديل", ageLabel: "العمر:", and: "و",
+    feelSick: "أشعر بالمرض", history: "السجل", edit: "تعديل", ageLabel: "العمر:", answerFor: "أجب نيابة عن", passwordShort: "كلمة المرور", showPw: "إظهار", hidePw: "إخفاء", needDisc: "ضع علامة على «فهمت» للمتابعة.",
+    consentTitle: "الموافقة على حفظ بياناتك الصحية", consentOn: "لقد وافقت. لسحب الموافقة، احذف حسابك: سيُمحى كل شيء.",
+    deleteProfile: "حذف هذا الملف", deleteProfileHelp: "سيُحذف ملف {name} وجميع استشاراته نهائيًا.", deleteForGood: "حذف نهائي", and: "و",
     under2: "أقل من سنتين: سيوجهك صحتي إلى الطبيب.",
     expired: "استشارة بدأت في {d} لم تكتمل خلال 24 ساعة، فأُغلقت. يمكنك بدء استشارة جديدة.",
     profileTitle: "الملف الصحي", childProfileTitle: "ملف الطفل",
@@ -108,7 +112,7 @@ const T = {
     rtREFERRAL_FAILURE: "خطأ — طبيب", rtREFERRAL_DANGER: "حالة طارئة: اتصل بالإسعاف", resume: "متابعة",
     settings: "الإعدادات", deleteAccount: "حذف حسابي", deleteHelp: "ستُمحى كل بياناتك. أدخل كلمة المرور للتأكيد.",
     language: "اللغة", consentMissing: "موافقتك ضرورية لحفظ البيانات الصحية.", giveConsent: "أعطي موافقتي",
-    dataVersion: "البيانات", genericError: "خطأ تقني. حاول مرة أخرى.",
+    dataVersion: "البيانات:", genericError: "خطأ تقني. حاول مرة أخرى.",
     netError: "انقطع الاتصال. إجاباتك محفوظة.",
     offlineTitle: "لا يوجد اتصال", offline: "تعذر على صحتي الوصول إلى الخادم. ما زلت مسجلًا في حسابك.", retry: "إعادة المحاولة",
     listNeeded: "في كل قائمة، اختر عنصرًا واحدًا على الأقل أو ضع علامة على «لا شيء»:",
@@ -146,13 +150,20 @@ const store = {
 };
 const S = { token: store.get("sahti.token"), refresh: store.get("sahti.refresh"), lang: store.get("sahti.lang") || "fr", me: null, dataStatus: null, seenDanger: [], route: "" };
 const $app = document.getElementById("app");
+/* French puts a space before ? ! : ; and inside « ». A no-break one, so that none of them starts or ends a line alone. */
+const noOrphan = (s) => (S.lang === "fr" ? s.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : s);
 const t = (k, vars) => {
   let s = (T[S.lang] && T[S.lang][k]) || T.fr[k] || k;
   if (vars) for (const [key, val] of Object.entries(vars)) s = s.replace("{" + key + "}", val);
-  return s;
+  return typeof s === "string" ? noOrphan(s) : s;
 };
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmtDate = (iso) => (iso || "").slice(0, 10);
+const esc = (v) => noOrphan(String(v ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* Day/month/year in the time zone of the phone, as dates are written in Tunisia; with `time`, the hour too. */
+const fmtDate = (iso, time) => {
+  const d = new Date(iso), two = (n) => String(n).padStart(2, "0");
+  if (!iso || isNaN(d)) return "";
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}` + (time ? ` ${two(d.getHours())}:${two(d.getMinutes())}` : "");
+};
 const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const anim = () => window.gsap && !reduceMotion();
 
@@ -175,7 +186,7 @@ const ICON = {
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
 };
-const icon = (name, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+const icon = (name, cls = "i") => `<svg class="${cls}${name === "back" ? " to-start" : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 
 function setLang(lang) {
   S.lang = lang;
@@ -395,7 +406,7 @@ async function applyPath(path) {
     }
     if (a === "consult" && b) {
       const s = await api("GET", "/consultations/" + b);
-      if (s.status === "IN_PROGRESS") { S.seenDanger = (s.step.dangerNotice && s.step.dangerNotice.signCodes) || []; return next(b, s.step); }
+      if (s.status === "IN_PROGRESS") { S.seenDanger = (s.step.dangerNotice && s.step.dangerNotice.signCodes) || []; return s.step.canDescribe ? describe(b, s.step) : next(b, s.step); }
       if (s.status === "ABANDONED") return home();
       return resultScreen(b);
     }
@@ -710,7 +721,7 @@ function runLandingMotion() {
   if (!g || !$app.classList.contains("landing")) return;
   g.registerPlugin(window.ScrollTrigger);
   L.mm = g.matchMedia();
-  L.mm.add({ reduce: "(prefers-reduced-motion: reduce)", desktop: "(min-width: 768px) and (prefers-reduced-motion: no-preference)", mobile: "(max-width: 767px) and (prefers-reduced-motion: no-preference)" }, (ctx) => {
+  L.mm.add({ reduce: "(prefers-reduced-motion: reduce)", desktop: "(min-width: 768px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)", mobile: "(max-width: 767px) and (prefers-reduced-motion: no-preference), (max-height: 639px) and (prefers-reduced-motion: no-preference)" }, (ctx) => {
     const { reduce, desktop } = ctx.conditions;
     if (reduce) return undefined;   // no pin, no rotation, no smooth scroll; the hero is static
     if (window.Lenis) {
@@ -785,11 +796,25 @@ function typeText() {
   gsap.fromTo(".leaf .ok li", { opacity: 0, x: ar() ? 10 : -10 }, { opacity: 1, x: 0, stagger: 0.12, delay: 1.4, duration: 0.4, overwrite: true });
 }
 
+/* SCR-03: a password can be shown while it is typed. */
+function passwordField(label, autocomplete) {
+  return `<div class="field"><label for="pw">${esc(t(label))}</label><div class="pw"><input id="pw" type="password" autocomplete="${autocomplete}" required>
+    <button type="button" class="btn quiet" data-show-pw aria-controls="pw" aria-pressed="false">${esc(t("showPw"))}</button></div></div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-show-pw]");
+  if (!b) return;
+  const input = document.getElementById("pw"), show = input.type === "password";
+  input.type = show ? "text" : "password";
+  b.setAttribute("aria-pressed", String(show));
+  b.textContent = t(show ? "hidePw" : "showPw");
+});
+
 function signupForm() {
   return `<form id="f" class="panel join-form" novalidate>
     <h3 class="form-title">${esc(t("signupTitle"))}</h3>
     <div class="field"><label for="email">${esc(t("email"))}</label><input id="email" type="email" autocomplete="email" required></div>
-    <div class="field"><label for="pw">${esc(t("password"))}</label><input id="pw" type="password" autocomplete="new-password" minlength="8" required></div>
+    ${passwordField("password", "new-password")}
     <label class="check"><input type="checkbox" id="adult"> <span>${esc(t("adult"))}</span></label>
     <div class="consent"><p>${esc(t("consentText"))}</p><label class="check"><input type="checkbox" id="consent"> <span>${esc(t("consent"))}</span></label></div>
     <div class="consent"><p>${esc(t("disclaimerText"))}</p><label class="check"><input type="checkbox" id="disc"> <span>${esc(t("disclaimer"))}</span></label></div>
@@ -806,7 +831,7 @@ function signup() {
     document.getElementById("f").onsubmit = (e) => {
       e.preventDefault();
       const err = document.getElementById("err");
-      if (!document.getElementById("disc").checked) { err.textContent = T[S.lang].disclaimerText; return; }
+      if (!document.getElementById("disc").checked) { err.textContent = t("needDisc"); document.getElementById("disc").focus(); return; }
       busy(document.getElementById("submit"), async () => {
         try {
           const out = await api("POST", "/auth/register", {
@@ -827,7 +852,7 @@ function login() {
   landing(`<form id="f" class="panel join-form">
     <h3 class="form-title">${esc(t("loginTitle"))}</h3>
     <div class="field"><label for="email">${esc(t("email"))}</label><input id="email" type="email" autocomplete="email" required></div>
-    <div class="field"><label for="pw">${esc(t("password"))}</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    ${passwordField("passwordShort", "current-password")}
     <p class="error" id="err" role="alert"></p>
     <button class="btn block lg" type="submit" id="submit">${esc(t("login"))}</button>
     <p style="text-align:center"><button class="btn quiet" type="button" id="to-signup">${esc(t("noAccount"))}</button></p>
@@ -904,7 +929,7 @@ async function home() {
     ? `<div class="note info">${icon("info")}<div>${esc(t("consentMissing"))}<div class="actions" style="margin-top:8px"><button class="btn" id="consent">${esc(t("giveConsent"))}</button></div></div></div>` : "";
   const cards = data.items.map((p) => `<article class="person">
       <div class="avatar" aria-hidden="true">${esc((p.fullName || "?").trim().charAt(0).toUpperCase())}</div>
-      <h3 data-flip-id="person-${p.profileId}">${esc(p.fullName)}</h3>
+      <h2 data-flip-id="person-${p.profileId}">${esc(p.fullName)}</h2>
       <div class="meta">${esc(t(p.relation === "SELF" ? "you" : "child"))} · ${esc(ageText(p.ageMonths))}${p.eligible ? "" : ` · ${esc(t("under2"))}`}</div>
       ${p.unfinishedConsultation ? `<p class="hint">${icon("clock")} ${esc(t("resumeHint"))}</p>` : ""}
       <div class="actions"><button class="btn" data-start="${p.profileId}">${esc(t(p.unfinishedConsultation ? "resume" : "feelSick"))}</button>
@@ -1057,7 +1082,10 @@ async function profileEditor(profileId, relation, missing = []) {
     ${LISTS.map(listHtml).join("")}
     <p class="error" id="err" role="alert"></p>
     <div class="actions"><button class="btn lg" type="submit" id="submit">${esc(t("save"))}</button><button class="btn quiet" type="button" id="cancel">${esc(t("cancel"))}</button></div>
-  </form>`);
+  </form>
+  ${profileId ? `<div class="panel" id="delete-box" style="margin-top:var(--s5)"><button class="btn quiet" type="button" id="delete">${esc(t("deleteProfile"))}</button>
+    <div id="delete-sure" hidden><p>${esc(t("deleteProfileHelp", { name: p.fullName }))}</p><p class="error" id="delete-err" role="alert"></p>
+    <div class="actions"><button class="btn danger" type="button" id="delete-yes">${esc(t("deleteForGood"))}</button><button class="btn quiet" type="button" id="delete-no">${esc(t("cancel"))}</button></div></div></div>` : ""}`);
   const ageMonths = () => {   // whole months, as the server counts them; -1 without a date
     const d = new Date(document.getElementById("dob").value + "T00:00"), now = new Date();
     if (isNaN(d)) return -1;
@@ -1074,6 +1102,12 @@ async function profileEditor(profileId, relation, missing = []) {
   refresh();
   const pickers = LISTS.map(([field, kind]) => termPicker(field, kind, p[field] || [], quick[field]));
   document.getElementById("cancel").onclick = home;
+  if (profileId) {   // API-15: asked twice, because the consultations go with it
+    const ask = document.getElementById("delete"), sure = document.getElementById("delete-sure"), yes = document.getElementById("delete-yes");
+    ask.onclick = () => { ask.hidden = true; sure.hidden = false; document.getElementById("delete-no").focus(); };
+    document.getElementById("delete-no").onclick = () => { sure.hidden = true; ask.hidden = false; ask.focus(); };
+    yes.onclick = () => busy(yes, async () => { try { await api("DELETE", "/profiles/" + profileId); home(); } catch (ex) { showError("#delete-err", ex); } });
+  }
   document.getElementById("f").onsubmit = async (e) => {
     e.preventDefault();
     for (const picker of pickers) {   // a name typed but not added yet
@@ -1124,6 +1158,7 @@ async function beforeWeStart(p) {
     try {
       const out = await api("POST", "/consultations", { profileId: p.profileId, ...extra });
       S.seenDanger = (out.step.dangerNotice && out.step.dangerNotice.signCodes) || [];
+      S.child = p.isChild ? { cid: out.consultationId, name: p.fullName } : null;
       if (out.step.type === "RESULT") return resultScreen(out.consultationId);
       if (out.step.canDescribe) return describe(out.consultationId, out.step);
       next(out.consultationId, out.step);   // the unfinished consultation, where it was left (FR-13)
@@ -1134,11 +1169,11 @@ async function beforeWeStart(p) {
     const step = steps.shift();
     if (!step) return go();
     if (step === "pregnancy") {
-      render(`${head}<p class="question">${esc(t("pregnantNow"))}</p>
+      render(`${head}<h1 class="question">${esc(t("pregnantNow"))}</h1>
         <div class="answers">${["NO", "YES", "NOT_SURE"].map((v) => `<button class="answer" data-v="${v}"><span class="dot"></span>${esc(t(v === "NOT_SURE" ? "notSure" : v.toLowerCase()))}</button>`).join("")}</div>`, stepOpts);
       document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { extra.pregnancyReconfirmed = b.dataset.v; nextCheck(); });
     } else if (step === "weight") {
-      render(`${head}<p class="question"><label for="w">${esc(t("childWeightNow"))}</label></p>
+      render(`${head}<h1 class="question"><label for="w">${esc(t("childWeightNow"))}</label></h1>
         <div class="number-entry"><input id="w" type="number" inputmode="decimal" step="0.1" lang="en" class="num"><span class="muted">kg</span></div>
         <p class="question" style="font-size:1.25rem;margin-top:var(--s6)">${esc(t("sureWeight"))}</p><p class="hint">${esc(t("sureWeightHelp"))}</p>
         <div class="answers"><button class="answer" data-sure="yes"><span class="dot"></span>${esc(t("yes"))}</button><button class="answer" data-sure="no"><span class="dot"></span>${esc(t("no"))}</button></div>`, stepOpts);
@@ -1149,7 +1184,7 @@ async function beforeWeStart(p) {
         nextCheck();
       });
     } else {
-      render(`${head}<p class="question">${esc(t("newMeds"))}</p>
+      render(`${head}<h1 class="question">${esc(t("newMeds"))}</h1>
         <div class="answers"><button class="answer" id="no"><span class="dot"></span>${esc(t("no"))}</button><button class="answer" id="yes"><span class="dot"></span>${esc(t("yes"))} — ${esc(t("updateProfile"))}</button></div>`, stepOpts);
       document.getElementById("no").onclick = nextCheck;
       document.getElementById("yes").onclick = () => profileEditor(p.profileId);
@@ -1174,12 +1209,15 @@ async function catchUp(cid, ex, stillHere) {
 // ------------------------------------------------------------------ SCR-13 describe
 function consultPath(cid) { setPath("/consult/" + cid, { replace: /^\/(consult|start)\//.test(currentPath()) }); }
 
+/* The questions say "vous": for a child, each screen names the child the answers are about. */
+const forChild = (cid) => (S.child && S.child.cid === cid ? `<p class="kicker for-child">${esc(t("answerFor"))} <b>${esc(S.child.name)}</b></p>` : "");
+
 function describe(cid, firstStep) {
   consultPath(cid);
-  render(`<span class="tag">${esc(t("describeShort"))}</span><h1 style="margin-top:var(--s4)">${esc(t("describeTitle"))}</h1>
+  render(`${forChild(cid)}<span class="tag">${esc(t("describeShort"))}</span><h1 id="describe-title" style="margin-top:var(--s4)">${esc(t("describeTitle"))}</h1>
     <p class="lead">${esc(t("describeHelp"))}</p>
-    <div class="describe-box"><label for="txt" class="label" hidden>${esc(t("describeTitle"))}</label>
-    <textarea id="txt" maxlength="1000" autocomplete="off" spellcheck="false" aria-describedby="hint"></textarea></div>
+    <div class="describe-box">
+    <textarea id="txt" aria-labelledby="describe-title" maxlength="1000" autocomplete="off" spellcheck="false" aria-describedby="hint"></textarea></div>
     <p class="hint" id="hint">${icon("info")} ${esc(t("describeHint"))}</p><p class="error" id="err" role="alert"></p>
     <div class="actions"><button class="btn lg" id="send">${esc(t("send"))}</button><button class="btn secondary lg" id="skip">${esc(t("skip"))}</button></div>`, { kind: "step" });
   document.getElementById("skip").onclick = () => question(cid, firstStep);
@@ -1236,9 +1274,9 @@ async function question(cid, step) {
     ? `<div class="number-entry"><input id="num" type="number" inputmode="numeric" lang="en" class="num" min="${q.min ?? ""}" max="${q.max ?? ""}" aria-labelledby="qtext">
        <span class="muted">${esc(q.unit)}</span></div><button class="btn block lg" id="num-ok" style="margin-top:var(--s4)">${esc(t("continue"))}</button>`
     : `<div class="answers">${["YES", "NO", "UNSURE"].map((v) => `<button class="answer" data-v="${v}"><span class="dot"></span>${esc(t(v.toLowerCase()))}</button>`).join("")}</div>`;
-  render(`${important ? `<span class="tag important">${icon("alert")} ${esc(t("importantQ"))}</span>`
+  render(`${forChild(cid)}${important ? `<span class="tag important">${icon("alert")} ${esc(t("importantQ"))}</span>`
       : `<div class="progress"><span>${esc(t("questionOf", { n: "§" })).replace("§", `<span class="num">${n}</span>`)}</span><div class="track" aria-hidden="true"><div class="fill" style="--p:${pct}%"></div></div></div>`}
-    <p class="question qtext" id="qtext">${esc(q.text)}</p>${answers}<p class="error" id="err" role="alert"></p>
+    <h1 class="question qtext" id="qtext">${esc(q.text)}</h1>${answers}<p class="error" id="err" role="alert"></p>
     ${step.canUndo ? `<div class="undo"><button class="btn quiet" id="undo">${icon("back")} ${esc(t("undo"))}</button></div>` : ""}`, { kind: "step" });
   const keyOf = keyring();
   const answer = (value, btn) => busy(btn, async () => {
@@ -1288,13 +1326,13 @@ async function resultScreen(cid, notice) {
   const headline = isResult ? (r.resultType === "UNCERTAIN" ? r.stillLikely.map((s) => s.label).join(" · ") : r.illness.label) : "";
   render(`${dangerHtml(r.dangerNotice)}
     ${r.prescriptionMessage ? `<div class="alert urgent" style="margin-top:var(--s4)">${icon("info")}<div>${esc(r.prescriptionMessage)}</div></div>` : ""}
-    ${!isResult ? `<div class="result-head" style="margin-top:var(--s4)"><p class="kicker">${esc(r.profileName)}</p><p class="illness" data-flip-id="cons-${cid}">${esc(t("rt" + r.resultType))}</p>
+    ${!isResult ? `<div class="result-head" style="margin-top:var(--s4)"><p class="kicker">${esc(r.profileName)}</p><h1 class="illness" data-flip-id="cons-${cid}">${esc(t("rt" + r.resultType))}</h1>
        <div class="alert urgent">${icon("alert")}<div>${esc(r.message)}</div></div></div>` : `
     <section class="result-head" style="margin-top:var(--s4)" aria-labelledby="ill">
       <p class="kicker">${esc(t(r.resultType === "UNCERTAIN" ? "stillLikely" : "probable"))} · ${esc(r.profileName)}</p>
       <h1 class="illness" id="ill" data-flip-id="cons-${cid}">${esc(headline)}</h1>
       <div class="meter"><div class="track" aria-hidden="true"><div class="fill" style="width:${r.confidence}%"></div></div>
-        <span class="value num">${r.confidence}%</span><span class="cap">${esc(t("confidenceCap"))}</span></div>
+        <span class="value num">${r.confidence}${S.lang === "fr" ? "\u00a0" : ""}%</span><span class="cap">${esc(t("confidenceCap"))}</span></div>
       ${r.message ? `<div class="note info" style="margin:var(--s4) 0 0">${icon("info")}<span>${esc(r.message)}</span></div>` : ""}
       ${r.reasons.length ? `<p class="muted" style="margin-top:var(--s4)">${esc(t("why"))}</p><ul class="reasons">${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     </section>
@@ -1306,7 +1344,7 @@ async function resultScreen(cid, notice) {
     ${r.uncheckedProfileItems && r.uncheckedProfileItems.length ? `<p class="hint">${esc(t("unchecked"))} ${r.uncheckedProfileItems.map(esc).join(", ")}</p>` : ""}
     ${r.exclusions.length ? `<h2 class="section-title">${icon("ban")} ${esc(t("notOffered"))}</h2><div class="panel"><ul class="excluded">${r.exclusions.map(excl).join("")}</ul></div>` : ""}
     <h2 class="section-title">${icon("clock")} ${esc(t("followUp"))}</h2><p>${esc(r.followUp)}</p>`}
-    <p class="disclaimer">${esc(r.disclaimer)}<br><span class="small">${esc(t("dataVersion"))}: <span class="num">${esc(r.dataVersion || "")} (${esc(r.dataStatus || "")}) · ${esc(fmtDate(r.startedAt))}</span></span></p>
+    <p class="disclaimer">${esc(r.disclaimer)}<br><span class="small">${esc(t("dataVersion"))} <span class="num">${esc(r.dataVersion || "")} (${esc(r.dataStatus || "")}) · ${esc(fmtDate(r.startedAt))}</span></span></p>
     ${r.status === "AWAITING_ACK" ? `<button class="btn block lg" id="ack">${esc(t("understood"))}</button>` : `<button class="btn block lg secondary" id="home">${esc(t("newConsult"))}</button>`}`);
   // One orchestrated moment: the confidence bar fills, then the advice arrives in order (remedies first).
   if (anim() && isResult) {
@@ -1333,7 +1371,7 @@ async function historyList(p) {
     const status = t("status" + c.status), title = c.illness || (c.resultType ? t("rt" + c.resultType) : status);
     return `<li>
       ${c.dangerLevel !== "NONE" ? `<span class="tag important" title="${esc(t("dangerTitle"))}">${icon("alert")}</span>` : ""}
-      <div class="what"><b data-flip-id="cons-${c.consultationId}">${esc(title)}</b><div class="when"><span class="num">${esc(fmtDate(c.startedAt))}</span>${title === status ? "" : ` · ${esc(status)}`}</div></div>
+      <div class="what"><b data-flip-id="cons-${c.consultationId}">${esc(title)}</b><div class="when"><span class="num">${esc(fmtDate(c.startedAt, true))}</span>${title === status ? "" : ` · ${esc(status)}`}</div></div>
       ${c.status === "COMPLETED" || c.status === "AWAITING_ACK" ? `<button class="btn secondary" data-open="${c.consultationId}">${esc(t("open"))}</button>` : ""}
       ${c.status === "IN_PROGRESS" ? `<button class="btn" data-resume="${c.consultationId}">${esc(t("resume"))}</button>` : ""}</li>`;
   };
@@ -1369,13 +1407,18 @@ function settings() {
   render(`<h1>${esc(t("settings"))}</h1>
     <div class="panel"><span class="label">${esc(t("email"))}</span><p style="margin:0">${esc(S.me && S.me.email)}</p>
       <span class="label" style="margin-top:var(--s4)">${esc(t("language"))}</span>${langSwitch().replace('class="lang-switch"', 'class="lang-switch" style="border:0;margin-top:0;padding-top:0"')}</div>
-    <div class="panel"><h3>${esc(t("deleteAccount"))}</h3><p class="muted">${esc(t("deleteHelp"))}</p>
-      <div class="field"><label for="pw">${esc(t("password"))}</label><input type="password" id="pw" autocomplete="current-password"></div><p class="error" id="err"></p>
+    <div class="panel"><h2 class="panel-title">${esc(t("consentTitle"))}</h2>
+      ${S.me && S.me.consentActive ? `<p class="muted" style="margin-bottom:0">${esc(t("consentOn"))}</p>` : `<p class="muted">${esc(t("consentMissing"))}</p><button class="btn" id="consent">${esc(t("giveConsent"))}</button>`}</div>
+    <div class="panel"><h2 class="panel-title">${esc(t("deleteAccount"))}</h2><p class="muted">${esc(t("deleteHelp"))}</p>
+      ${passwordField("passwordShort", "current-password")}<p class="error" id="err" role="alert"></p>
       <button class="btn danger" id="del">${esc(t("deleteAccount"))}</button></div>`);
   bindLang(() => { mainNav(); settings(); });
-  document.getElementById("del").onclick = async () => {
+  const consent = document.getElementById("consent");
+  if (consent) consent.onclick = () => busy(consent, async () => { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); settings(); });
+  const del = document.getElementById("del");
+  del.onclick = () => busy(del, async () => {
     try { await api("DELETE", "/me", { password: document.getElementById("pw").value }); logout(); signup(); } catch (ex) { showError("#err", ex); }
-  };
+  });
 }
 
 

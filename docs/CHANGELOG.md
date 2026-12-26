@@ -30,6 +30,23 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - The profile form writes the age under the date of birth, and for a child under 2 that Sahti will send to a doctor. A wrong year is now visible at once.
 - Arabic numbers follow the grammar: « قرصان (2) », « 7 سنوات », « بعد يومين » instead of « 2 أقراص », « 7 سنة », « بعد 2 أيام ». A dose always keeps its digit.
 
+### Fixed (every screen reviewed on 13 sizes, in Chromium, Firefox and WebKit, in French and Arabic, `device-review.spec.js`)
+- On a 320 px phone, "Se connecter" was partly off the first screen. In Safari's engine, a screen that slides in made the page wider for a moment.
+- The emergency numbers in the red banner, the logo and the language buttons were smaller than a finger (44 px).
+- First page: with animations turned off, a box covered the second card; on a phone held sideways the three cards were cut.
+- Arabic: the two lines of a long title touched each other, and the "back" arrow pointed the wrong way.
+- French: a "?", a ":" or a "«" could stand alone at the start or the end of a line. Dates are written 26/12/2026, with the hour in the history.
+- Reloading the page on "Décrivez ce que vous ressentez" jumped to the first question.
+- Buttons kept their dark "pressed" colour after a tap on a touch screen.
+- Screen readers: each screen has one main heading, and the own-words box has a name.
+- Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
+
+### Added (screens promised by SRS §13 that were missing)
+- **Delete one profile** from its form, asked twice (API-15). Before, only the whole account could be deleted.
+- Settings show the consent for health data, and give it if it is missing (SCR-11).
+- A password can be shown while it is typed (SCR-03).
+- For a child, each question says whose answers are needed (« Répondez pour Yassine »), because the questions say « vous ».
+
 ### Changed
 - The pharmacist's questionnaire asks about the long lists by group: 15 cards for the 134 rules, 4 for the names that wait for his decision. The workbook's grid has one row per situation.
 
