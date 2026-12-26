@@ -35,7 +35,8 @@ def test_i11q7_the_main_symptom_alone_is_enough(illness, yes):
     assert len(asked) <= 26
 
 
-@pytest.mark.parametrize("yes", [[], ["Q_FEVER"], ["Q_STRONG_FATIGUE"], ["Q_DIZZY"], ["Q_NAUSEA"], ["Q_BODY_ACHES", "Q_STRONG_FATIGUE"]])
+@pytest.mark.parametrize("yes", [[], ["Q_FEVER"], ["Q_STRONG_FATIGUE"], ["Q_DIZZY"], ["Q_NAUSEA"], ["Q_BODY_ACHES", "Q_STRONG_FATIGUE"],
+                                 [SKIN], [BELLY], [NOSE], [SKIN, "Q_ITCHY_BUMP"], [SKIN, "Q_RED_HOT_SKIN"]])
 def test_i11q7_someone_outside_the_list_is_told_so_sooner(yes):
     """Before: 47 to 53 questions."""
     state, asked = visit(*yes)
