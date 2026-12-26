@@ -8,6 +8,7 @@ regenerate it and he reviews exactly what the app will use.
 |---|---|---|
 | `Sahti_note_pharmacien.pdf` | 4-page briefing in French: what Sahti is, how the data is used, what is asked of him, the decisions that need his judgement, his role and the sign-off. Includes screenshots of the real app. | Give it to him **first**, before the meeting. |
 | `Sahti_revue_donnees_cliniques.xlsx` | The review workbook, in French: every row of `demo_v2` in plain words, with yellow cells for his decision, correction, source and comment. | Work through it with him. |
+| `Sahti_questionnaire_pharmacien.html` | The clinical questions only, short steps, one question per screen: one offline page, saves as he types, can be closed and resumed, and he sends back an answers file. Works on a computer or an Android phone with Chrome; a web link is safer on a phone than a file attachment (checked in a simulated phone only). | Send it with the PDF. |
 | `note/note_pharmacien.html` | Source of the PDF (edit this, then reprint). | You |
 
 ## The workbook
@@ -20,7 +21,7 @@ regenerate it and he reviews exactly what the app will use.
 | Trous de posologie | Ages and weights with no dose band, so the medicine is not offered there. Orange means the patient gets no form of that active ingredient at all |
 | Contre-indications, Matrice CI | Each blocking rule, then a medicine × situation grid: red = already blocked, yellow = he decides |
 | Remèdes, Signes de danger, Mots de danger, Questions, Probabilités, Ordonnance, Profil — listes, Réglages | The rest of the bundle |
-| Questions ouvertes | 19 questions only a professional can answer (OQ-02 – OQ-17, R-17, I7-Q1, I6-Q2, …) |
+| Questions ouvertes | 22 questions only a professional can answer (OQ-02 – OQ-17, R-17, I7-Q1, I6-Q2, …) |
 | Maladies à compléter | One blank line per illness without data. Not generated for `demo_v2`, which covers all 20 |
 
 ### Gaps the generator already found in the demo data (worth raising first)
@@ -29,6 +30,11 @@ regenerate it and he reviews exactly what the app will use.
 - **Adults of 30–39.9 kg:** no band for paracetamol, ibuprofen or the antacid (only ORS and the saline spray cover them).
 - **Duration rule:** only one URGENT rule, "more than 7 days", for every illness. SRS §8.7 rule 10 requires one per illness, with N set by the reviewer.
 - **Contraindications:** many empty cells in the matrix. Ibuprofen has demo rules for hypertension (CR10) and breastfeeding (CR11), added on 2026-12-22 as a precaution. Ask whether each should block, warn or allow.
+
+## Reading his answers
+
+Open `Sahti_questionnaire_pharmacien.html`, choose "Ouvrir un fichier de réponses", pick the JSON file he sent, then
+"Voir toutes les réponses". Keep the file he sends: it is the record of what he said.
 
 ## Suggested meeting plan
 
@@ -60,8 +66,9 @@ regenerate it and he reviews exactly what the app will use.
 ```bash
 pip install -r requirements-dev.txt                 # openpyxl
 python scripts/build_review_pack.py                 # → Sahti_revue_donnees_cliniques.xlsx (demo_v2)
+python scripts/build_review_form.py                 # → Sahti_questionnaire_pharmacien.html (from the workbook)
 node scripts/print_review_note.js                   # → Sahti_note_pharmacien.pdf (needs Playwright + Chromium)
 ```
 
-The screenshots in `note/` were taken from the running app with `demo_v1`. Retake them when the
+The screenshots in `note/` were taken from the running app with `demo_v2`. Retake them when the
 result screen or the data changes.

@@ -20,6 +20,11 @@
 | Acné légère (`ACNE`) | [ameli.fr: bons-reflexes-bons-gestes](https://www.ameli.fr/assure/sante/themes/acne/bons-reflexes-bons-gestes) | none: remedies and "ask a pharmacist" |
 | Pellicules (`DANDRUFF`) | [nhs.uk: dandruff](https://www.nhs.uk/conditions/dandruff/) | none: remedies and "ask a pharmacist" |
 
+## Added on 2026-12-26
+
+- **Vomiting blood** (`DS_BLOOD_VOMIT`, EMERGENCY): [nhs.uk: vomiting-blood](https://www.nhs.uk/conditions/vomiting-blood/). The page always asks for medical help, and for 999 or A&E with other symptoms. The reviewer confirms the level.
+- **49 danger phrases** in French and Arabic, and one Arabic keyword: written by the AI, with no source.
+
 ## What has a source and what does not
 
 - **From the pages:** main symptoms, danger signs, home care, and which pain relief is advised or advised against.
