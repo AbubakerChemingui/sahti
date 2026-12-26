@@ -89,37 +89,62 @@ def recognise(names: dict, kind: str, text: str) -> list:
     return items
 
 
-_CLAUSE = re.compile(r"[.,;:!?؟،\n]| mais | لكن ")
+_CLAUSE = re.compile(r"([.,;:!?؟،\n]| mais | لكن )")
 _ALLERGIC = re.compile(r"allergi|intoleran|حساسي|تحسس")
 _NOT_ME = {"pas", "aucun", "aucune", "sans", "ni", "jamais", "ليس", "لست", "بدون", "مش", "ماعنديش", "ما"}
+# "لا" (no) is also in « لا أستطيع النوم » (I cannot sleep): it leaves a name out only next to it or before these verbs.
+_HAVE = {"اعاني", "يعاني", "تعاني", "اشكو", "يشكو", "تشكو", "يوجد", "توجد"}
+_TAKE = {"prends", "prend", "prenons", "اخذ", "ياخذ", "تاخذ", "ناخذ", "ناخو", "اتناول", "يتناول", "تتناول", "استعمل", "نستعمل"}
+_WHEN = {"quand", "lorsque", "si", "que", "qu", "عندما", "اذا", "كي", "وقت"}
+_LIST = {"a", "au", "aux", "et", "من"}   # « allergique aux fraises, à la pénicilline »
+# Arabic writes "and", "with", "to" and the article in one word with the name: والربو, بالسكري, للبنسلين.
+_JOINED = ("و", "ب", "ل", "ف", "ال", "لل", "وب", "ول", "وال", "بال", "فال", "ولل", "وبال")
 _LONGEST = 6   # words of the longest name worth looking for
 # Alone in a profile list these words name an illness; inside a sentence they are everyday words or symptoms (heart,
 # pressure, a sore, tightness, blood pressure).
 _EVERYDAY = {"قلب", "ضغط", "قرحه", "ضيقه", "tension", "coeur", "ulcere"}
 
 
+def _unjoined(word: str) -> list:
+    """The word, then what is left of it without each small Arabic word written in front of it."""
+    return [word, *(word[len(lead):] for lead in _JOINED if word.startswith(lead) and len(word) - len(lead) > 2)]
+
+
+def _said_no(before: list) -> bool:
+    """True when the words just before a name say that the user does not have it."""
+    near = [_unjoined(w)[-1] if w in ("وليس", "ولست", "وبدون", "ومش", "وما") else "لا" if w == "ولا" else w for w in before[-3:]]
+    return bool(_NOT_ME & set(near)) or near[-1:] == ["لا"] or any(a == "لا" and b in _HAVE | _TAKE for a, b in zip(near, near[1:], strict=False))
+
+
 def mentioned(names: dict, text: str, symptoms: frozenset | set = frozenset()) -> list:
     """The illnesses, allergies and medicines named inside a sentence: [(kind, code)], in the order of the text.
 
     An allergen counts only after a word such as "allergique": « j'ai mangé du poisson » names no allergy. After that
-    word, a medicine is what the user cannot take, so it is looked for among the allergies too, never as a treatment.
-    A name just after "pas", "sans"… is left out, and so are `symptoms`: normalised names that are also words of the
-    text reader ("constipation" is what the user has today, not a chronic illness)."""
-    found = []
-    for clause in _CLAUSE.split(text.lower()):
-        words, i, allergic = normalise(clause).split(), 0, False
+    word, a medicine is what the user cannot take, so it is looked for among the allergies, never as a treatment, until
+    « et je prends ». A name just after "pas", "sans"… is left out, and so are `symptoms`: normalised names that are
+    also words of the text reader ("constipation" is what the user has today, not a chronic illness)."""
+    found, allergic, separator = [], False, ""
+    parts = _CLAUSE.split(text.lower())
+    for n in range(0, len(parts), 2):
+        words, i = normalise(parts[n]).split(), 0
+        listed = allergic and separator in (",", "،", ":") and (len(words) <= 3 or words[0] in _LIST)
+        allergic = listed
         while i < len(words):
+            if _TAKE & set(_unjoined(words[i])) and not _WHEN & set(words[max(0, i - 3):i]):
+                allergic = listed = False
             allergic = allergic or bool(_ALLERGIC.search(words[i]))
+            kinds = ("CONDITION", "MEDICATION") if not allergic else ("ALLERGY", "CONDITION", "MEDICATION") if listed else ("ALLERGY", "CONDITION")
             for size in range(min(_LONGEST, len(words) - i), 0, -1):
-                name = " ".join(words[i:i + size])
-                hit = next(((kind, names[kind, name]) for kind in (("ALLERGY",) if allergic else ("CONDITION", "MEDICATION"))
+                tries = [" ".join([first, *words[i + 1:i + size]]) for first in _unjoined(words[i])]
+                hit = next(((kind, names[kind, name]) for name in tries for kind in kinds
                             if (kind, name) in names and len(name) > 2 and name not in _EVERYDAY and name not in symptoms), None)
                 if hit:
-                    if not _NOT_ME & set(words[max(0, i - 3):i]) and hit not in found:
+                    if not _said_no(words[:i]) and hit not in found:
                         found.append(hit)
                     i += size - 1
                     break
             i += 1
+        separator = parts[n + 1] if n + 1 < len(parts) else ""
     return found
 
 

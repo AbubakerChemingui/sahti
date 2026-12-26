@@ -68,3 +68,36 @@ def test_what_the_profile_already_says_is_not_repeated():
 def test_an_unchecked_allergy_in_the_text_withholds_every_medicine():
     _state, view = result(THROAT + ", je suis allergique aux arachides")
     assert view["medicines"] == [] and view["uncheckedProfileItems"]
+
+
+@pytest.mark.parametrize("text, codes", [
+    ("عندي السكري والربو", ["CND_DIABETES", "CND_ASTHMA"]), ("مصاب بالسكري والربو", ["CND_DIABETES", "CND_ASTHMA"]),
+    ("عندي حساسية من البنسلين والفراولة", ["ALG_PENICILLIN", "ALG_STRAWBERRY"]), ("عندي حساسية للبنسلين", ["ALG_PENICILLIN"]),
+    ("أتناول الميتفورمين والدوليبران", ["MDT_METFORMINE", "MDT_PARACETAMOL"])])
+def test_an_arabic_name_joined_to_the_small_word_before_it_is_recognised(text, codes):
+    assert named(text) == codes
+
+
+@pytest.mark.parametrize("text, codes", [
+    ("je suis allergique à la pénicilline et asthmatique", ["ALG_PENICILLIN", "CND_ASTHMA"]),
+    ("عندي حساسية من البنسلين والربو", ["ALG_PENICILLIN", "CND_ASTHMA"]),
+    ("allergique à la pénicilline et je prends de la metformine", ["ALG_PENICILLIN", "MDT_METFORMINE"]),
+    ("عندي حساسية من البنسلين وآخذ الميتفورمين", ["ALG_PENICILLIN", "MDT_METFORMINE"]),
+    ("je fais une allergie quand je prends de l'amoxicilline", ["ALG_PENICILLIN"]),
+    ("allergique aux fraises, à la pénicilline et au lait", ["ALG_STRAWBERRY", "ALG_PENICILLIN", "ALG_MILK"]),
+    ("Allergies : pénicilline, fraises. Traitement : metformine", ["ALG_PENICILLIN", "ALG_STRAWBERRY", "MDT_METFORMINE"]),
+    ("allergique aux fraises. J'ai mangé du poisson", ["ALG_STRAWBERRY"])])
+def test_what_follows_an_allergy_is_not_lost(text, codes):
+    assert named(text) == codes
+
+
+@pytest.mark.parametrize("text, codes", [
+    ("عندي السكري وليس الربو", ["CND_DIABETES"]), ("لا أعاني من الربو", []), ("لا آخذ الميتفورمين", []),
+    ("ليس عندي السكري والربو", []), ("ما عندي لا سكري ولا ربو", []), ("لا أستطيع النوم عندي الربو", ["CND_ASTHMA"])])
+def test_an_arabic_no_leaves_the_name_out(text, codes):
+    assert named(text) == codes
+
+
+def test_asthma_written_after_an_allergy_withholds_ibuprofen():
+    _state, view = result(THROAT + ", je suis allergique à la pénicilline et asthmatique")
+    assert "MED_IBU_200" not in [m["code"] for m in view["medicines"]]

@@ -15,6 +15,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - `terms.csv` has two new required columns, `checked` and `quickPick`, and `medicineClass` can hold several classes. A data version imported before must be imported again with them.
 
 ### Safety
+- **A fact written after another one was lost** (`I11-Q10`): « allergique à la pénicilline et asthmatique » kept the allergy only, and ibuprofen was offered. The same with the Arabic small words that are joined to the name (« السكري والربو », « بالسكري », « للبنسلين »), a list (« allergique aux fraises, à la pénicilline ») and « et je prends… ». « لا أعاني من الربو » no longer counts as asthma. 32 Arabic spellings of common brands added (« دوليبران »).
 - **A confusion, a sudden headache or a stiff neck written in one's own words was often missed** (FR-42, `I11-Q4`): « je suis confus » led to a sore throat result with ibuprofen. 81 phrases added in French and Arabic. DRAFT: a pharmacist must confirm them.
 - With an item that cannot be checked, a remedy that has a rule on allergies, medicines or illnesses is withheld too (FR-11, `I6-Q2`). No remedy had such a rule before, so nothing was shown wrongly.
 
