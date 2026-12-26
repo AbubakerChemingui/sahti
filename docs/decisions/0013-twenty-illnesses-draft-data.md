@@ -34,7 +34,7 @@ Simulated consultations of adults, with answers drawn from the data's own probab
 - **These figures are optimistic**: the simulation uses the same estimates as the classifier. They say nothing about real patients.
 - The common cold is the weakest (46 % right). It shares its symptoms with flu, allergy, cough and sinusitis.
 - Before `I9-Q2`, 5 % of the consultations took more than 50 questions.
-- The generated safety suite grows with the data: 524 cases, all passing (2,351 since 2026-12-26: more danger words, contraindications and unchecked names).
+- The generated safety suite grows with the data: 524 cases, all passing (2,403 since 2026-12-26: more danger words, contraindications and unchecked names).
 - The reviewer's work grows too: 20 illnesses to check instead of 5.
 
 ## Alternatives considered

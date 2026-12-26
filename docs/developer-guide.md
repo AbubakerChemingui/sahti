@@ -76,7 +76,7 @@ Environment variables are listed in [`.env.example`](../.env.example). The defau
 
 | Command | What it runs |
 |---|---|
-| `pytest` | All 1,627 backend tests (about 40 s) |
+| `pytest` | All 1,676 backend tests (about 40 s) |
 | `pytest backend/tests/test_safety_*.py backend/tests/test_clinical_data.py` | The **safety suite** (TC-SAFE-*), with the AI replaced by a stub |
 | `coverage run --branch -m pytest && coverage report --include='backend/app/*'` | Coverage (about 95 %) |
 | `cd e2e && npm ci && npx playwright test` | Browser tests of the web client in Chromium against a live server ([e2e/README.md](../e2e/README.md)) |

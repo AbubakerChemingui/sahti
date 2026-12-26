@@ -384,3 +384,29 @@ DS_SEIZURE,dialect,sra3|sara3
 DS_LEG_WEAKNESS,dialect,se9i|sa9i|se9aya|rejli|rejliya + n7esch|nhesch|meyta|mayta
 DS_BLADDER,dialect,nboul|yboul + najemch|njemch|manajemch|nnajamch
 DS_SELF_HARM,dialect,denya|donya|7yet|hyati|7yeti + nensa7*|n7eb|nheb|kreht*|fedit*
+DS_SEVERE_BELLY_PAIN,fr,ventre|abdomen|estomac + insupportable*|atroce*|intense*|violent*|horrible*|terrible*|intolérable*|plier|plié|pliée|empire
+DS_SEVERE_BELLY_PAIN,fr,très mal au ventre
+DS_SEVERE_BELLY_PAIN,fr,trop mal au ventre
+DS_SEVERE_BELLY_PAIN,fr,mal de ventre très fort
+DS_SEVERE_BELLY_PAIN,fr,très fort mal de ventre
+DS_SEVERE_BELLY_PAIN,ar,بطن|بطني|بطنه|بطنها|معدتي + شديد|شديده|شده|حاد|حاده|يحتمل|تحتمل|يطاق
+DS_SEVERE_BELLY_PAIN,dialect,كرشي|كرشو|كرشها + برشا|ياسر|نموت|قتلتني|قتلني
+DS_SEVERE_BELLY_PAIN,dialect,kerchi|karchi|kerch|karch + barcha|barsha|yeser|yesser|nmout|9atletni|katletni
+DS_CANNOT_USE_LIMB,fr,marcher|bouger + peux|peut|arrive|impossible|incapable
+DS_CANNOT_USE_LIMB,fr,poser|appuyer + pied|jambe|cheville + peux|peut|arrive|impossible
+DS_CANNOT_USE_LIMB,ar,مشي|امشي|يمشي|تمشي|تحريك|احرك|يحرك|تحرك + استطيع|يستطيع|تستطيع|اقدر|يقدر|تقدر|صعوبه
+DS_CANNOT_USE_LIMB,dialect,نمشي|يمشي|تمشي|نحرك|يحرك + نجم*|مانجم*|ينجم*|تنجم*|ماينجم*|ماتنجم*
+DS_DEHYDRATION,fr,soif + très|trop|énorme*|intense
+DS_DEHYDRATION,fr,déshydrat*
+DS_DEHYDRATION,ar,عطش|عطشان|عطشانه + شديد|شديده|جدا|كثيرا
+DS_BLISTERS,fr,brûl*|soleil + cloque*|ampoule*
+DS_BLISTERS,ar,حرق|حروق|احترق*|شمس + فقاع*|نفطات
+DS_LARGE_BURN,fr,brûlure|brûlures|brûlé|brûlée + étendue|étendues|grande|grandes|grosse|grosses|énorme|énormes
+DS_LARGE_BURN,ar,حرق|حروق + كبير|كبيره|واسع|واسعه
+DS_SPREADING_REDNESS,fr,rougeur|rougeurs|rouge|rouges + étend|étendent|étendre|propage|gagne
+DS_SPREADING_REDNESS,ar,احمرار|احمر|حمراء + ينتشر|تنتشر|يتوسع|تتوسع|يمتد
+DS_BLOOD_VOMIT,ar,تقيؤ + دم|دما|دموي
+DS_STROKE,ar,وجه|وجهي|وجهه|وجهها + خدر|مخدر*|تنميل|منمل*
+DS_STROKE,ar,كلام|نطق|لسان|لساني + ثقل
+DS_STROKE,ar,ذراع|ذراعي|ذراعه|ذراعها|ساق|ساقي|يدي|يده + ضعف + مفاجئ|فجاه
+DS_CONFUSION,ar,صعوبه + استيقاظ
