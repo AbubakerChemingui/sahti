@@ -6,7 +6,25 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Safety (review of 2026-12-26, `test_review_fixes.py`, decisions `I10-Q1` – `I10-Q4`)
+- **Danger signs typed in free text were missed** (FR-42): « je vomis du sang », « mes lèvres ont gonflé », « je me suis évanoui », « du sang dans mes selles », « je n'arrive plus à respirer », « ضيق تنفس » and others. 49 phrases and a new EMERGENCY sign for vomiting blood (from nhs.uk) added to `demo_v2`. DRAFT: a pharmacist must confirm them.
+- **Allergies, illnesses and medicines could be left blank**, and medicines were still offered. A list now needs an item or an explicit "none" (§6.2). A profile saved before with a blank list gets no medicine until it is completed.
+- **An outdated form could erase an allergy** added on another device. A profile update now carries the version it was filled from (API-14 `version`, required); an older one gets 409 `E-CONS-007`.
+- **A girl's profile saved before she was 12 was never asked about pregnancy.** A missing answer at 12 – 55 now counts as "not sure" (FR-12), and the app asks for it before the consultation.
+
+### Fixed (same review)
+- Starting again returns the profile's unfinished consultation instead of creating a second one (FR-13), with the profile as it is now. Home shows "Resume".
+- An unfinished consultation expires after 24 hours whatever opens it, not only Home or History (FR-23).
+- The history shows its status instead of "rtnull" for an unfinished consultation, and every entry, 20 at a time.
+- A lost reply on the own-words screen no longer blocks the consultation: the app reads where it really is.
+- Opening the app offline keeps the sign-in and offers to try again, instead of showing the sign-up page.
+- A language changed during a consultation applies from the next question (FR-38).
+- The profile of a child who has turned 18 can still be edited, with the adult ranges (`I10-Q5`).
+- A woman aged 55 and some months could not save her profile: the form hid the pregnancy question that the server required.
+- The text reader reads weeks, months, numbers in words, « منذ الأمس » and « القرجومة » (the app's own Arabic example).
+
 ### Added
+- Pharmacist questionnaire (`scripts/build_review_form.py`): an offline page with only what needs a pharmacist (clinical data for the 20 illnesses), short steps, one question per screen, with autosave, resume and an answers file. Note screenshots retaken with `demo_v2`.
 - **The app covers the 20 illnesses of RE §1.1** instead of 5 (`I9-Q1`, [ADR 0013](decisions/0013-twenty-illnesses-draft-data.md)): new DRAFT data version `demo_v2`, now the default. The 15 new illnesses are drafted from ameli.fr and NHS pages ([sources](clinical-review/sources-demo-v2.md)) and are **not validated**. No new medicine, dose or contraindication.
 - The review workbook covers `demo_v2`, with three new questions for the pharmacist.
 

@@ -202,4 +202,17 @@ The owner: "i dont want the app to cover only 5 illnesses". The list was already
 | I9-Q2 | PD-18 does not say what happens when "out of scope" holds more than 10 %: the still-likely set can then never reach 90 %, so every illness was in it, with all its danger questions | *Analyst's choice:* 90 % of the probability **the illnesses hold together** | 🟡 Implemented; owner to confirm |
 | I9-Q3 | A man was asked about period pain | *Analyst's choice:* a question that only concerns illnesses of the other sex is not asked and counts as "no". Age limits still never filter anything, so a girl under the limit is asked and referred (FR-46) | 🟡 Implemented; owner to confirm |
 
+## Round 10 — Full code review — 2026-12-26
+
+Claude reviewed the merged app and reported four safety gaps and the bugs users can see. The owner's answer: "Yes fix it". The wording below is the analyst's.
+
+| ID | Item | Answer | Status |
+|---|---|---|---|
+| I10-Q1 | Common ways of writing a danger sign raised no question, and vomiting blood had no sign | **Fix it:** 49 phrases, and an EMERGENCY sign drafted from nhs.uk | ✅ Demo data only; the clinical reviewer confirms the sign, its level and the phrases (OQ-05) |
+| I10-Q2 | Allergies, illnesses and medicines could be left blank | **Fix it:** an item or an explicit "none" (§6.2). A profile saved before with a blank list gets no medicine until it is completed | ✅ Decided |
+| I10-Q3 | An older form could overwrite a newer profile | **Fix it.** *Analyst's choice:* `version` required in API-14, 409 with a new code, `E-CONS-007` | 🟡 Implemented; owner to confirm the code |
+| I10-Q4 | A girl's profile saved before she was 12 had no pregnancy answer | **Fix it:** a missing answer at 12 – 55 counts as "not sure" (FR-12), and the app asks for it first | ✅ Decided |
+| I10-Q5 | FR-07 says nothing about a child who turns 18 | *Analyst's choice:* the profile stays a child's profile and can be edited, with the adult ranges. It does not become an account of its own | 🟡 Implemented; owner to confirm |
+| I10-Q6 | After a confirmed EMERGENCY sign, medicines are still listed under the notice (`I7-Q4`). Example: vomiting blood with a sore throat still lists ibuprofen | *Open.* The analyst recommends showing no medicine under an EMERGENCY notice | 🔴 Owner to decide |
+
 Back to [[Sahti — Home]].

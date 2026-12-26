@@ -1209,9 +1209,9 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 - Errors: 400 E-VAL-001/002; 403 E-CONS-001.
 - Example: `{"relation":"CHILD","fullName":"Yassine Ben Salah","dateOfBirth":"2019-03-14","sex":"M","weightKg":21.5,"heightCm":118,"smokingStatus":"NEVER","alcoholUse":"NONE","substanceUse":["NONE"],"allergies":[{"termCode":"ALG-PENICILLIN"}],"allergiesNone":false,"conditions":[],"conditionsNone":true,"medications":[],"medicationsNone":true}`
 
-**API-12 / API-13 GET profiles** → 200 profile summary/detail (decrypted for the owner). API-12 also returns, per profile, `expiredConsultations`: consultations that became `ABANDONED` and whose message was not yet shown; returning them sets `expiryNotified` (FR-23, RV-32). Errors: 404.
+**API-12 / API-13 GET profiles** → 200 profile summary/detail (decrypted for the owner). API-12 also returns, per profile, `expiredConsultations`: consultations that became `ABANDONED` and whose message was not yet shown; returning them sets `expiryNotified` (FR-23, RV-32), `unfinishedConsultation` (FR-13) and `missingAnswers`: what the profile must still say before a consultation (a list left blank, pregnancy or breastfeeding) [`I10-Q2`, `I10-Q4`]. API-13 also returns `version`. Errors: 404.
 
-**API-14 PUT /profiles/{profileId}** — Same body as API-11 (no `relation` change) → 200 `{"version"}`. Errors: 400, 404.
+**API-14 PUT /profiles/{profileId}** — Same body as API-11 (no `relation` change), plus `version`: the one read with API-13 → 200 `{"version"}`. Errors: 400, 404, 409 E-CONS-007 if the profile changed since [`I10-Q3`].
 
 **API-15 DELETE /profiles/{profileId}** → 204. Errors: 404.
 
@@ -1494,6 +1494,7 @@ User messages are drafts; Arabic requires native review (DQ-03).
 | E-CONS-002 | 403 | Disclaimer not acknowledged | Veuillez lire et accepter l'avertissement. | يرجى قراءة التنبيه والموافقة عليه. | Acknowledge |
 | E-CONS-003 | 404 | Consultation not found | Consultation introuvable. | الاستشارة غير موجودة. | — |
 | E-CONS-005 | 409 | Consultation already finished | Cette consultation est terminée. | هذه الاستشارة منتهية. | View result |
+| E-CONS-007 | 409 | Profile changed since the form was opened (API-14) [`I10-Q3`] | Ce profil a été modifié entre-temps. Rouvrez-le, puis recommencez. | تم تعديل هذا الملف في هذه الأثناء. افتحه من جديد ثم أعد المحاولة. | Open the profile again |
 | E-CONS-006 | 409 | A confirmation step is pending (danger confirmation or converted answers) [EV1] | Veuillez d'abord terminer la confirmation. | يرجى إكمال التأكيد أولًا. | App shows the pending step (API-17) |
 | E-SAFE-001 | 200 | Danger notice — consultation continues (FR-18) | URGENT: Consultez un médecin rapidement. · EMERGENCY: Situation dangereuse — appelez le 190 (SAMU) ou le 198 (Protection civile). | URGENT: استشر طبيبًا في أقرب وقت. · EMERGENCY: وضع خطير — اتصل بـ 190 (الإسعاف) أو 198 (الحماية المدنية). | Notice on every later screen |
 | E-SAFE-002 | 200 | Out of scope | Vos symptômes ne correspondent pas aux cas traités. Consultez un médecin. | أعراضك لا تتوافق مع الحالات التي يعالجها التطبيق. استشر طبيبًا. | Referral |

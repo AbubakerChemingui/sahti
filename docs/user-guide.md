@@ -54,7 +54,7 @@ The home screen asks **"Qui ne se sent pas bien ?"** (Who is not feeling well?).
 |---|---|---|---|
 | ![Before we start](images/user-guide/04_before_start.jpg) | ![Own words](images/user-guide/05_own_words.jpg) | ![Confirm](images/user-guide/06_confirm_understood.jpg) | ![Question](images/user-guide/07_question.jpg) |
 
-If you lose the connection, your answers are saved: open **History** and continue. A consultation left unfinished for **24 hours** expires, and the app tells you once.
+If you lose the connection, your answers are saved: tap **Reprendre** (Resume) on the home screen and continue. A consultation left unfinished for **24 hours** expires, and the app tells you once.
 
 ## 4. Danger notices
 
