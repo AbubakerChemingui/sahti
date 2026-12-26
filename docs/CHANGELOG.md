@@ -41,6 +41,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Documentation
+- User guide: the new notes of a result, the signs that only the text reveals, the 14 screenshots taken again. Test numbers brought up to date.
+
 ### Added (what the text says about the patient, `I11-Q10`, `test_facts_in_own_words.py`)
 - **« Je suis diabétique et j'ai mal à la gorge » now withholds ibuprofen,** as the profile would. The illnesses, allergies and medicines written in the description are recognised with the same lists, count for this result, and are named on it (« Vous avez aussi écrit : Diabète »). The profile is not changed.
 
