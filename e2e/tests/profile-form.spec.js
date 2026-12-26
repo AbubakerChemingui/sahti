@@ -149,3 +149,21 @@ test("an illness, an allergy or a medicine is found by any of its names, and typ
   await expect(chip("conditions", "Greffe d'organe")).toBeChecked();
   await expect(chip("medications", "tisane de ma tante")).toBeChecked();
 });
+
+for (const [lang, seven, small, baby] of [
+  ["fr", "7 ans", "2 ans et 3 mois", "vous orientera vers un médecin"], ["ar", "7 سنوات", "سنتان و3 أشهر", "سيوجهك صحتي إلى الطبيب"]]) {
+  test(`the age is written under the date of birth while it is typed (${lang})`, async ({ page, context, request }) => {
+    const account = await register(request, lang);
+    await signedIn(context, account, lang);
+    const born = (months) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - months); return d.toLocaleDateString("en-CA"); };
+    await page.goto("/#/profile/new/CHILD");
+    await expect(page.locator("#age")).toBeEmpty();
+    await page.fill("#dob", born(7 * 12 + 4));
+    await expect(page.locator("#age")).toContainText(seven);
+    await page.fill("#dob", born(27));
+    await expect(page.locator("#age")).toContainText(small);
+    await expect(page.locator("#age")).not.toContainText(baby);
+    await page.fill("#dob", born(20));
+    await expect(page.locator("#age")).toContainText(baby);
+  });
+}

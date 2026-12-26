@@ -15,7 +15,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - `terms.csv` has two new required columns, `checked` and `quickPick`, and `medicineClass` can hold several classes. A data version imported before must be imported again with them.
 
 ### Safety
+- **A confusion, a sudden headache or a stiff neck written in one's own words was often missed** (FR-42, `I11-Q4`): « je suis confus » led to a sore throat result with ibuprofen. 81 phrases added in French and Arabic. DRAFT: a pharmacist must confirm them.
 - With an item that cannot be checked, a remedy that has a rule on allergies, medicines or illnesses is withheld too (FR-11, `I6-Q2`). No remedy had such a rule before, so nothing was shown wrongly.
+
+### Fixed
+- The profile form writes the age under the date of birth, and for a child under 2 that Sahti will send to a doctor. A wrong year is now visible at once.
+- Arabic numbers follow the grammar: « قرصان (2) », « 7 سنوات », « بعد يومين » instead of « 2 أقراص », « 7 سنة », « بعد 2 أيام ». A dose always keeps its digit.
 
 ### Changed
 - The pharmacist's questionnaire asks about the long lists by group: 15 cards for the 134 rules, 4 for the names that wait for his decision. The workbook's grid has one row per situation.

@@ -13,7 +13,7 @@ const T = {
     disclaimer: "J'ai compris.",
     create: "Créer mon compte", haveAccount: "J'ai déjà un compte", login: "Se connecter", loginTitle: "Connexion",
     noAccount: "Créer un compte", logout: "Déconnexion", home: "Accueil", addSelf: "Créer mon profil", addChild: "Ajouter un enfant",
-    feelSick: "Je me sens malade", history: "Historique", edit: "Modifier", years: "ans", months: "mois",
+    feelSick: "Je me sens malade", history: "Historique", edit: "Modifier", ageLabel: "Âge :", and: "et",
     under2: "Moins de 2 ans : Sahti vous orientera vers un médecin.",
     expired: "Une consultation commencée le {d} n'a pas été terminée en 24 heures. Elle a été fermée. Vous pouvez en commencer une nouvelle.",
     profileTitle: "Profil de santé", childProfileTitle: "Profil de l'enfant",
@@ -69,7 +69,7 @@ const T = {
     disclaimer: "فهمت.",
     create: "إنشاء حسابي", haveAccount: "لدي حساب بالفعل", login: "تسجيل الدخول", loginTitle: "تسجيل الدخول",
     noAccount: "إنشاء حساب", logout: "خروج", home: "الرئيسية", addSelf: "إنشاء ملفي", addChild: "إضافة طفل",
-    feelSick: "أشعر بالمرض", history: "السجل", edit: "تعديل", years: "سنة", months: "شهر",
+    feelSick: "أشعر بالمرض", history: "السجل", edit: "تعديل", ageLabel: "العمر:", and: "و",
     under2: "أقل من سنتين: سيوجهك صحتي إلى الطبيب.",
     expired: "استشارة بدأت في {d} لم تكتمل خلال 24 ساعة، فأُغلقت. يمكنك بدء استشارة جديدة.",
     profileTitle: "الملف الصحي", childProfileTitle: "ملف الطفل",
@@ -123,7 +123,7 @@ Object.assign(T.fr, {
   you: "Vous", child: "Enfant",
   questionOf: "Question {n}", describeShort: "Avec vos mots",
   morning: "Matin", midday: "Midi", evening: "Soir", night: "Nuit",
-  perDay: "{n} fois par jour", afterMeal: "après le repas", beforeMeal: "avant le repas", withMeal: "pendant le repas",
+  perDay: "{n} par jour", afterMeal: "après le repas", beforeMeal: "avant le repas", withMeal: "pendant le repas",
   confidenceCap: "Niveau de confiance de Sahti", notOffered: "Non proposés pour ce profil",
   emergencyTitle: "Situation dangereuse", urgentTitle: "Consultez un médecin",
   samu: "SAMU", civil: "Protection civile",
@@ -133,7 +133,7 @@ Object.assign(T.ar, {
   you: "أنت", child: "طفل",
   questionOf: "السؤال {n}", describeShort: "بكلماتك",
   morning: "صباحًا", midday: "ظهرًا", evening: "مساءً", night: "ليلًا",
-  perDay: "{n} مرات في اليوم", afterMeal: "بعد الأكل", beforeMeal: "قبل الأكل", withMeal: "مع الأكل",
+  perDay: "{n} في اليوم", afterMeal: "بعد الأكل", beforeMeal: "قبل الأكل", withMeal: "مع الأكل",
   confidenceCap: "درجة ثقة صحتي", notOffered: "غير مقترحة لهذا الملف",
   emergencyTitle: "وضع خطير", urgentTitle: "استشر طبيبًا",
   samu: "الإسعاف", civil: "الحماية المدنية",
@@ -606,7 +606,7 @@ function leafletHtml() {
 
 function doseShowcase() {
   return `<article class="dose-label" aria-label="${esc(ar() ? "مثال على بطاقة الجرعة" : "Exemple d'étiquette de dose")}"><header><h3>Paracétamol 500 mg</h3>
-    <div><span class="amount">${esc(ar() ? "قرصان" : "2 comprimés")}</span> <span class="per">· ${esc(t("perDay", { n: 3 }))} · ${esc(t("afterMeal"))}</span></div></header>
+    <div><span class="amount">${esc(ar() ? "قرصان" : "2 comprimés")}</span> <span class="per">· ${esc(t("perDay", { n: counted(3, "times") }))} · ${esc(t("afterMeal"))}</span></div></header>
     <div class="day-strip">${MOMENTS.map(([, key, ic], i) => `<div class="slot ${i < 3 ? "on" : ""}">${icon(ic)}<span>${esc(t(key))}</span><span class="pill" aria-hidden="true"></span></div>`).join("")}</div>
     <footer><span>${esc(ar() ? "6 ساعات على الأقل بين جرعتين · 3 أيام كحد أقصى" : "au moins 6 h entre deux prises · 3 jours maximum")}</span></footer></article>`;
 }
@@ -877,6 +877,23 @@ function disclaimerGate(next) {
 function mainNav() { nav([[t("home"), "home", "home"], [t("settings"), "settings", "gear"], [t("logout"), "logout", "out"]]); }
 
 // ------------------------------------------------------------------ SCR-04 home
+/* A number with its word. Arabic has one, two, 3–10 and 11 or more, and says one and two without the digit. */
+const COUNTED = {
+  fr: { years: ["an", "ans"], months: ["mois", "mois"], times: ["fois", "fois"] },
+  ar: { years: ["سنة واحدة", "سنتان", "سنوات", "سنة"], months: ["شهر واحد", "شهران", "أشهر", "شهرًا"], times: ["مرة واحدة", "مرتين", "مرات", "مرة"] },
+};
+function counted(n, unit) {
+  const forms = COUNTED[S.lang][unit];
+  if (S.lang === "fr") return `${n} ${forms[n > 1 ? 1 : 0]}`;
+  return n === 1 || n === 2 ? forms[n - 1] : `${n} ${forms[n >= 3 && n <= 10 ? 2 : 3]}`;
+}
+/* Months count for a child under 6: at 2 the app starts to give advice, and doses change with the age. */
+function ageText(months) {
+  const years = Math.floor(months / 12), rest = months % 12;
+  if (years < 2) return counted(months, "months");
+  return counted(years, "years") + (years < 6 && rest ? ` ${t("and")}${S.lang === "ar" ? "" : " "}${counted(rest, "months")}` : "");
+}
+
 async function home() {
   S.route = "home"; setPath("/"); mainNav(); hideDanger(); S.seenDanger = [];
   let data;
@@ -885,11 +902,10 @@ async function home() {
     `<div class="note info">${icon("clock")}<span>${esc(t("expired").replace("{d}", fmtDate(e.startedAt)))}</span></div>`));
   const consentBox = S.me && !S.me.consentActive
     ? `<div class="note info">${icon("info")}<div>${esc(t("consentMissing"))}<div class="actions" style="margin-top:8px"><button class="btn" id="consent">${esc(t("giveConsent"))}</button></div></div></div>` : "";
-  const age = (p) => p.ageYears >= 2 ? `<span class="num">${p.ageYears}</span> ${esc(t("years"))}` : `<span class="num">${p.ageMonths}</span> ${esc(t("months"))}`;
   const cards = data.items.map((p) => `<article class="person">
       <div class="avatar" aria-hidden="true">${esc((p.fullName || "?").trim().charAt(0).toUpperCase())}</div>
       <h3 data-flip-id="person-${p.profileId}">${esc(p.fullName)}</h3>
-      <div class="meta">${esc(t(p.relation === "SELF" ? "you" : "child"))} · ${age(p)}${p.eligible ? "" : ` · ${esc(t("under2"))}`}</div>
+      <div class="meta">${esc(t(p.relation === "SELF" ? "you" : "child"))} · ${esc(ageText(p.ageMonths))}${p.eligible ? "" : ` · ${esc(t("under2"))}`}</div>
       ${p.unfinishedConsultation ? `<p class="hint">${icon("clock")} ${esc(t("resumeHint"))}</p>` : ""}
       <div class="actions"><button class="btn" data-start="${p.profileId}">${esc(t(p.unfinishedConsultation ? "resume" : "feelSick"))}</button>
       <button class="btn secondary" data-history="${p.profileId}">${esc(t("history"))}</button>
@@ -1017,7 +1033,7 @@ async function profileEditor(profileId, relation, missing = []) {
     <div class="panel">
       <div class="field" style="margin-top:0"><label for="fullName">${esc(t("fullName"))}</label><input id="fullName" type="text" autocomplete="name" value="${esc(p.fullName)}" required></div>
       <div class="row2">
-        <div class="field"><label for="dob">${esc(t("dob"))}</label><input id="dob" type="date" value="${esc(p.dateOfBirth)}" required></div>
+        <div class="field"><label for="dob">${esc(t("dob"))}</label><input id="dob" type="date" value="${esc(p.dateOfBirth)}" aria-describedby="age" required><p class="hint" id="age" role="status"></p></div>
         <div class="field"><label for="sex">${esc(t("sex"))}</label><select id="sex"><option value=""></option>
           <option value="F" ${p.sex === "F" ? "selected" : ""}>${esc(t("female"))}</option><option value="M" ${p.sex === "M" ? "selected" : ""}>${esc(t("male"))}</option></select></div>
       </div>
@@ -1042,14 +1058,15 @@ async function profileEditor(profileId, relation, missing = []) {
     <p class="error" id="err" role="alert"></p>
     <div class="actions"><button class="btn lg" type="submit" id="submit">${esc(t("save"))}</button><button class="btn quiet" type="button" id="cancel">${esc(t("cancel"))}</button></div>
   </form>`);
-  const ageYears = () => {   // whole years, as the server counts them: 55 years and 6 months is 55 (FR-12)
+  const ageMonths = () => {   // whole months, as the server counts them; -1 without a date
     const d = new Date(document.getElementById("dob").value + "T00:00"), now = new Date();
     if (isNaN(d)) return -1;
-    const months = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth() - (now.getDate() < d.getDate() ? 1 : 0);
-    return Math.floor(months / 12);
+    return (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth() - (now.getDate() < d.getDate() ? 1 : 0);
   };
   const refresh = () => {
-    const a = ageYears();
+    const months = ageMonths(), a = Math.floor(months / 12);   // 55 years and 6 months is 55 (FR-12)
+    // The age in words shows a wrong year at once: it decides between advice, a child's dose and a doctor (FR-14)
+    document.getElementById("age").textContent = months < 0 || a > 120 ? "" : `${t("ageLabel")} ${ageText(months)}${relation === "CHILD" && months < 24 ? ` — ${t("under2")}` : ""}`;
     document.getElementById("preg").hidden = !(document.getElementById("sex").value === "F" && a >= 12 && a <= 55);
     document.getElementById("sure").hidden = !(relation === "CHILD" && document.getElementById("weight").value);
   };
@@ -1251,7 +1268,7 @@ function doseLabel(m) {
   }).join("");
   const meal = MEAL[m.meal] ? " · " + esc(t(MEAL[m.meal])) : "";
   return `<article class="dose-label">
-    <header><h3>${esc(m.label)}</h3><div><span class="amount">${esc(m.dose)}</span> <span class="per">· ${esc(t("perDay", { n: m.timesPerDay }))}${meal}</span></div></header>
+    <header><h3>${esc(m.label)}</h3><div><span class="amount">${esc(m.dose)}</span> <span class="per">· ${esc(t("perDay", { n: counted(m.timesPerDay, "times") }))}${meal}</span></div></header>
     <div class="day-strip" role="img" aria-label="${esc(m.schedule)}">${slots}</div>
     <footer><span>${esc(m.schedule)}</span><span>${esc(m.limits)}</span></footer></article>`;
 }

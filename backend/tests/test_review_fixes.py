@@ -3,6 +3,7 @@
 The safety part was written before the fixes (NFR-16)."""
 import threading
 import uuid
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -94,7 +95,15 @@ def codes(result):
     ("j'ai du sang dans mes selles", "DS_BLOOD_STOOL"), ("il y a du sang dans ses selles", "DS_BLOOD_STOOL"),
     ("je n'arrive plus à respirer", "DS_BREATHING"), ("j'arrive pas à respirer", "DS_BREATHING"),
     ("je ne peux plus respirer", "DS_BREATHING"), ("عندي ضيق تنفس", "DS_BREATHING"), ("ضيقة في النفس", "DS_BREATHING"),
-    ("عندي ألم بصدري", "DS_CHEST_PAIN"), ("صدري يوجعني", "DS_CHEST_PAIN")])
+    ("عندي ألم بصدري", "DS_CHEST_PAIN"), ("صدري يوجعني", "DS_CHEST_PAIN"),
+    ("J'ai mal à la gorge et de la fièvre depuis 2 jours, et je suis confus", "DS_CONFUSION"),
+    ("mon père a de la fièvre et il ne sait plus où il est", "DS_CONFUSION"), ("il est très somnolent", "DS_CONFUSION"),
+    ("عندي حمى وأنا مشوش", "DS_CONFUSION"), ("أمي تهذي", "DS_CONFUSION"),
+    ("J'ai un mal de tête soudain et très fort", "DS_SUDDEN_HEADACHE"), ("un mal de tête brutal", "DS_SUDDEN_HEADACHE"),
+    ("j'ai eu mal à la tête d'un coup", "DS_SUDDEN_HEADACHE"), ("عندي صداع مفاجئ وقوي", "DS_SUDDEN_HEADACHE"),
+    ("j'ai de la fièvre et la nuque est raide", "DS_STIFF_NECK"), ("une raideur de la nuque", "DS_STIFF_NECK"),
+    ("je ne peux pas baisser la tête", "DS_STIFF_NECK"), ("رقبتي متصلبة", "DS_STIFF_NECK"),
+    ("mal au dos et je ne peux plus retenir mes urines", "DS_BLADDER"), ("لا أتحكم في البول", "DS_BLADDER")])
 def test_fr42_a_danger_sign_in_free_text_is_confirmed_first(text, sign):
     state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), "fr")
     reply = cons.describe(SNAP, state, text, [])
@@ -138,6 +147,13 @@ def test_i10q6_a_fatal_sign_ends_it_with_no_illness_no_medicine_no_remedy(code, 
     assert view["dangerNotice"]["emergencyNumbers"] == [190, 198] and view["dangerNotice"]["signCodes"] == [code]
     with pytest.raises(cons.ConsultationError):   # going back cannot reopen it
         cons.undo(SNAP, state)
+
+
+def test_i11q4_every_sign_that_ends_the_consultation_is_recognised_in_free_text_in_both_languages():
+    """A sign that can be fatal must not wait for its question: someone may only write it (FR-42)."""
+    listed = {(code, language) for code, language, _ in SNAP.danger_terms}
+    fatal = [s.code for s in SNAP.danger_signs if s.stops]
+    assert len(fatal) == 9 and [c for c in fatal if not {(c, "fr"), (c, "ar")} <= listed] == []
 
 
 @pytest.mark.parametrize("code", sorted({d.code for d in SNAP.danger_signs} - FATAL))
@@ -440,3 +456,26 @@ def test_fr41_durations_in_weeks_months_and_words(text, days):
                                   "j'ai pris un médicament", "un jour sur deux", "عمره 18 شهرا"])
 def test_fr41_an_age_is_not_a_duration(text):
     assert reader.read_numbers(text) == {}
+
+
+# ------------------------------------------------------------------ numbers in Arabic (NFR-12)
+@pytest.mark.parametrize("quantity, unit, text", [
+    (0.5, "TABLET", "0.5 قرص"), (1, "TABLET", "1 قرص"), (2, "TABLET", "قرصان (2)"), (3, "TABLET", "3 أقراص"),
+    (2, "ML", "2 مل"), (7.5, "ML", "7.5 مل"), (15, "ML", "15 مل"), (2, "SPRAY", "بختان (2) في كل فتحة أنف"),
+    (11, "SACHET", "11 كيسًا")])
+def test_an_arabic_dose_is_well_written_and_always_shows_its_digit(quantity, unit, text):
+    band = replace(SNAP.dose_rules[0], quantity=quantity, unit=unit)
+    assert rules.render_dose(band, "ar")["dose"] == text
+
+
+@pytest.mark.parametrize("times, hours, days, schedule, limits", [
+    (1, 24, 1, "مرة واحدة في اليوم", "24 ساعة على الأقل بين جرعتين · يوم واحد كحد أقصى"),
+    (2, 12, 2, "مرتين في اليوم", "12 ساعة على الأقل بين جرعتين · يومان كحد أقصى"),
+    (3, 6, 14, "3 مرات في اليوم", "6 ساعات على الأقل بين جرعتين · 14 يومًا كحد أقصى")])
+def test_the_arabic_schedule_follows_the_number(times, hours, days, schedule, limits):
+    out = rules.render_dose(replace(SNAP.dose_rules[0], times_per_day=times, min_hours_between=hours, max_days=days), "ar")
+    assert out["schedule"].startswith(schedule + ": ") and out["limits"] == limits
+
+
+def test_one_day_is_singular_in_french():
+    assert rules.render_dose(replace(SNAP.dose_rules[0], max_days=1), "fr")["limits"].endswith("1 jour maximum")

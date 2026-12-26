@@ -8,12 +8,18 @@ from __future__ import annotations
 
 from app.clinical import DoseRule, Snapshot
 
+# French: one, several. Arabic: one, two, 3–10, 11 and more (the noun changes with the number).
 _UNIT_TEXT = {
-    "TABLET": ("comprimé", "comprimés", "قرص", "أقراص"),
-    "ML": ("ml", "ml", "مل", "مل"),
-    "SACHET": ("sachet", "sachets", "كيس", "أكياس"),
-    "SPRAY": ("pulvérisation dans chaque narine", "pulvérisations dans chaque narine", "بخة في كل فتحة أنف", "بخات في كل فتحة أنف"),
+    "TABLET": (("comprimé", "comprimés"), ("قرص", "قرصان", "أقراص", "قرصًا")),
+    "ML": (("ml", "ml"), ("مل", "", "مل", "مل")),
+    "SACHET": (("sachet", "sachets"), ("كيس", "كيسان", "أكياس", "كيسًا")),
+    "SPRAY": (("pulvérisation dans chaque narine", "pulvérisations dans chaque narine"),
+              ("بخة في كل فتحة أنف", "بختان في كل فتحة أنف", "بخات في كل فتحة أنف", "بخة في كل فتحة أنف")),
 }
+_AR_TIMES = ("مرة واحدة", "مرتين", "مرات", "مرة")
+_AR_HOURS = ("ساعة واحدة", "ساعتان", "ساعات", "ساعة")
+_AR_DAYS = ("يوم واحد", "يومان", "أيام", "يومًا")
+_AR_AFTER_DAYS = ("يوم واحد", "يومين", "أيام", "يومًا")
 _MOMENT_TEXT = {"MORNING": ("matin", "صباحًا"), "MIDDAY": ("midi", "ظهرًا"), "EVENING": ("soir", "مساءً"), "NIGHT": ("nuit", "ليلًا")}
 _MEAL_TEXT = {"AFTER_MEAL": ("après le repas", "بعد الأكل"), "BEFORE_MEAL": ("avant le repas", "قبل الأكل"),
               "WITH_MEAL": ("pendant le repas", "مع الأكل"), "ANY": ("", "")}
@@ -23,21 +29,39 @@ def _number(value: float) -> str:
     return str(int(value)) if float(value).is_integer() else str(value)
 
 
+def _arabic(value: float, forms: tuple) -> str:
+    """The number with its noun as Arabic writes them: 1 and 2 are said by the noun itself."""
+    one, two, few, many = forms
+    if value in (1, 2):
+        return one if value == 1 else two
+    return f"{_number(value)} {few if 3 <= value <= 10 else many}"
+
+
+def _arabic_dose(value: float, forms: tuple) -> str:
+    """A dose always shows its digit too, so it cannot be misread: "1 قرص", "قرصان (2)"."""
+    if value == 2 and forms[1]:
+        noun, _, rest = forms[1].partition(" ")
+        return f"{noun} (2) {rest}".strip()
+    return f"{_number(value)} {forms[2] if 3 <= value <= 10 else forms[3] if value > 10 else forms[0]}"
+
+
 def render_dose(rule: DoseRule, language: str) -> dict:
     """FR and AR text are rendered from the same numbers, so they can't disagree (ADR-22). Digits 0–9 in both."""
-    fr_one, fr_many, ar_one, ar_many = _UNIT_TEXT[rule.unit]
-    plural = rule.quantity > 1
+    french, arabic = _UNIT_TEXT[rule.unit]
     i = 0 if language == "fr" else 1
-    unit = (fr_many if plural else fr_one) if language == "fr" else (ar_many if plural else ar_one)
     moments = [_MOMENT_TEXT[m][i] for m in rule.moments]
     meal = _MEAL_TEXT.get(rule.meal, ("", ""))[i]
     if language == "fr":
         schedule = f"{rule.times_per_day} fois par jour : " + ", ".join(moments) + (f" — {meal}" if meal else "")
-        limits = f"au moins {rule.min_hours_between} h entre deux prises · {rule.max_days} jours maximum"
+        limits = (f"au moins {rule.min_hours_between} h entre deux prises · {rule.max_days} "
+                  f"jour{'s' if rule.max_days > 1 else ''} maximum")
+        dose = f"{_number(rule.quantity)} {french[rule.quantity >= 2]}"
     else:
-        schedule = f"{rule.times_per_day} مرات في اليوم: " + "، ".join(moments) + (f" — {meal}" if meal else "")
-        limits = f"{rule.min_hours_between} ساعات على الأقل بين جرعتين · {rule.max_days} أيام كحد أقصى"
-    return {"dose": f"{_number(rule.quantity)} {unit}", "schedule": schedule, "limits": limits}
+        schedule = f"{_arabic(rule.times_per_day, _AR_TIMES)} في اليوم: " + "، ".join(moments) + (f" — {meal}" if meal else "")
+        limits = (f"{_arabic(rule.min_hours_between, _AR_HOURS)} على الأقل بين جرعتين · "
+                  f"{_arabic(rule.max_days, _AR_DAYS)} كحد أقصى")
+        dose = _arabic_dose(rule.quantity, arabic)
+    return {"dose": dose, "schedule": schedule, "limits": limits}
 
 
 def _profile_facts(profile: dict, snap: Snapshot) -> dict:
@@ -224,8 +248,9 @@ def _remedies(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_m
 def _follow_up(snap: Snapshot, illnesses: list, medicines: list, language: str) -> str:
     """See a doctor after the shortest medicine course, or the illness's follow-up days without medicine."""
     days = min([m["maxDays"] for m in medicines] or [min(snap.illnesses[i].follow_up_days for i in illnesses)])
-    return {"fr": f"Si cela ne va pas mieux après {days} jours, ou si cela s'aggrave, consultez un médecin.",
-            "ar": f"إذا لم تتحسن بعد {days} أيام، أو إذا ساءت الحالة، استشر طبيبًا."}[language]
+    return {"fr": f"Si cela ne va pas mieux après {days} jour{'s' if days > 1 else ''}, ou si cela s'aggrave, consultez "
+                  "un médecin.",
+            "ar": f"إذا لم تتحسن بعد {_arabic(days, _AR_AFTER_DAYS)}، أو إذا ساءت الحالة، استشر طبيبًا."}[language]
 
 
 def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, answers: dict,

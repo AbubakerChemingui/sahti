@@ -223,6 +223,7 @@ After testing the app by hand, the owner asked for "every possible" recognised i
 |---|---|---|---|
 | I11-Q1 | Which text is recognised? | *Analyst's reading:* the free-text field of the three profile lists (FR-11), not the description of the symptoms. The writing may differ (capitals, accents, article, strength and form of a medicine); a misspelt name is only proposed, never chosen for the user | 🟡 Implemented; owner to confirm |
 | I11-Q2 | What may the app offer to someone with a newly listed item? | *Analyst's choice, on the safe side:* an item **named in the official leaflet** of a medicine of the app withholds that medicine. A serious illness, or a medicine the analyst could not classify, is recognised but **withholds every medicine** until a pharmacist decides (`checked = false`) | 🟡 DRAFT data; the clinical reviewer decides (OQ-02, OQ-05) |
+| I11-Q4 | Someone who writes « je suis confus » or « un mal de tête soudain et très fort » was not asked the danger question first | *Completes `I10-Q1` ("Yes fix it"):* 81 phrases in French and Arabic. Every sign that ends the consultation now has phrases in both languages | 🟡 DRAFT data; the clinical reviewer confirms them (OQ-05) |
 | I11-Q3 | Searching while typing | *Analyst's choice:* a new request, API-30, with the text in its body and its own limit of 240 per minute | 🟡 Implemented; owner to confirm |
 
 Back to [[Sahti — Home]].

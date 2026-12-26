@@ -104,3 +104,84 @@ DS_CHEST_PAIN,ar,ألم بصدري
 DS_CHEST_PAIN,ar,ألم في صدري
 DS_CHEST_PAIN,ar,صدري يوجعني
 DS_CHEST_PAIN,ar,وجع في صدري
+DS_CONFUSION,fr,confus
+DS_CONFUSION,fr,désorienté
+DS_CONFUSION,fr,sais plus où je suis
+DS_CONFUSION,fr,sait plus où il est
+DS_CONFUSION,fr,sait plus où elle est
+DS_CONFUSION,fr,propos incohérents
+DS_CONFUSION,fr,dit n'importe quoi
+DS_CONFUSION,fr,délire
+DS_CONFUSION,fr,très somnolent
+DS_CONFUSION,fr,somnolence anormale
+DS_CONFUSION,fr,difficile à réveiller
+DS_CONFUSION,fr,arrive pas à le réveiller
+DS_CONFUSION,fr,arrive pas à la réveiller
+DS_CONFUSION,fr,mal à se réveiller
+DS_CONFUSION,ar,مشوش
+DS_CONFUSION,ar,تشوش
+DS_CONFUSION,ar,مرتبك
+DS_CONFUSION,ar,هذيان
+DS_CONFUSION,ar,يهذي
+DS_CONFUSION,ar,تهذي
+DS_CONFUSION,ar,لا أعرف أين أنا
+DS_CONFUSION,ar,لا يعرف أين هو
+DS_CONFUSION,ar,نعاس غير طبيعي
+DS_CONFUSION,ar,نعاس شديد
+DS_CONFUSION,ar,صعوبة في إيقاظه
+DS_CONFUSION,ar,صعوبة في الاستيقاظ
+DS_SUDDEN_HEADACHE,fr,mal de tête soudain
+DS_SUDDEN_HEADACHE,fr,mal de tête brutal
+DS_SUDDEN_HEADACHE,fr,mal de tête brusque
+DS_SUDDEN_HEADACHE,fr,mal de tête violent
+DS_SUDDEN_HEADACHE,fr,mal de tête insupportable
+DS_SUDDEN_HEADACHE,fr,mal de tête d'un coup
+DS_SUDDEN_HEADACHE,fr,mal à la tête d'un coup
+DS_SUDDEN_HEADACHE,fr,violent mal de tête
+DS_SUDDEN_HEADACHE,fr,brutal mal de tête
+DS_SUDDEN_HEADACHE,fr,soudain mal à la tête
+DS_SUDDEN_HEADACHE,fr,soudainement mal à la tête
+DS_SUDDEN_HEADACHE,fr,brusquement mal à la tête
+DS_SUDDEN_HEADACHE,fr,maux de tête soudains
+DS_SUDDEN_HEADACHE,fr,maux de tête brutaux
+DS_SUDDEN_HEADACHE,fr,maux de tête violents
+DS_SUDDEN_HEADACHE,fr,violents maux de tête
+DS_SUDDEN_HEADACHE,fr,tête va exploser
+DS_SUDDEN_HEADACHE,fr,coup de tonnerre
+DS_SUDDEN_HEADACHE,ar,صداع مفاجئ
+DS_SUDDEN_HEADACHE,ar,صداع شديد مفاجئ
+DS_SUDDEN_HEADACHE,ar,صداع قوي مفاجئ
+DS_SUDDEN_HEADACHE,ar,صداع شديد جدا
+DS_SUDDEN_HEADACHE,ar,صداع قوي جدا
+DS_SUDDEN_HEADACHE,ar,صداع فجأة
+DS_SUDDEN_HEADACHE,ar,فجأة صداع
+DS_SUDDEN_HEADACHE,ar,ألم مفاجئ في الرأس
+DS_SUDDEN_HEADACHE,ar,رأسي سينفجر
+DS_STIFF_NECK,fr,raideur de la nuque
+DS_STIFF_NECK,fr,raideur dans la nuque
+DS_STIFF_NECK,fr,raideur à la nuque
+DS_STIFF_NECK,fr,nuque est raide
+DS_STIFF_NECK,fr,nuque très raide
+DS_STIFF_NECK,fr,nuque bloquée
+DS_STIFF_NECK,fr,cou raide
+DS_STIFF_NECK,fr,cou est raide
+DS_STIFF_NECK,fr,peux pas baisser la tête
+DS_STIFF_NECK,fr,arrive pas à baisser la tête
+DS_STIFF_NECK,fr,peux pas pencher la tête
+DS_STIFF_NECK,ar,رقبتي متصلبة
+DS_STIFF_NECK,ar,رقبته متصلبة
+DS_STIFF_NECK,ar,رقبتها متصلبة
+DS_STIFF_NECK,ar,تصلب في الرقبة
+DS_STIFF_NECK,ar,تيبس الرقبة
+DS_STIFF_NECK,ar,تيبس في الرقبة
+DS_STIFF_NECK,ar,رقبتي متيبسة
+DS_STIFF_NECK,ar,لا أستطيع ثني رقبتي
+DS_STIFF_NECK,ar,لا أستطيع إنزال رأسي
+DS_BLADDER,fr,plus retenir mes urines
+DS_BLADDER,fr,contrôle de mes urines
+DS_BLADDER,fr,perte d'urine
+DS_BLADDER,fr,pertes d'urine
+DS_BLADDER,fr,plus retenir mes selles
+DS_BLADDER,ar,لا أتحكم في البول
+DS_BLADDER,ar,فقدت السيطرة على البول
+DS_BLADDER,ar,لا أستطيع حبس البول
