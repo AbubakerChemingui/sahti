@@ -25,6 +25,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - `cryptography` 46.0.3 → 51.0.1: the old version had seven published advisories.
 
 ### Fixed
+- « حرقة عند التبول » (burning when passing urine) and « brûlure après un coup de soleil » were read as heartburn; « ألم بالرأس », « قيء » and « حكة بالعينين » were not read, like 9 other common phrases (« mal au front », « مغص », « je ne vais pas à la selle »). « في » and « بـ » now count as the same word (FR-41, `test_arabic_reader.py`).
 - Two sign-ups with the same email at the same moment: the second one got an error 500, now 409. Two saves of one's own profile at the same moment made two profiles, now one.
 - A weight of 14.95 kg fell between two dose bands (14.9 and 15 kg), so no dose was shown. Weights are kept to 100 g and rounded down.
 - The emergency numbers in the red banner and the greyed times of day on a dose label were too pale to read easily (WCAG AA).

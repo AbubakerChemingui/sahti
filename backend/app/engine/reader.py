@@ -19,9 +19,14 @@ _EMAIL = re.compile(r"\S+@\S+")
 _PHONE = re.compile(r"(?:\+?216[\s.-]?)?\b\d{2}[\s.-]?\d{3}[\s.-]?\d{3}\b")
 
 
+def _same_in(text: str) -> str:
+    """One way to write the Arabic "in", which is a word or a joined letter: « ألم في الحلق », « ألم بالحلق »."""
+    return re.sub(r"(^|\s)في\s+", r"\1ب", text)
+
+
 def _keywords(snap: Snapshot) -> list:
     """Keywords come from the snapshot, so an imported version (stored in the database) works too."""
-    return [(code, normalise(keyword)) for code, _language, keyword in snap.keywords]
+    return [(code, _same_in(normalise(keyword))) for code, _language, keyword in snap.keywords]
 
 
 def redact(text: str, known_names: list) -> str:
@@ -143,7 +148,7 @@ def read_temperature(snap: Snapshot, text: str) -> dict:
 
 def convert(snap: Snapshot, text: str) -> list:
     """Labels for bank questions found in the text: [{"questionCode", "value"}], first match wins."""
-    norm = normalise(text)
+    norm = _same_in(normalise(text))
     norm = norm.replace(" mais plus maintenant", " plus maintenant")   # one idea: "I had a fever but not any more"
     sentences = re.split(r"[.,;!?؟،]| mais | et | لكن", norm)
     # " و" is "and" joined to the next word, but also the first letter of words such as « وجهي » (my face): a keyword

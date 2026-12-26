@@ -47,7 +47,7 @@ Q_STOMACH_CRAMPS,ar,تقلصات
 Q_STOMACH_CRAMPS,ar,ألم في البطن
 Q_STOMACH_CRAMPS,ar,بطني يوجعني
 Q_BURNING_AFTER_MEALS,fr,brûlures d'estomac
-Q_BURNING_AFTER_MEALS,ar,حرقة
+Q_BURNING_AFTER_MEALS,ar,حرقة في المعدة
 Q_SOUR_TASTE,fr,goût acide
 Q_SOUR_TASTE,fr,remontées acides
 Q_SOUR_TASTE,ar,طعم حامض
@@ -55,8 +55,13 @@ Q_SOUR_TASTE,ar,حموضة
 Q_PAIN_SWALLOWING,fr,avalant
 Q_PAIN_SWALLOWING,fr,avale
 Q_BURNING_AFTER_MEALS,fr,brûlure d'estomac
-Q_BURNING_AFTER_MEALS,fr,brûlures après
-Q_BURNING_AFTER_MEALS,fr,brûlure après
+Q_BURNING_AFTER_MEALS,fr,brûlures après manger
+Q_BURNING_AFTER_MEALS,fr,brûlures après le repas
+Q_BURNING_AFTER_MEALS,fr,brûlures après les repas
+Q_BURNING_AFTER_MEALS,fr,brûlures après avoir mangé
+Q_BURNING_AFTER_MEALS,fr,brûlure après manger
+Q_BURNING_AFTER_MEALS,fr,brûlure après le repas
+Q_BURNING_AFTER_MEALS,fr,brûlure après les repas
 Q_BURNING_AFTER_MEALS,fr,brûlures à l'estomac
 Q_BODY_ACHES,fr,courbatures
 Q_BODY_ACHES,fr,mal partout
@@ -231,3 +236,50 @@ Q_ITCHY_NOSE,ar,حكة في أنفي
 Q_LOOSE_STOOLS,fr,selles très liquides
 Q_LOOSE_STOOLS,fr,caca liquide
 Q_FACE_PRESSURE,fr,mal aux sinus
+Q_BURNING_AFTER_MEALS,ar,حرقة المعدة
+Q_BURNING_AFTER_MEALS,ar,حرقة في معدتي
+Q_BURNING_AFTER_MEALS,ar,حرقة بعد الأكل
+Q_BURNING_AFTER_MEALS,ar,حرقة بعد الطعام
+Q_BURNING_AFTER_MEALS,ar,حرقان في المعدة
+Q_BURNING_AFTER_MEALS,dialect,حرقة في كرشي
+Q_HEADACHE,ar,ألم في الرأس
+Q_HEADACHE,ar,ألم الرأس
+Q_HEADACHE,ar,ألم في رأسي
+Q_HEADACHE,ar,وجع في الرأس
+Q_HEADACHE,ar,وجع الرأس
+Q_HEADACHE,ar,رأسي يؤلمني
+Q_HEADACHE,dialect,وجيعة راس
+Q_HEADACHE,dialect,وجيعة في راسي
+Q_NAUSEA,ar,قيء
+Q_NAUSEA,ar,استفراغ
+Q_NAUSEA,ar,أستفرغ
+Q_ITCHY_EYES,ar,حكة في العيون
+Q_ITCHY_EYES,ar,حكة في عيني
+Q_FACE_PRESSURE,fr,mal au front
+Q_FACE_PRESSURE,fr,douleur au front
+Q_FACE_PRESSURE,ar,ألم في الجبهة
+Q_FACE_PRESSURE,ar,جبهتي تؤلمني
+Q_FACE_PRESSURE,ar,ألم في جبهتي
+Q_BODY_ACHES,ar,آلام في الجسم
+Q_BODY_ACHES,ar,آلام الجسم
+Q_BODY_ACHES,fr,mal dans tout le corps
+Q_FEWER_STOOLS,fr,ne vais pas à la selle
+Q_FEWER_STOOLS,fr,n'ai pas été à la selle
+Q_FEWER_STOOLS,fr,ne suis pas allé à la selle
+Q_FEWER_STOOLS,fr,ne suis pas allée à la selle
+Q_FEWER_STOOLS,ar,لم أتبرز
+Q_FEWER_STOOLS,ar,لا أتبرز
+Q_LOCAL_PAIN,ar,ألم أسفل الظهر
+Q_LOCAL_PAIN,ar,ألم الظهر
+Q_LOCAL_PAIN,ar,وجع في الظهر
+Q_LOCAL_PAIN,ar,وجع الظهر
+Q_STOMACH_CRAMPS,ar,مغص
+Q_STOMACH_CRAMPS,ar,وجع في البطن
+Q_STOMACH_CRAMPS,ar,وجع البطن
+Q_STOMACH_CRAMPS,ar,ألم البطن
+Q_STOMACH_CRAMPS,dialect,كرشي توجع
+Q_STOMACH_CRAMPS,dialect,كرشي يوجع
+Q_STOMACH_CRAMPS,fr,douleurs au ventre
+Q_STOMACH_CRAMPS,fr,douleur au ventre
+Q_STOMACH_CRAMPS,fr,maux de ventre
+Q_STOMACH_CRAMPS,fr,ventre me fait mal

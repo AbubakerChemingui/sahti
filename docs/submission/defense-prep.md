@@ -19,7 +19,7 @@
 | 2:15 | Answer the danger questions → result | "Danger questions always come first. The result is a sore throat, with the confidence and the reasons. Remedies come first, then OTC medicines with the exact dose. The AI didn't choose these: the rules engine did, from data." Answer **Oui** to « Avez-vous mal en avalant ? » to also show the "a doctor may need to prescribe" message. |
 | 3:15 | New consultation → answer **Oui** to "Avez-vous du mal à respirer ?" | "This sign can be fatal, so Sahti stops: 190 and 198, no illness, no medicine. 'Back' can't undo it. After a less serious sign, the consultation continues under a red notice." |
 | 4:00 | Settings → العربية → open the home screen | "Fully right-to-left Arabic." |
-| 4:30 | CI page or the report | "1,578 tests, 95 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
+| 4:30 | CI page or the report | "1,608 tests, 95 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
 
 **If something fails live:** stay calm, open the [user guide](../user-guide.md), which has screenshots of every step, and continue from it.
 
