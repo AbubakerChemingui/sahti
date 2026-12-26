@@ -89,6 +89,40 @@ def recognise(names: dict, kind: str, text: str) -> list:
     return items
 
 
+_CLAUSE = re.compile(r"[.,;:!?؟،\n]| mais | لكن ")
+_ALLERGIC = re.compile(r"allergi|intoleran|حساسي|تحسس")
+_NOT_ME = {"pas", "aucun", "aucune", "sans", "ni", "jamais", "ليس", "لست", "بدون", "مش", "ماعنديش", "ما"}
+_LONGEST = 6   # words of the longest name worth looking for
+# Alone in a profile list these words name an illness; inside a sentence they are everyday words or symptoms (heart,
+# pressure, a sore, tightness, blood pressure).
+_EVERYDAY = {"قلب", "ضغط", "قرحه", "ضيقه", "tension", "coeur", "ulcere"}
+
+
+def mentioned(names: dict, text: str, symptoms: frozenset | set = frozenset()) -> list:
+    """The illnesses, allergies and medicines named inside a sentence: [(kind, code)], in the order of the text.
+
+    An allergen counts only after a word such as "allergique": « j'ai mangé du poisson » names no allergy. After that
+    word, a medicine is what the user cannot take, so it is looked for among the allergies too, never as a treatment.
+    A name just after "pas", "sans"… is left out, and so are `symptoms`: normalised names that are also words of the
+    text reader ("constipation" is what the user has today, not a chronic illness)."""
+    found = []
+    for clause in _CLAUSE.split(text.lower()):
+        words, i, allergic = normalise(clause).split(), 0, False
+        while i < len(words):
+            allergic = allergic or bool(_ALLERGIC.search(words[i]))
+            for size in range(min(_LONGEST, len(words) - i), 0, -1):
+                name = " ".join(words[i:i + size])
+                hit = next(((kind, names[kind, name]) for kind in (("ALLERGY",) if allergic else ("CONDITION", "MEDICATION"))
+                            if (kind, name) in names and len(name) > 2 and name not in _EVERYDAY and name not in symptoms), None)
+                if hit:
+                    if not _NOT_ME & set(words[max(0, i - 3):i]) and hit not in found:
+                        found.append(hit)
+                    i += size - 1
+                    break
+            i += 1
+    return found
+
+
 def common_first(terms: list) -> list:
     """The list as it is shown before anything is typed."""
     return sorted(terms, key=lambda t: not t.quick)

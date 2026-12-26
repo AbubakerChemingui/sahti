@@ -1,0 +1,70 @@
+"""I11-Q10: illnesses, allergies and medicines written in the description of the symptoms count for the result."""
+import pytest
+
+from app import clinical, terms
+from app.engine import consultation as cons
+from app.engine.safety_suite import _profile
+
+SNAP = clinical.load_bundle()
+
+
+def named(text):
+    symptoms = {terms.normalise(k) for _q, _l, k in SNAP.keywords}
+    return [code for _kind, code in terms.mentioned(SNAP.names, text, symptoms)]
+
+
+@pytest.mark.parametrize("text, codes", [
+    ("je suis diabétique et j'ai mal à la gorge", ["CND_DIABETES"]), ("عندي السكري وألم في الحلق", ["CND_DIABETES"]),
+    ("je suis allergique à l'amoxicilline", ["ALG_PENICILLIN"]), ("allergique aux œufs", ["ALG_EGG"]),
+    ("j'ai pris du doliprane ce matin", ["MDT_PARACETAMOL"]),
+    ("je prends de la metformine pour mon diabète", ["MDT_METFORMINE", "CND_DIABETES"])])
+def test_a_name_inside_a_sentence_is_recognised(text, codes):
+    assert named(text) == codes
+
+
+@pytest.mark.parametrize("text", [
+    "je ne suis pas diabétique", "pas d'allergie, pas de diabète", "j'ai mangé du poisson hier", "أنا لست مريضا",
+    "عندي قرحة صغيرة في الفم", "ألم في القلب", "ضغط على صدري", "عندي إمساك منذ أربعة أيام", "J'ai mal à la gorge depuis 2 jours",
+    "je tousse et j'ai le nez bouché", "عندي وجيعة في القرجومة وسخانة من البارح"])
+def test_nothing_is_read_from_a_no_a_meal_a_symptom_or_an_everyday_word(text):
+    assert named(text) == []
+
+
+def result(text, items=()):
+    state = cons.start(SNAP, _profile(items=list(items)), "fr")
+    reply = cons.describe(SNAP, state, text, [])
+    if state["pendingStep"] == "CONVERTED_CONFIRMATION":
+        cons.confirm_converted(SNAP, state, [i["questionCode"] for i in reply["converted"]])
+    while state["status"] == "IN_PROGRESS":
+        code = state["currentQuestion"]
+        cons.answer(SNAP, state, code, 2 if code == "Q_DURATION_DAYS" else "NO")
+    return state, cons.result_view(SNAP, state)
+
+
+THROAT = "j'ai mal à la gorge quand j'avale"
+
+
+def test_what_is_written_withholds_the_medicines_that_the_profile_would_withhold():
+    _state, plain = result(THROAT)
+    assert "MED_IBU_200" in [m["code"] for m in plain["medicines"]] and plain["mentioned"] == []
+    state, view = result(THROAT + ", je suis diabétique")
+    _state, same = result(THROAT, [{"kind": "CONDITION", "termCode": "CND_DIABETES"}])
+    assert view["mentioned"] == ["Diabète"] and same["mentioned"] == []
+    assert view["medicines"] == same["medicines"] and view["exclusions"] == same["exclusions"] and view["remedies"] == same["remedies"]
+    assert "MED_IBU_200" not in [m["code"] for m in view["medicines"]]
+    assert state["profile"]["items"] == []   # the profile itself is never changed
+
+
+def test_a_medicine_already_taken_is_not_offered_again():
+    _state, view = result(THROAT + ", j'ai pris du doliprane ce matin")
+    assert "MED_PARA_500" not in [m["code"] for m in view["medicines"]] and view["mentioned"] == ["Paracétamol"]
+
+
+def test_what_the_profile_already_says_is_not_repeated():
+    _state, view = result(THROAT + ", je suis diabétique", [{"kind": "CONDITION", "termCode": "CND_DIABETES"}])
+    assert view["mentioned"] == []
+
+
+def test_an_unchecked_allergy_in_the_text_withholds_every_medicine():
+    _state, view = result(THROAT + ", je suis allergique aux arachides")
+    assert view["medicines"] == [] and view["uncheckedProfileItems"]

@@ -318,6 +318,7 @@ class ResultOut(Out):
     stillLikely: list[Labelled] | None = None
     confidence: int | None = None                   # 0–100
     reasons: list[str] | None = None
+    mentioned: list[str] | None = None              # illnesses, allergies and medicines of the own words, not in the profile
     unexplained: list[str] | None = None            # symptoms this result says nothing about: a second problem?
     noSafeMedicine: bool | None = None
     followUp: str | None = None

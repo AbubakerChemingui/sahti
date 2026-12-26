@@ -41,6 +41,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Added (what the text says about the patient, `I11-Q10`, `test_facts_in_own_words.py`)
+- **« Je suis diabétique et j'ai mal à la gorge » now withholds ibuprofen,** as the profile would. The illnesses, allergies and medicines written in the description are recognised with the same lists, count for this result, and are named on it (« Vous avez aussi écrit : Diabète »). The profile is not changed.
+
 ### Fixed (questions that were already answered, `I11-Q9`)
 - « Votre fièvre dépasse-t-elle 39 °C ? » is no longer asked after « Avez-vous de la fièvre ? Non », nor « le problème touche-t-il la gorge ? » after « mal à la gorge ». Two optional columns of `questions.csv` say which answer settles which question. The history still shows only what the user said, and a danger question that can be fatal is never skipped.
 

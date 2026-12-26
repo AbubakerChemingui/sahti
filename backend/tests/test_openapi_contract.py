@@ -272,7 +272,7 @@ def consultation_replies(client, headers, adult, child, baby, monkeypatch):
     first = start(client, headers, adult, pregnancyReconfirmed="NO")
     own_words = first["consultationId"]
     assert first["step"]["canDescribe"] is True
-    described = client.post(f"{url}/{own_words}/description", json={"text": SORE_THROAT_WORDS + " J'ai aussi la diarrhée."},
+    described = client.post(f"{url}/{own_words}/description", json={"text": SORE_THROAT_WORDS + " J'ai aussi la diarrhée. J'ai de l'hypertension."},
                             headers=headers).json()
     read = {item["questionCode"]: item["value"] for item in described["converted"]}
     assert described["step"]["type"] == "CONFIRM_CONVERTED" and read["Q_COUGH"] == "NO"

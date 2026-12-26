@@ -2405,6 +2405,20 @@
             "title": "Medicines",
             "type": "array"
           },
+          "mentioned": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentioned"
+          },
           "message": {
             "anyOf": [
               {

@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import date
 
 from app.clinical import NO, UNSURE, YES, Snapshot
+from app import terms
 from app.engine import classifier, danger, reader, rules
 
 MODEL_VERSION = "naive-bayes-demo-1 + keyword-reader-1"
@@ -94,6 +95,10 @@ def describe(snap: Snapshot, state: dict, text: str, known_names: list) -> dict:
         raise ConsultationError("E-CONS-006", 409, "own words are only possible before the first answer")
     state["ownWordsText"] = text
     state["redactedText"] = reader.redact(text, known_names)
+    symptoms = {terms.normalise(keyword) for _question, _language, keyword in snap.keywords}
+    listed = {(i["kind"], i.get("termCode")) for i in state["profile"]["items"]}
+    state["mentioned"] = [{"kind": kind, "termCode": code} for kind, code in terms.mentioned(snap.names, text, symptoms)
+                          if (kind, code) not in listed]
     try:
         signs = danger.scan_text(snap, text)
     except Exception:  # NFR-17: without the scan a danger word could be converted unconfirmed (FR-42)
@@ -328,7 +333,9 @@ def _finish(snap: Snapshot, state: dict) -> None:
     if any(rules.outside_limits(snap, ill, age, profile["sex"]) for ill in group):  # FR-46
         _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
         return
-    recommendation = rules.recommend(snap, group, profile, age, _known_answers(snap, state), lang)
+    # What the text says about the patient counts too: « je suis diabétique » is not in the profile yet (I11-Q10).
+    patient = {**profile, "items": [*profile["items"], *state.get("mentioned", [])]}
+    recommendation = rules.recommend(snap, group, patient, age, _known_answers(snap, state), lang)
     state["result"] = {"resultType": result_type, "classification": result, "group": group,
                        "recommendation": recommendation}
     state["status"], state["currentQuestion"] = "COMPLETED", None
@@ -414,6 +421,7 @@ def result_view(snap: Snapshot, state: dict) -> dict:
             "stillLikely": [{"code": c, "label": snap.illnesses[c].label[lang]} for c in res["group"]],
             "confidence": cls["confidence"],
             "reasons": [_answer_label(snap, q, state["answers"][q], lang) for q in cls["reasons"]],
+            "mentioned": [snap.terms[i["termCode"]].label[lang] for i in state.get("mentioned", [])],
             "unexplained": [snap.questions[q].label[lang] for q in classifier.unexplained(snap, state["answers"], res["group"])],
             "remedies": rec["remedies"], "medicines": rec["medicines"],
             "exclusions": [{k: v for k, v in e.items() if k != "reasonCode"} for e in rec["exclusions"]],

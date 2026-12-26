@@ -42,7 +42,7 @@ const T = {
     send: "Envoyer", skip: "Passer — posez-moi des questions",
     importantQ: "Question importante", question: "Question", undo: "Revenir à la question précédente",
     confirmTitle: "Avons-nous bien compris ?", confirmHelp: "Décochez ce qui est faux. Seules les réponses cochées seront utilisées.",
-    confirm: "Confirmer", fallback: "Passons par quelques questions.", probable: "Cause probable", confidence: "Confiance", why: "Pourquoi", unexplained: "Ce résultat n'explique pas :", unexplainedDo: "Si cela vous gêne, faites une autre consultation ou demandez à un médecin.",
+    confirm: "Confirmer", fallback: "Passons par quelques questions.", probable: "Cause probable", confidence: "Confiance", why: "Pourquoi", mentioned: "Vous avez aussi écrit :", mentionedDo: "Sahti en a tenu compte pour ce résultat. Si c'est exact, ajoutez-le au profil.", unexplained: "Ce résultat n'explique pas :", unexplainedDo: "Si cela vous gêne, faites une autre consultation ou demandez à un médecin.",
     remedies: "Remèdes naturels (à essayer d'abord)", medicines: "Médicaments sans ordonnance",
     excluded: "Non proposés pour ce profil", followUp: "Suivi",
     noMed: "Sahti n'a pas de médicament à proposer ici. Demandez conseil à un pharmacien.",
@@ -102,7 +102,7 @@ const T = {
     send: "إرسال", skip: "تخطَّ — اطرح عليّ أسئلة",
     importantQ: "سؤال مهم", question: "سؤال", undo: "العودة إلى السؤال السابق",
     confirmTitle: "هل فهمنا جيدًا؟", confirmHelp: "أزل العلامة عمّا هو خطأ. لن تُستعمل إلا الإجابات المؤشَّر عليها.",
-    confirm: "تأكيد", fallback: "لنمرّ ببعض الأسئلة.", probable: "السبب المحتمل", confidence: "الثقة", why: "لماذا", unexplained: "هذه النتيجة لا تفسّر:", unexplainedDo: "إذا كان ذلك يزعجك، فابدأ استشارة أخرى أو اسأل طبيبًا.",
+    confirm: "تأكيد", fallback: "لنمرّ ببعض الأسئلة.", probable: "السبب المحتمل", confidence: "الثقة", why: "لماذا", mentioned: "كتبت أيضًا:", mentionedDo: "أخذ صحتي ذلك في الحسبان في هذه النتيجة. إن كان صحيحًا فأضفه إلى الملف.", unexplained: "هذه النتيجة لا تفسّر:", unexplainedDo: "إذا كان ذلك يزعجك، فابدأ استشارة أخرى أو اسأل طبيبًا.",
     remedies: "علاجات طبيعية (جرّبها أولًا)", medicines: "أدوية بدون وصفة",
     excluded: "غير مقترحة لهذا الملف", followUp: "المتابعة",
     noMed: "ليس لدى صحتي دواء يقترحه هنا. اطلب نصيحة صيدلي.",
@@ -1387,6 +1387,7 @@ async function resultScreen(cid, notice) {
         <span class="value num">${r.confidence}${S.lang === "fr" ? "\u00a0" : ""}%</span><span class="cap">${esc(t("confidenceCap"))}</span></div>
       ${r.message ? `<div class="note info" style="margin:var(--s4) 0 0">${icon("info")}<span>${esc(r.message)}</span></div>` : ""}
       ${r.reasons.length ? `<p class="muted" style="margin-top:var(--s4)">${esc(t("why"))}</p><ul class="reasons">${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${(r.mentioned || []).length ? `<div class="note info" style="margin:var(--s4) 0 0">${icon("info")}<span>${esc(t("mentioned"))} <b>${r.mentioned.map(esc).join(S.lang === "ar" ? "، " : ", ")}</b>. ${esc(t("mentionedDo"))}</span></div>` : ""}
       ${(r.unexplained || []).length ? `<div class="note info" style="margin:var(--s4) 0 0">${icon("info")}<span>${esc(t("unexplained"))} <b>${r.unexplained.map(esc).join(S.lang === "ar" ? "، " : ", ")}</b>. ${esc(t("unexplainedDo"))}</span></div>` : ""}
     </section>
     <h2 class="section-title">${icon("leaf")} ${esc(t("remedies"))}</h2>
