@@ -23,7 +23,7 @@
 ## Added on 2026-12-26
 
 - **Vomiting blood** (`DS_BLOOD_VOMIT`, EMERGENCY): [nhs.uk: vomiting-blood](https://www.nhs.uk/conditions/vomiting-blood/). The page always asks for medical help, and for 999 or A&E with other symptoms. The reviewer confirms the level.
-- **131 danger phrases** in French and Arabic, and 72 keywords of the text reader: written by the AI, with no source. The last 82 are for confusion, a sudden headache, a stiff neck and losing control of the bladder. A phrase never decides: it only makes the app ask the sign's question first.
+- **131 danger phrases** in French and Arabic, and 68 keywords of the text reader: written by the AI, with no source. The last 82 are for confusion, a sudden headache, a stiff neck and losing control of the bladder. A phrase never decides: it only makes the app ask the sign's question first.
 
 ## The lists of the profile (2026-12-26, `I11-Q1`, `I11-Q2`)
 

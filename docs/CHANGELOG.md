@@ -42,7 +42,8 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
 ### Fixed (own words, `I11-Q5`)
-- 71 common ways of saying a symptom are read (« enrhumé », « la grippe », « كرشي جارية »…). For 80 sentences of ordinary patients with the 20 illnesses, the reader now finds something in all of them (59 before). DRAFT, like the other keywords.
+- 67 more ways of saying a symptom are read (« enrhumé », « tordu la cheville », « كرشي جارية »…). For 80 sentences of ordinary patients with the 20 illnesses, the reader now finds something in 78 (59 before). DRAFT, like the other keywords.
+- Nothing is proposed from a vaccine (« vacciné contre la grippe »), from last month, or from a fever that is gone; an illness name alone (« j'ai la grippe ») proposes nothing, because it is not a symptom.
 - An Arabic word that begins with « و » was cut in two, because « و » also means "and": « حبوب في وجهي » was never read.
 - « œ » and « oe » are the same letter: « mal au coeur », « oeil rouge ». « Mal au cœur » asks the chest question first.
 

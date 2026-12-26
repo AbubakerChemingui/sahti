@@ -483,15 +483,15 @@ def test_one_day_is_singular_in_french():
 
 # ------------------------------------------------------------------ own words of ordinary patients (FR-41, I11-Q5)
 @pytest.mark.parametrize("text, code, value", [
-    ("je suis enrhumé", "Q_RUNNY_NOSE", "YES"), ("أنا مزكوم", "Q_RUNNY_NOSE", "YES"), ("je crois que j'ai la grippe", "Q_BODY_ACHES", "YES"),
-    ("je vais aux toilettes dix fois, c'est liquide", "Q_LOOSE_STOOLS", "YES"), ("كرشي جارية", "Q_LOOSE_STOOLS", "YES"),
+    ("je suis enrhumé", "Q_RUNNY_NOSE", "YES"), ("أنا مزكوم", "Q_RUNNY_NOSE", "YES"), ("j'ai des selles très liquides", "Q_LOOSE_STOOLS", "YES"),
+    ("كرشي جارية", "Q_LOOSE_STOOLS", "YES"),
     ("mes yeux pleurent et piquent", "Q_RED_WATERY_EYES", "YES"), ("je n'arrive pas à aller à la selle", "Q_FEWER_STOOLS", "YES"),
     ("je me suis tordu la cheville", "Q_LOCAL_PAIN", "YES"), ("ظهري يوجع فيا", "Q_LOCAL_PAIN", "YES"),
     ("نحب نرد في الكرهبة", "Q_NAUSEA", "YES"), ("عندي قرحة صغيرة في الفم", "Q_MOUTH_SORE", "YES"),
     ("une abeille m'a piqué", "Q_INSECT", "YES"), ("une mycose au pied", "Q_TOE_ITCH", "YES"),
     ("des peaux blanches dans les cheveux", "Q_FLAKES", "YES"),
     ("عندي حبوب في وجهي", "Q_PIMPLES", "YES"),   # « و » is the first letter of « وجهي », not "and"
-    ("ce n'est pas la grippe", "Q_BODY_ACHES", "NO"), ("je ne suis pas enrhumé", "Q_RUNNY_NOSE", "NO"),
+    ("je ne suis pas enrhumé", "Q_RUNNY_NOSE", "NO"),
     ("عندي سعال وحمى", "Q_FEVER", "YES"), ("عندي سعال وليس عندي حمى", "Q_FEVER", "NO")])
 def test_i11q5_common_ways_of_saying_a_symptom_are_read(text, code, value):
     assert {i["questionCode"]: i["value"] for i in reader.convert(SNAP, text)}.get(code) == value
@@ -502,3 +502,10 @@ def test_i11q5_mal_au_coeur_is_checked_first():
     assert danger.scan_text(SNAP, "j'ai mal au cœur en voiture") == ["DS_CHEST_PAIN"]
     assert danger.scan_text(SNAP, "j'ai mal au coeur") == ["DS_CHEST_PAIN"]
 
+
+@pytest.mark.parametrize("text", [
+    "je crois que j'ai la grippe",                       # an illness name is not a symptom: nothing is guessed from it
+    "mes crachats sont très liquides", "je suis vacciné contre la fièvre jaune", "j'avais de la fièvre hier mais plus maintenant",
+    "il a eu de la fièvre le mois dernier", "j'ai eu de la fièvre il y a trois mois", "كان عندي حمى الشهر الماضي", "أخذت لقاح الحمى"])
+def test_i11q5_nothing_is_proposed_from_the_past_a_vaccine_or_an_illness_name(text):
+    assert [i for i in reader.convert(SNAP, text) if i["questionCode"] != "Q_DURATION_DAYS"] == []

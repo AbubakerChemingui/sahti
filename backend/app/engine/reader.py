@@ -51,6 +51,10 @@ _KEEPS_ON_AFTER = re.compile(r"^\s*(?:qui )?(?:ne s'arret\w*|ne cess\w*|ne pass\
 # "I can hardly / can no longer swallow": the negation belongs to "can"; it says nothing either way about pain.
 _CANNOT = re.compile(r"\b(?:arriv\w*|peu[xt]|pouv\w*|parvien\w*)\b|(?:ستطيع|قدر|كاد)\b")
 
+# Not a symptom of today: a vaccine, an illness of last month, a fever that is gone. Proposes nothing, never NO.
+_NOT_NOW = re.compile(r"\bvaccin|\b(?:mois|semaine|annee|an) derni|\bplus maintenant|\bil y a (?:\w+ )?(?:mois|ans?)\b"
+                      r"|لقاح|تلقيح|تطعيم|(?:الماضي|الماضيه|الفايت|الفايته)(?:\s|$)")
+
 _UNSURE = None  # convert() proposes nothing for the question
 
 
@@ -65,6 +69,8 @@ def _label(clause: str, position: int, keyword: str):
     before = clause[max(0, position - 25):position]
     if _KEEPS_ON.search(before):
         return YES
+    if _NOT_NOW.search(clause):
+        return _UNSURE
     if _negated(clause, position):
         return _UNSURE if _CANNOT.search(before) else NO
     after = clause[position + len(keyword):position + len(keyword) + 25]
@@ -112,6 +118,7 @@ def read_numbers(text: str) -> dict:
 def convert(snap: Snapshot, text: str) -> list:
     """Labels for bank questions found in the text: [{"questionCode", "value"}], first match wins."""
     norm = normalise(text)
+    norm = norm.replace(" mais plus maintenant", " plus maintenant")   # one idea: "I had a fever but not any more"
     sentences = re.split(r"[.,;!?؟،]| mais | et | لكن", norm)
     # " و" is "and" joined to the next word, but also the first letter of words such as « وجهي » (my face): a keyword
     # that holds such a word is looked for before the cut, or it could never be found.

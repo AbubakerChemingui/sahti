@@ -170,16 +170,12 @@ Q_RUNNY_NOSE,fr,nez est bouché
 Q_RUNNY_NOSE,ar,مزكوم
 Q_RUNNY_NOSE,ar,أنفي يسيل
 Q_RUNNY_NOSE,ar,أنفي مسدود
-Q_FEVER,fr,la grippe
 Q_FEVER,ar,حرارتي مرتفعة
-Q_BODY_ACHES,fr,la grippe
 Q_BODY_ACHES,ar,كل جسمي يؤلمني
 Q_BODY_ACHES,dialect,بدني كامل يوجع
 Q_HEADACHE,fr,migraine
 Q_HEADACHE,dialect,راسي يوجع
-Q_LOOSE_STOOLS,fr,c'est liquide
 Q_LOOSE_STOOLS,fr,selles molles
-Q_LOOSE_STOOLS,fr,très liquide
 Q_LOOSE_STOOLS,ar,براز سائل
 Q_LOOSE_STOOLS,dialect,كرشي جارية
 Q_ITCHY_EYES,fr,yeux piquent
@@ -231,7 +227,7 @@ Q_SOUR_TASTE,fr,reflux
 Q_SOUR_TASTE,ar,ارتجاع
 Q_BURNING_AFTER_MEALS,ar,حموضة في المعدة
 Q_ITCHY_NOSE,fr,nez gratte
-Q_ITCHY_NOSE,fr,allergie au pollen
 Q_ITCHY_NOSE,ar,حكة في أنفي
-Q_FACE_PRESSURE,fr,mal au front
-Q_FACE_PRESSURE,ar,التهاب الجيوب
+Q_LOOSE_STOOLS,fr,selles très liquides
+Q_LOOSE_STOOLS,fr,caca liquide
+Q_FACE_PRESSURE,fr,mal aux sinus
