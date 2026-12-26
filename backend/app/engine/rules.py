@@ -56,7 +56,21 @@ def _profile_facts(profile: dict, snap: Snapshot) -> dict:
             ingredients.update(term.ingredients)
             classes.add(term.medicine_class)
     return {"allergy_groups": allergy_groups, "conditions": conditions, "ingredients": ingredients,
-            "classes": classes, "uncoded": uncoded}
+            "classes": classes, "uncoded": uncoded, "unanswered": list(profile.get("unanswered", ()))}
+
+
+def asks_pregnancy(sex: str | None, age_months: int) -> bool:
+    """FR-12: pregnancy and breastfeeding are asked of women aged 12 to 55."""
+    return sex == "F" and 12 * 12 <= age_months < 56 * 12
+
+
+def _maybe(profile: dict, field: str, age_months: int) -> bool:
+    """Pregnancy or breastfeeding: "not sure" counts as yes (FR-12). So does an answer that is missing although it is
+    asked at this age, such as in a girl's profile saved before she was 12 (I10-Q4)."""
+    answer = profile.get(field)
+    if answer is None:
+        return asks_pregnancy(profile.get("sex"), age_months)
+    return answer in ("YES", "NOT_SURE")
 
 
 def _rule_blocks(rule, facts: dict, profile: dict, age_months: int) -> bool:
@@ -68,10 +82,9 @@ def _rule_blocks(rule, facts: dict, profile: dict, age_months: int) -> bool:
     if t == "MEDICINE_CLASS":
         return v in facts["classes"]
     if t == "PREGNANT":
-        # "Not sure" counts as yes (FR-12)
-        return profile.get("pregnancy") in ("YES", "NOT_SURE")
+        return _maybe(profile, "pregnancy", age_months)
     if t == "BREASTFEEDING":
-        return profile.get("breastfeeding") in ("YES", "NOT_SURE")
+        return _maybe(profile, "breastfeeding", age_months)
     if t == "AGE_BELOW_MONTHS":
         return age_months < int(v)
     if t == "ALCOHOL_REGULAR":
@@ -96,6 +109,8 @@ def prescription_illnesses(snap: Snapshot, illnesses: list, answers: dict) -> li
 
 
 _UNCHECKED_ITEM = {"fr": "Un élément de votre profil n'a pas pu être vérifié.", "ar": "تعذر التحقق من عنصر في ملفك."}
+_UNANSWERED_LIST = {"fr": "Votre profil est incomplet : allergies, maladies ou médicaments non indiqués.",
+                    "ar": "ملفك غير مكتمل: لم تُذكر الحساسية أو الأمراض أو الأدوية."}
 _SAME_INGREDIENT = {"fr": "Vous prenez déjà ce principe actif.", "ar": "أنت تتناول هذه المادة الفعالة بالفعل."}
 
 
@@ -113,11 +128,14 @@ def _shared(table: dict, illnesses: list) -> list:
     return [c for c in table.get(illnesses[0], []) if all(c in table.get(i, []) for i in illnesses[1:])]
 
 
-def _medicine_exclusion(snap: Snapshot, med, facts: dict, profile: dict, age_months: int, blocking_uncoded: list,
+def _medicine_exclusion(snap: Snapshot, med, facts: dict, profile: dict, age_months: int,
                         language: str) -> dict | None:
     """Why this OTC medicine is excluded for the profile (reasonCode for the metrics, §15.2, and the reason shown),
-    or None if it is allowed (FR-26, FR-27, I6-Q2, I8-Q1)."""
-    if blocking_uncoded:
+    or None if it is allowed (FR-26, FR-27, I6-Q2, I8-Q1, I10-Q2)."""
+    if facts["unanswered"]:   # nobody knows whether there is an allergy, an illness or a medicine
+        return {"reasonCode": "UNANSWERED_LIST", "reason": _UNANSWERED_LIST[language]}
+    # A medication, allergy or illness typed as free text can't be checked → no medicine (I6-Q2, I8-Q1).
+    if facts["uncoded"]:
         return {"reasonCode": "UNCODED_ITEM", "reason": _UNCHECKED_ITEM[language]}
     blocked = [r for r in snap.contraindications
                if ((r.subject_type == "MEDICINE" and r.subject == med.code)
@@ -144,8 +162,6 @@ def _medicine_with_dose(snap: Snapshot, med, label: str, age_months: int, weight
 def _medicines(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_months: int, weight: float,
                language: str) -> tuple[list, list]:
     """OTC medicines allowed for every illness of the group, with doses, and the excluded ones with a reason."""
-    # A medication, allergy or illness typed as free text can't be checked → no medicine (I6-Q2, I8-Q1).
-    blocking_uncoded = facts["uncoded"]
     candidate_codes = set(snap.illness_medicines.get(illnesses[0], []))
     for ill in illnesses[1:]:
         candidate_codes &= set(snap.illness_medicines.get(ill, []))
@@ -155,7 +171,7 @@ def _medicines(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_
         if not med.otc:
             continue
         label = med.label[language]
-        reason = _medicine_exclusion(snap, med, facts, profile, age_months, blocking_uncoded, language)
+        reason = _medicine_exclusion(snap, med, facts, profile, age_months, language)
         if reason is not None:
             exclusions.append({"code": code, "label": label, **reason})
             continue

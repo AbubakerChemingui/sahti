@@ -253,7 +253,8 @@ def profile_replies(client, headers):
     stored = client.get(f"/api/v1/profiles/{adult}", headers=headers).json()
     assert stored["allergies"] == [{"termCode": "ALG_NSAID"}] and stored["pregnancyStatus"] == "NO"
     assert client.get(f"/api/v1/profiles/{child}", headers=headers).json()["medications"] == [{"freeText": "un sirop"}]
-    updated = client.put(f"/api/v1/profiles/{adult}", json={**adult_body, "weightKg": 63}, headers=headers)
+    updated = client.put(f"/api/v1/profiles/{adult}", json={**adult_body, "weightKg": 63, "version": 1},
+                         headers=headers)
     assert updated.json() == {"version": 2}
     listed = client.get("/api/v1/profiles", headers=headers).json()["items"]
     assert [profile["relation"] for profile in listed] == ["SELF", "CHILD", "CHILD"]
@@ -296,16 +297,6 @@ def consultation_replies(client, headers, adult, child, baby, monkeypatch):
     step = confirm_all(client, headers, danger, reply["step"]["converted"])
     answer_all(client, headers, danger, step, COLD)
     assert result_of(client, headers, danger)["dangerNotice"]["level"] == "EMERGENCY"
-
-    # Words with nothing to read: back to the questions. Left unfinished, it expires below (FR-23).
-    unfinished = start(client, headers, adult, pregnancyReconfirmed="NO")["consultationId"]
-    fallback = client.post(f"{url}/{unfinished}/description", json={"text": "Bonjour"}, headers=headers).json()
-    assert fallback["fallback"] is True and fallback["step"]["type"] == "QUESTION"
-    early = client.get(f"{url}/{unfinished}/result", headers=headers)
-    assert early.status_code == 409 and early.json()["error"]["code"] == "E-CONS-006"
-    keyless = client.post(f"{url}/{unfinished}/answers", json={"questionCode": "Q_BREATHING_DIFFICULTY",
-                                                                "value": "NO"}, headers=headers)
-    assert keyless.status_code == 400 and keyless.json()["error"]["details"][0]["field"] == "Idempotency-Key"
 
     # An URGENT sign, an undo sent twice with one key (undone once), then an UNCERTAIN result.
     uncertain = start(client, headers, adult, pregnancyReconfirmed="NO")["consultationId"]
@@ -357,10 +348,25 @@ def consultation_replies(client, headers, adult, child, baby, monkeypatch):
         view = result_of(client, headers, own_words)
     assert view["resultType"] == "REFERRAL_FAILURE" and "dataVersion" not in view
 
+    # Words with nothing to read: back to the questions. Left unfinished, it expires below (FR-23).
+    unfinished = start(client, headers, adult, pregnancyReconfirmed="NO")["consultationId"]
+    fallback = client.post(f"{url}/{unfinished}/description", json={"text": "Bonjour"}, headers=headers).json()
+    assert fallback["fallback"] is True and fallback["step"]["type"] == "QUESTION"
+    early = client.get(f"{url}/{unfinished}/result", headers=headers)
+    assert early.status_code == 409 and early.json()["error"]["code"] == "E-CONS-006"
+    keyless = client.post(f"{url}/{unfinished}/answers", json={"questionCode": "Q_BREATHING_DIFFICULTY",
+                                                                "value": "NO"}, headers=headers)
+    assert keyless.status_code == 400 and keyless.json()["error"]["details"][0]["field"] == "Idempotency-Key"
+
     # FR-23: the unfinished consultation expires, is reported once on the profile list, and reads as ABANDONED.
     client.app.state.api.db.execute("UPDATE consultations SET started_at = '2020-01-01T00:00:00+00:00' WHERE id = ?",
                                     (unfinished,))
+    api = client.app.state.api   # a profile saved before a blank list was refused (I10-Q2)
+    old = api.cipher.decrypt(api.db.one("SELECT data_enc FROM profiles WHERE id = ?", (adult,))["data_enc"])
+    api.db.execute("UPDATE profiles SET data_enc = ? WHERE id = ?",
+                   (api.cipher.encrypt({**old, "medicationsNone": False}), adult))
     listed = client.get("/api/v1/profiles", headers=headers).json()["items"]
+    assert listed[0]["missingAnswers"] == ["medications"]
     assert [expired["consultationId"] for expired in listed[0]["expiredConsultations"]] == [unfinished]
     assert client.get(f"{url}/{unfinished}", headers=headers).json() == {"consultationId": unfinished,
                                                                          "status": "ABANDONED"}

@@ -68,6 +68,17 @@ def start(snap: Snapshot, profile: dict, language: str, pregnancy_reconfirmed: s
     return state
 
 
+def refresh_profile(state: dict, profile: dict, pregnancy_reconfirmed: str | None = None) -> None:
+    """FR-13: an unfinished consultation that is resumed uses the profile as it is now, so an allergy or a medicine
+    added in between counts. Its answers and danger signs stay."""
+    if pregnancy_reconfirmed:
+        profile = {**profile, "pregnancy": pregnancy_reconfirmed}
+    state["profile"], state["ageMonths"] = profile, age_in_months(profile["dateOfBirth"])
+    if state["ageMonths"] < 24:   # the date of birth was corrected (FR-14)
+        state["pendingStep"], state["pendingDanger"], state["converted"] = "NONE", [], []
+        _finish_referral(state, "REFERRAL_AGE")
+
+
 # ----------------------------------------------------------------------------- own words
 def describe(snap: Snapshot, state: dict, text: str, known_names: list) -> dict:
     """FR-41 / FR-42: danger words are confirmed BEFORE any conversion (pending state, ADR-20)."""

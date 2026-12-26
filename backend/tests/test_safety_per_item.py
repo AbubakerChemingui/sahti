@@ -163,7 +163,9 @@ def test_tc_safe_dose_each_band_applies_exactly_at_its_edges(band):
 # ------------------------------------------------------------------ every target type the engine supports
 @pytest.mark.parametrize("target, value, triggering, safe", [
     ("BREASTFEEDING", "", {"breastfeeding": "YES"}, {"breastfeeding": "NO"}),
-    ("BREASTFEEDING", "", {"breastfeeding": "NOT_SURE"}, {"breastfeeding": None}),
+    ("BREASTFEEDING", "", {"breastfeeding": "NOT_SURE"}, {"breastfeeding": "NO"}),
+    ("BREASTFEEDING", "", {"breastfeeding": None}, {"breastfeeding": "NO"}),   # not answered = possible (I10-Q4)
+    ("PREGNANT", "", {"pregnancy": None}, {"pregnancy": "NO"}),
     ("SMOKING_CURRENT", "", {"smoking": "CURRENT"}, {"smoking": "FORMER"}),
     ("ALCOHOL_REGULAR", "", {"alcohol": "REGULAR"}, {"alcohol": "OCCASIONAL"}),
     ("PREGNANT", "", {"pregnancy": "NOT_SURE"}, {"pregnancy": "NO"}),

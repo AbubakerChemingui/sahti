@@ -23,3 +23,4 @@ DS_SPREADING_REDNESS,URGENT,Q_SPREADING_REDNESS,IN,YES|UNSURE,"Rougeur qui s'ét
 DS_LARGE_BURN,URGENT,Q_LARGE_BURN,IN,YES|UNSURE,Brûlure étendue.,حرق واسع.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/coup-soleil/bons-reflexes-consultation-medicale
 DS_BLISTERS,URGENT,Q_BLISTERS,IN,YES|UNSURE,Brûlure avec des cloques.,حرق مع فقاعات.,DEMO — not validated; drafted from ameli.fr/assure/sante/themes/ampoules-cloques/que-faire-quand-consulter
 DS_RED_SCALP,URGENT,Q_RED_SCALP,IN,YES|UNSURE,Cuir chevelu rouge ou gonflé.,فروة رأس حمراء أو منتفخة.,DEMO — not validated; drafted from nhs.uk/conditions/dandruff
+DS_BLOOD_VOMIT,EMERGENCY,Q_BLOOD_VOMIT,IN,YES|UNSURE,Vomissement de sang.,تقيؤ الدم.,DEMO — not validated; drafted from nhs.uk/conditions/vomiting-blood

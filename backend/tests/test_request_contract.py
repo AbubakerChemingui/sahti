@@ -298,11 +298,11 @@ def test_confirmations_refuse_any_item_that_was_not_offered(client, ready):
 def test_a_profile_update_cannot_change_the_relation(client, ready):
     """API-14: same body as API-11, with no relation change."""
     path = f"/api/v1/profiles/{ready['profileId']}"
-    changed = client.put(path, json={**ADULT, "relation": "CHILD"}, headers=ready["headers"])
+    changed = client.put(path, json={**ADULT, "relation": "CHILD", "version": 1}, headers=ready["headers"])
     assert_invalid(changed, "relation")
-    assert client.put(path, json=ADULT, headers=ready["headers"]).json() == {"version": 2}
+    assert client.put(path, json={**ADULT, "version": 1}, headers=ready["headers"]).json() == {"version": 2}
     without = {k: v for k, v in ADULT.items() if k != "relation"}
-    assert client.put(path, json=without, headers=ready["headers"]).json() == {"version": 3}
+    assert client.put(path, json={**without, "version": 2}, headers=ready["headers"]).json() == {"version": 3}
 
 
 def test_term_lists_need_a_known_kind(client, ready):
@@ -391,7 +391,7 @@ def test_a_refused_request_does_not_use_up_its_key(client, ready):
 def test_keys_are_unique_per_consultation(client, ready):
     shared = key()
     client.post(answer_path(ready), json=first_answer(ready), headers={**ready["headers"], **shared})
-    other = start(client, ready["headers"], ready["profileId"])
+    other = start(client, ready["headers"], new_profile(client, ready["headers"], CHILD))
     response = client.post(f"/api/v1/consultations/{other['consultationId']}/answers",
                            json={"questionCode": other["step"]["question"]["code"], "value": "NO"},
                            headers={**ready["headers"], **shared})

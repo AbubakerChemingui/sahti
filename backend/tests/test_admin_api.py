@@ -259,7 +259,9 @@ def test_in_progress_consultations_keep_their_version_and_new_ones_use_the_new_o
     if reply.json()["step"]["type"] == "QUESTION":
         assert not reply.json()["step"]["question"]["text"].startswith("[v2]")  # still the old version
 
-    fresh = client.post("/api/v1/consultations", json={"profileId": profile_id}, headers=user).json()
+    child = new_profile(client, user, relation="CHILD", dateOfBirth="2018-03-14", sex="M", weightKg=21.5,
+                        pregnancyStatus=None, breastfeedingStatus=None)   # the first profile would resume (FR-13)
+    fresh = client.post("/api/v1/consultations", json={"profileId": child}, headers=user).json()
     assert fresh["step"]["question"]["text"].startswith("[v2]")
     api = client.app.state.api
     states = {r["id"]: api.cipher.decrypt(r["state_enc"])["dataVersion"]

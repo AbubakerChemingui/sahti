@@ -55,3 +55,52 @@ DS_LEG_WEAKNESS,fr,ne sens plus mes jambes
 DS_LEG_WEAKNESS,ar,تنميل في الساقين
 DS_BLOCKED_BOWEL,fr,évacuer de gaz
 DS_BLOCKED_BOWEL,ar,احتباس الغازات
+DS_BLOOD_VOMIT,fr,vomis du sang
+DS_BLOOD_VOMIT,fr,vomi du sang
+DS_BLOOD_VOMIT,fr,vomit du sang
+DS_BLOOD_VOMIT,fr,sang dans mon vomi
+DS_BLOOD_VOMIT,fr,sang dans le vomi
+DS_BLOOD_VOMIT,fr,sang dans son vomi
+DS_BLOOD_VOMIT,fr,vomissements de sang
+DS_BLOOD_VOMIT,fr,vomissement de sang
+DS_BLOOD_VOMIT,fr,sang dans les vomissements
+DS_BLOOD_VOMIT,ar,أتقيأ دم
+DS_BLOOD_VOMIT,ar,تقيأت دم
+DS_BLOOD_VOMIT,ar,يتقيأ دم
+DS_BLOOD_VOMIT,ar,تتقيأ دم
+DS_BLOOD_VOMIT,ar,دم في القيء
+DS_FACE_SWELLING,fr,lèvres ont gonflé
+DS_FACE_SWELLING,fr,lèvres gonflent
+DS_FACE_SWELLING,fr,lèvre gonflée
+DS_FACE_SWELLING,fr,lèvre a gonflé
+DS_FACE_SWELLING,fr,langue a gonflé
+DS_FACE_SWELLING,fr,langue gonfle
+DS_FACE_SWELLING,fr,visage a gonflé
+DS_FACE_SWELLING,ar,انتفخ وجهي
+DS_FACE_SWELLING,ar,انتفخت شفتي
+DS_FACE_SWELLING,ar,انتفخ لساني
+DS_SEVERE_ALLERGY,fr,évanoui
+DS_SEVERE_ALLERGY,fr,perdu connaissance
+DS_SEVERE_ALLERGY,fr,perte de connaissance
+DS_SEVERE_ALLERGY,fr,fait un malaise
+DS_SEVERE_ALLERGY,ar,أغمي علي
+DS_SEVERE_ALLERGY,ar,فقدت الوعي
+DS_BLOOD_STOOL,fr,sang dans mes selles
+DS_BLOOD_STOOL,fr,sang dans ses selles
+DS_BLOOD_STOOL,fr,selles avec du sang
+DS_BLOOD_STOOL,fr,selles sanglantes
+DS_BLOOD_STOOL,ar,دم في برازي
+DS_BLOOD_STOOL,ar,دم مع البراز
+DS_BREATHING,fr,arrive plus à respirer
+DS_BREATHING,fr,arrive pas à respirer
+DS_BREATHING,fr,peux plus respirer
+DS_BREATHING,fr,peux pas respirer
+DS_BREATHING,ar,ضيق تنفس
+DS_BREATHING,ar,ضيق نفس
+DS_BREATHING,ar,ضيق في النفس
+DS_BREATHING,ar,ضيقة في النفس
+DS_BREATHING,ar,صعوبة تنفس
+DS_CHEST_PAIN,ar,ألم بصدري
+DS_CHEST_PAIN,ar,ألم في صدري
+DS_CHEST_PAIN,ar,صدري يوجعني
+DS_CHEST_PAIN,ar,وجع في صدري

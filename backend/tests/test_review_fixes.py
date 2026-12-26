@@ -1,0 +1,373 @@
+"""Safety gaps and bugs found in the full review of 2026-12-26, each as the user meets it (I10-Q1 – I10-Q6).
+
+The safety part was written before the fixes (NFR-16)."""
+import threading
+import uuid
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import profiles
+from app.clinical import load_bundle
+from app.config import Settings
+from app.engine import danger, reader, rules
+from app.engine import consultation as cons
+from app.main import create_app
+
+SNAP = load_bundle("demo_v2")
+NSAID, PARACETAMOL = "MED_IBU_200", "MED_PARA_500"
+SORE_THROAT = ("Q_SORE_THROAT", "Q_PAIN_SWALLOWING", "Q_FEVER")
+THIS_YEAR = date.today().year
+
+
+@pytest.fixture()
+def client(tmp_path):
+    return TestClient(create_app(Settings(
+        database_url=f"sqlite:///{tmp_path}/test.db", public_deployment=False, encryption_secret="test-only-key",
+        clinical_bundle="demo_v2", user_requests_per_minute=10_000, auth_requests_per_minute=1_000)))
+
+
+ADULT = {"relation": "SELF", "fullName": "Amel Trabelsi", "dateOfBirth": "1990-04-02", "sex": "F", "weightKg": 62,
+         "smokingStatus": "NEVER", "alcoholUse": "NONE", "pregnancyStatus": "NO", "breastfeedingStatus": "NO",
+         "allergies": [], "allergiesNone": True, "conditions": [], "conditionsNone": True,
+         "medications": [], "medicationsNone": True}
+CHILD = {**{k: v for k, v in ADULT.items() if k not in ("pregnancyStatus", "breastfeedingStatus")},
+         "relation": "CHILD", "fullName": "Lina Trabelsi", "dateOfBirth": f"{THIS_YEAR - 11}-01-01", "weightKg": 45}
+
+
+def sign_up(client, language="fr"):
+    reply = client.post("/api/v1/auth/register", json={
+        "email": f"{uuid.uuid4().hex}@example.tn", "password": "correct-horse-1", "language": language,
+        "isAdultConfirmed": True, "consent": {"granted": True, "textVersion": "c-1"}, "disclaimerVersion": "d-1"})
+    return {"Authorization": "Bearer " + reply.json()["accessToken"]}
+
+
+def add_profile(client, headers, body=ADULT, **changes):
+    reply = client.post("/api/v1/profiles", json={**body, **changes}, headers=headers)
+    assert reply.status_code == 201, reply.text
+    return reply.json()["profileId"]
+
+
+def stored(client, profile_id):
+    api = client.app.state.api
+    return api.cipher.decrypt(api.db.one("SELECT data_enc FROM profiles WHERE id = ?", (profile_id,))["data_enc"])
+
+
+def rewrite(client, profile_id, **changes):
+    """Change the stored profile directly: time that passes, or a profile saved before a fix."""
+    api = client.app.state.api
+    api.db.execute("UPDATE profiles SET data_enc = ? WHERE id = ?",
+                   (api.cipher.encrypt({**stored(client, profile_id), **changes}), profile_id))
+
+
+def start(client, headers, profile_id, **extra):
+    return client.post("/api/v1/consultations", json={"profileId": profile_id, **extra}, headers=headers)
+
+
+def answer(client, headers, cid, code, value):
+    return client.post(f"/api/v1/consultations/{cid}/answers", json={"questionCode": code, "value": value},
+                       headers={**headers, "Idempotency-Key": str(uuid.uuid4())})
+
+
+def finish(client, headers, started, yes=SORE_THROAT):
+    cid, step = started["consultationId"], started["step"]
+    while step["type"] == "QUESTION":
+        code = step["question"]["code"]
+        value = 2 if code == "Q_DURATION_DAYS" else ("YES" if code in yes else "NO")
+        step = answer(client, headers, cid, code, value).json()["step"]
+    return client.get(f"/api/v1/consultations/{cid}/result", headers=headers).json()
+
+
+def codes(result):
+    return [m["code"] for m in result["medicines"]]
+
+
+# ------------------------------------------------------------------ S1, I10-Q1: danger signs in free text (FR-42)
+@pytest.mark.parametrize("text, sign", [
+    ("j'ai mal à la gorge et je vomis du sang", "DS_BLOOD_VOMIT"), ("j'ai vomi du sang", "DS_BLOOD_VOMIT"),
+    ("il y a du sang dans mon vomi", "DS_BLOOD_VOMIT"), ("أتقيأ دمًا", "DS_BLOOD_VOMIT"), ("تقيأت دم", "DS_BLOOD_VOMIT"),
+    ("j'ai mal à la gorge et mes lèvres ont gonflé", "DS_FACE_SWELLING"), ("ma langue gonfle", "DS_FACE_SWELLING"),
+    ("mon visage a gonflé", "DS_FACE_SWELLING"),
+    ("j'ai mal à la gorge et je me suis évanoui", "DS_SEVERE_ALLERGY"), ("elle s'est évanouie", "DS_SEVERE_ALLERGY"),
+    ("j'ai perdu connaissance", "DS_SEVERE_ALLERGY"), ("أغمي علي", "DS_SEVERE_ALLERGY"),
+    ("j'ai du sang dans mes selles", "DS_BLOOD_STOOL"), ("il y a du sang dans ses selles", "DS_BLOOD_STOOL"),
+    ("je n'arrive plus à respirer", "DS_BREATHING"), ("j'arrive pas à respirer", "DS_BREATHING"),
+    ("je ne peux plus respirer", "DS_BREATHING"), ("عندي ضيق تنفس", "DS_BREATHING"), ("ضيقة في النفس", "DS_BREATHING"),
+    ("عندي ألم بصدري", "DS_CHEST_PAIN"), ("صدري يوجعني", "DS_CHEST_PAIN")])
+def test_fr42_a_danger_sign_in_free_text_is_confirmed_first(text, sign):
+    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    reply = cons.describe(SNAP, state, text, [])
+    assert state["pendingStep"] == "DANGER_CONFIRMATION"
+    assert sign in [d["dangerSignCode"] for d in reply["dangerConfirmations"]]
+
+
+@pytest.mark.parametrize("text", [
+    "J'ai mal à la gorge et de la fièvre depuis 2 jours", "j'ai vomi deux fois", "j'ai les selles dures",
+    "j'ai le ventre gonflé", "عندي وجيعة في القرجومة وسخانة من البارح", "je saigne un peu du nez"])
+def test_fr42_ordinary_words_still_raise_no_danger_question(text):
+    assert danger.scan_text(SNAP, text) == []
+
+
+def test_vomiting_blood_is_an_emergency_with_a_source_and_stays_on_the_result(client):
+    headers = sign_up(client)
+    started = start(client, headers, add_profile(client, headers)).json()
+    cid = started["consultationId"]
+    step = client.post(f"/api/v1/consultations/{cid}/description",
+                       json={"text": "j'ai mal à la gorge et je vomis du sang"}, headers=headers).json()["step"]
+    step = answer(client, headers, cid, step["question"]["code"], "YES").json()["step"]
+    assert step["dangerNotice"]["level"] == "EMERGENCY" and step["dangerNotice"]["emergencyNumbers"] == [190, 198]
+    assert step["type"] == "CONFIRM_CONVERTED"
+    step = client.post(f"/api/v1/consultations/{cid}/description/confirmations", headers=headers,
+                       json={"items": [{"questionCode": "Q_SORE_THROAT", "confirmed": True}]}).json()["step"]
+    result = finish(client, headers, {"consultationId": cid, "step": step})
+    assert "DS_BLOOD_VOMIT" in result["dangerNotice"]["signCodes"]
+
+
+# ------------------------------------------------------------------ S2, I10-Q2: lists left blank (§6.2 FR-08)
+@pytest.mark.parametrize("field", ["allergies", "conditions", "medications"])
+def test_fr08_an_empty_list_needs_an_explicit_none(client, field):
+    headers = sign_up(client)
+    reply = client.post("/api/v1/profiles", json={**ADULT, field + "None": False}, headers=headers)
+    assert reply.status_code == 400 and reply.json()["error"]["code"] == "E-VAL-001"
+    assert [d["field"] for d in reply.json()["error"]["details"]] == [field]
+
+
+@pytest.mark.parametrize("field", ["allergies", "conditions", "medications"])
+def test_a_profile_saved_before_with_a_blank_list_gets_no_medicine(client, field):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    rewrite(client, profile_id, **{field + "None": False})
+    card = client.get("/api/v1/profiles", headers=headers).json()["items"][0]
+    assert card["missingAnswers"] == [field]
+    result = finish(client, headers, start(client, headers, profile_id).json())
+    assert result["medicines"] == [] and result["noSafeMedicine"] and result["remedies"]
+    assert result["exclusions"] and all(e["reason"] for e in result["exclusions"])
+
+
+def test_a_complete_profile_misses_nothing_and_gets_its_medicines(client):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    assert client.get("/api/v1/profiles", headers=headers).json()["items"][0]["missingAnswers"] == []
+    assert codes(finish(client, headers, start(client, headers, profile_id).json())) == [NSAID, PARACETAMOL]
+
+
+# ------------------------------------------------------------------ S3, I10-Q3: a stale save (§8.1 version)
+def test_i10q3_an_outdated_form_cannot_erase_an_allergy(client):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    url = f"/api/v1/profiles/{profile_id}"
+    assert client.get(url, headers=headers).json()["version"] == 1
+    phone = {**ADULT, "allergies": [{"termCode": "ALG_NSAID"}], "allergiesNone": False, "version": 1}
+    assert client.put(url, json=phone, headers=headers).json() == {"version": 2}
+    laptop = client.put(url, json={**ADULT, "weightKg": 63, "version": 1}, headers=headers)
+    assert laptop.status_code == 409 and laptop.json()["error"]["code"] == "E-CONS-007"
+    now = client.get(url, headers=headers).json()
+    assert now["allergies"] == [{"termCode": "ALG_NSAID"}] and now["weightKg"] == 62 and now["version"] == 2
+
+
+def test_i10q3_an_update_must_say_which_version_it_read(client):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    reply = client.put(f"/api/v1/profiles/{profile_id}", json=ADULT, headers=headers)
+    assert reply.status_code == 400 and [d["field"] for d in reply.json()["error"]["details"]] == ["version"]
+
+
+def test_i10q3_two_saves_at_the_same_moment_keep_only_one(client):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    cipher, gate = client.app.state.api.cipher, threading.Barrier(2, timeout=5)
+    encrypt, statuses = cipher.encrypt, []
+
+    def together(value):
+        gate.wait()
+        return encrypt(value)
+    cipher.encrypt = together
+    save = lambda w: statuses.append(client.put(f"/api/v1/profiles/{profile_id}", headers=headers,   # noqa: E731
+                                                json={**ADULT, "weightKg": w, "version": 1}).status_code)
+    threads = [threading.Thread(target=save, args=(w,)) for w in (63, 64)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert sorted(statuses) == [200, 409]
+
+
+# ------------------------------------------------------------------ S4, I10-Q4: a girl who turns 12 (FR-12)
+@pytest.mark.parametrize("years", [12, 18, 55])
+def test_fr12_a_missing_pregnancy_answer_counts_as_not_sure(years):
+    prof = {**profiles.for_engine({**ADULT, "weightKg": 60}), "pregnancy": None, "breastfeeding": None}
+    alone = [r for r in SNAP.contraindications if r.target_type in ("PREGNANT", "BREASTFEEDING")]
+    facts = rules._profile_facts(prof, SNAP)
+    assert alone and all(rules._rule_blocks(r, facts, prof, years * 12) for r in alone)
+
+
+@pytest.mark.parametrize("sex, months", [("M", 360), ("F", 143), ("F", 56 * 12)])
+def test_fr12_the_rule_does_not_touch_the_profiles_that_are_never_asked(sex, months):
+    prof = {**profiles.for_engine(ADULT), "sex": sex, "pregnancy": None, "breastfeeding": None}
+    facts = rules._profile_facts(prof, SNAP)
+    assert not any(rules._rule_blocks(r, facts, prof, months) for r in SNAP.contraindications)
+
+
+def test_fr12_a_girl_who_turns_12_is_asked_and_gets_no_ibuprofen_before_that(client):
+    headers = sign_up(client)
+    girl = add_profile(client, headers, CHILD)
+    card = client.get("/api/v1/profiles", headers=headers).json()["items"][0]
+    assert card["missingAnswers"] == [] and card["needsPregnancyCheck"] is False
+    rewrite(client, girl, dateOfBirth=f"{THIS_YEAR - 18}-01-01")   # seven years later
+    card = client.get("/api/v1/profiles", headers=headers).json()["items"][0]
+    assert card["missingAnswers"] == ["pregnancyStatus", "breastfeedingStatus"] and card["needsPregnancyCheck"] is True
+    assert codes(finish(client, headers, start(client, headers, girl).json())) == [PARACETAMOL]
+
+
+# ------------------------------------------------------------------ B7, I10-Q5: a child who turns 18
+def test_a_child_who_turned_18_can_still_be_edited(client):
+    headers = sign_up(client)
+    girl = add_profile(client, headers, CHILD)
+    born = f"{THIS_YEAR - 18}-01-01"
+    rewrite(client, girl, dateOfBirth=born)
+    url, body = f"/api/v1/profiles/{girl}", {**CHILD, "dateOfBirth": born, "version": 1}
+    asked = client.put(url, json=body, headers=headers)   # she is now asked, like every woman of 12 to 55
+    assert [d["field"] for d in asked.json()["error"]["details"]] == ["pregnancyStatus"]
+    body.update(pregnancyStatus="NO", breastfeedingStatus="NO", weightKg=160)   # adult range (§8.5)
+    assert client.put(url, json=body, headers=headers).json() == {"version": 2}
+    assert client.put(url, json={**body, "weightKg": 20, "version": 2}, headers=headers).status_code == 400
+    assert codes(finish(client, headers, start(client, headers, girl).json())) == [NSAID, PARACETAMOL]
+
+
+def test_a_child_profile_still_cannot_be_created_for_or_moved_to_an_adult(client):
+    headers = sign_up(client)
+    adult_birth = f"{THIS_YEAR - 30}-01-01"
+    body = {**CHILD, "sex": "M", "dateOfBirth": adult_birth}
+    assert client.post("/api/v1/profiles", json=body, headers=headers).json()["error"]["code"] == "E-VAL-002"
+    boy = add_profile(client, headers, CHILD, sex="M")
+    moved = client.put(f"/api/v1/profiles/{boy}", json={**body, "version": 1}, headers=headers)
+    assert moved.json()["error"]["code"] == "E-VAL-002"
+
+
+# ------------------------------------------------------------------ B1: one unfinished consultation (FR-13, FR-23)
+def test_fr13_starting_again_returns_the_unfinished_consultation(client):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    first = start(client, headers, profile_id)
+    cid = first.json()["consultationId"]
+    after = answer(client, headers, cid, first.json()["step"]["question"]["code"], "NO").json()["step"]
+    again = start(client, headers, profile_id)
+    assert (first.status_code, again.status_code) == (201, 201)
+    assert again.json()["consultationId"] == cid and again.json()["step"]["question"] == after["question"]
+    assert client.get(f"/api/v1/profiles/{profile_id}/consultations", headers=headers).json()["total"] == 1
+
+
+def test_fr13_a_finished_one_or_another_profile_starts_a_new_consultation(client):
+    headers = sign_up(client)
+    mine, child = add_profile(client, headers), add_profile(client, headers, CHILD)
+    first = start(client, headers, mine).json()
+    assert start(client, headers, child).json()["consultationId"] != first["consultationId"]
+    finish(client, headers, first)
+    assert start(client, headers, mine).json()["consultationId"] != first["consultationId"]
+
+
+def test_fr13_a_resumed_consultation_uses_the_profile_as_it_is_now(client):
+    """An allergy added in between must count: the consultation kept the profile of its start."""
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    start(client, headers, profile_id)
+    client.put(f"/api/v1/profiles/{profile_id}", headers=headers,
+               json={**ADULT, "allergies": [{"termCode": "ALG_NSAID"}], "allergiesNone": False, "version": 1})
+    assert codes(finish(client, headers, start(client, headers, profile_id).json())) == [PARACETAMOL]
+
+
+def test_fr13_a_resumed_consultation_keeps_its_answers_and_its_danger_notice(client):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    first = start(client, headers, profile_id).json()
+    assert first["step"]["question"]["code"] == "Q_BREATHING_DIFFICULTY"
+    answer(client, headers, first["consultationId"], "Q_BREATHING_DIFFICULTY", "YES")
+    again = start(client, headers, profile_id, pregnancyReconfirmed="YES").json()
+    assert again["step"]["dangerNotice"]["level"] == "EMERGENCY"
+    result = finish(client, headers, again)
+    assert result["dangerNotice"]["signCodes"] == ["DS_BREATHING"] and codes(result) == [PARACETAMOL]
+
+
+def test_fr13_two_starts_at_the_same_moment_give_one_consultation(client):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    gate, begin, ids = threading.Barrier(2, timeout=5), cons.start, []
+
+    def together(*args, **kwargs):
+        gate.wait()
+        return begin(*args, **kwargs)
+    cons.start = together
+    try:
+        threads = [threading.Thread(target=lambda: ids.append(start(client, headers, profile_id).json())) for _ in "ab"]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+    finally:
+        cons.start = begin
+    assert len({i["consultationId"] for i in ids}) == 1
+
+
+# ------------------------------------------------------------------ B6: expired after 24 hours (FR-23)
+@pytest.mark.parametrize("action", ["read", "answer", "describe", "undo", "start"])
+def test_fr23_an_expired_consultation_is_closed_whatever_opens_it(client, action):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    first = start(client, headers, profile_id).json()
+    cid, url = first["consultationId"], f"/api/v1/consultations/{first['consultationId']}"
+    old = (datetime.now(timezone.utc) - timedelta(hours=25)).isoformat(timespec="seconds")
+    client.app.state.api.db.execute("UPDATE consultations SET started_at = ? WHERE id = ?", (old, cid))
+    if action == "read":
+        assert client.get(url, headers=headers).json() == {"consultationId": cid, "status": "ABANDONED"}
+    elif action == "start":
+        assert start(client, headers, profile_id).json()["consultationId"] != cid
+    else:
+        reply = {"answer": lambda: answer(client, headers, cid, first["step"]["question"]["code"], "NO"),
+                 "describe": lambda: client.post(url + "/description", json={"text": "toux"}, headers=headers),
+                 "undo": lambda: client.post(url + "/answers/undo", headers=headers)}[action]()
+        assert reply.status_code == 409 and reply.json()["error"]["code"] == "E-CONS-005"
+    expired = client.get("/api/v1/profiles", headers=headers).json()["items"][0]["expiredConsultations"]
+    assert [e["consultationId"] for e in expired] == [cid]   # Home still says it once (RV-32)
+
+
+# ------------------------------------------------------------------ B2: Home knows what can be resumed
+def test_home_says_which_profile_has_an_unfinished_consultation(client):
+    headers = sign_up(client)
+    profile_id = add_profile(client, headers)
+    unfinished = lambda: client.get("/api/v1/profiles", headers=headers).json()["items"][0]["unfinishedConsultation"]  # noqa: E731
+    assert unfinished() is False
+    started = start(client, headers, profile_id).json()
+    assert unfinished() is True
+    finish(client, headers, started)
+    assert unfinished() is False
+
+
+# ------------------------------------------------------------------ B11: language changed on the way (FR-38)
+def test_fr38_the_next_question_is_in_the_new_language(client):
+    headers = sign_up(client)
+    first = start(client, headers, add_profile(client, headers)).json()
+    cid, code = first["consultationId"], first["step"]["question"]["code"]
+    client.patch("/api/v1/me", json={"language": "ar"}, headers=headers)
+    shown = client.get(f"/api/v1/consultations/{cid}", headers=headers).json()["step"]["question"]
+    assert shown["code"] == code and shown["text"] == SNAP.questions[code].text["ar"]
+    after = answer(client, headers, cid, code, "NO").json()["step"]["question"]
+    assert after["text"] == SNAP.questions[after["code"]].text["ar"]
+
+
+# ------------------------------------------------------------------ B8, B9: own words (FR-41)
+def test_fr41_the_arabic_example_of_the_app_is_read_in_full():
+    read = {i["questionCode"]: i["value"] for i in reader.convert(SNAP, "عندي وجيعة في القرجومة وسخانة من البارح")}
+    assert read == {"Q_SORE_THROAT": "YES", "Q_FEVER": "YES", "Q_DURATION_DAYS": 1}
+
+
+@pytest.mark.parametrize("text, days", [
+    ("fièvre depuis 2 semaines", 14), ("mal de tête depuis un mois", 30), ("je tousse depuis trois jours", 3),
+    ("depuis une semaine je tousse", 7), ("ça fait deux semaines que je tousse", 14), ("depuis quinze jours", 15),
+    ("depuis environ 3 semaines", 21), ("depuis avant-hier", 2), ("depuis hier soir", 1), ("depuis un jour", 1), ("depuis 5 jours", 5),
+    ("منذ أسبوع", 7), ("منذ أسبوعين", 14), ("منذ يومين", 2), ("منذ شهر", 30), ("منذ ٣ أيام", 3), ("منذ الأمس", 1),
+    ("منذ ثلاثة أيام", 3), ("منذ 3 أسابيع", 21)])
+def test_fr41_durations_in_weeks_months_and_words(text, days):
+    assert reader.read_numbers(text) == {"Q_DURATION_DAYS": days}
+
+
+@pytest.mark.parametrize("text", ["mon fils de 18 mois a de la fièvre", "ma fille a trois mois", "je tousse",
+                                  "j'ai pris un médicament", "un jour sur deux", "عمره 18 شهرا"])
+def test_fr41_an_age_is_not_a_duration(text):
+    assert reader.read_numbers(text) == {}

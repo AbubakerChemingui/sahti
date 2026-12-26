@@ -137,6 +137,8 @@ class ExpiredConsultation(Out):
 
 class ProfileListItem(ProfileCard):
     expiredConsultations: list[ExpiredConsultation]   # reported once (FR-23)
+    missingAnswers: list[Literal["allergies", "conditions", "medications", "pregnancyStatus", "breastfeedingStatus"]]
+    unfinishedConsultation: bool                      # starting again resumes it (FR-13)
 
 
 class ProfilesOut(Out):
@@ -155,6 +157,7 @@ class TermItemOut(Out):
 
 class ProfileOut(Out):
     profileId: str
+    version: int                    # to send back with an update (API-14)
     relation: Literal["SELF", "CHILD"]
     fullName: str
     dateOfBirth: IsoDate

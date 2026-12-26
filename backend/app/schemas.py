@@ -146,8 +146,10 @@ class ProfileIn(Body):
 
 
 class ProfileUpdateIn(ProfileIn):
-    """API-14: the same body; the relation may be sent but cannot change."""
+    """API-14: the same body; the relation may be sent but cannot change. `version` is the one the form was filled
+    from (API-13): an outdated form is refused with 409 instead of erasing a newer answer (§8.1, I10-Q3)."""
     relation: Literal["SELF", "CHILD"] | None = None
+    version: int = Field(ge=1)
 
 
 # ------------------------------------------------------------------ consultations (API-16 – API-29)

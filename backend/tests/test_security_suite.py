@@ -133,7 +133,7 @@ BODIES = {
     "/api/v1/consultations/{consultation_id}/description": {"text": "J'ai mal à la gorge"},
     "/api/v1/consultations/{consultation_id}/description/confirmations": {"items": []},
     "/api/v1/consultations/{consultation_id}/acknowledgement": {},
-    "/api/v1/profiles/{profile_id}": ADULT,
+    "/api/v1/profiles/{profile_id}": {**ADULT, "version": 1},
 }
 
 
@@ -277,7 +277,7 @@ def test_tc_adv_03_forged_ids_are_never_found_and_never_break_the_server(client,
     headers, _ = register(client)
     profile_url = "/api/v1/profiles/" + forged.replace("/", "%2F")
     consultation_url = "/api/v1/consultations/" + forged.replace("/", "%2F")
-    for method, url, body in [("GET", profile_url, None), ("PUT", profile_url, ADULT), ("DELETE", profile_url, None),
+    for method, url, body in [("GET", profile_url, None), ("PUT", profile_url, {**ADULT, "version": 1}), ("DELETE", profile_url, None),
                               ("GET", profile_url + "/consultations", None), ("GET", consultation_url, None),
                               ("GET", consultation_url + "/result", None),
                               ("POST", consultation_url + "/answers", {"questionCode": "Q_FEVER", "value": "NO"})]:
