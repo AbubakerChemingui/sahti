@@ -51,6 +51,7 @@
 
 - **From the pages:** main symptoms, danger signs, home care, and which pain relief is advised or advised against.
 - **No new medicine or dose.** `medicines.csv` and `dose_rules.csv` are identical to `demo_v1`; the list that links an illness to its medicines grew, and since 2026-12-26 the contraindications too (see below).
+- **A fever that needs a doctor** (`prescription_patterns.csv`, `I11-Q7`): with [constipation](https://www.sante.fr/constipation-de-ladulte), [back pain](https://www.nhs.uk/conditions/back-pain/), [period pain](https://www.msdmanuals.com/fr/accueil/problèmes-de-santé-de-la-femme/troubles-menstruels-et-saignements-utérins-anormaux/crampes-menstruelles), [mouth ulcers](https://www.sante.fr/aphtes) (the page says a high fever) and [insect bites](https://111.wales.nhs.uk/insectbitesandstings/).
 - **Fever limits** (`settings.csv`): a fever from 38 °C, a high fever above 39 °C, the limit that the question of the high fever already names. They are used only to understand a temperature that the patient writes. To confirm.
 - **No source, estimates only:** the symptom probabilities (`symptom_likelihoods.csv`), some age limits and follow-up days, and the level (emergency or urgent) where a page gives several.
 - **The Arabic texts** were written by the AI and need a native reader (DQ-03).

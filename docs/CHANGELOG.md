@@ -41,6 +41,13 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Fixed (questions and results, `I11-Q7`, `test_questions_and_results.py`)
+- **The main symptom alone is enough.** A runny nose, a sore throat or a pressure in the face, with nothing else, ended with "see a doctor" after 20 to 35 questions. They now give the cold, the sore throat, the sinusitis.
+- **Someone outside the 20 illnesses is told so sooner:** at most 30 questions instead of 53. Four danger questions are asked first (chest pain, confusion, fainting, severe belly pain), so an emergency gets 190 and 198 and not only "see a doctor".
+- **No illness that a sign contradicts:** no motion sickness without a journey, no tension headache with a fever.
+- **A fever is asked, and sends to the doctor,** with constipation, muscle or back pain, period pain, a mouth ulcer or an insect bite. Constipation with cramps and a fever ended as an ordinary constipation.
+- The 47 changed probabilities are estimates, like the others: DRAFT, for the clinical reviewer.
+
 ### Changed (review loop, second part)
 - **Saved on a phone's home screen, the app has its name and its icon** (`manifest.json`, icons of 180, 192 and 512 px) and opens without the browser's bars.
 - The titles of the danger notice no longer repeat its sentence: « Danger » and « Attention ».

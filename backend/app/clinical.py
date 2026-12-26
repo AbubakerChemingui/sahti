@@ -294,8 +294,9 @@ KEYS = {"settings.csv": ("key",), "symptom_likelihoods.csv": ("questionCode",),
 SETTINGS = {"uncertainThreshold": (0, 100, True), "stopTarget": (0, 100, False), "epsilon": (0, 1, False),
             "stillLikelyMass": (0, 1, False), "uncertainWeightMarginKg": (0, 200, True),
             "outOfScopePrior": (0, 1, False)}
-# Clinical limits the text reader needs to understand « j'ai 39,5 »; a version without them reads no temperature.
-OPTIONAL_SETTINGS = {"feverFrom": (35, 42, True), "highFeverAbove": (35, 42, True)}
+# Settings a version may leave out. The two fever limits let the text reader understand « j'ai 39,5 »: without them it
+# reads no temperature. outOfScopeStop: the probability of "outside the list" that ends the questions (FR-16).
+OPTIONAL_SETTINGS = {"feverFrom": (35, 42, True), "highFeverAbove": (35, 42, True), "outOfScopeStop": (50, 100, True)}
 # A cell a spreadsheet would evaluate as a formula (TC-ADV-04, OWASP "CSV injection").
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
@@ -507,13 +508,13 @@ def _likelihood(snap: Snapshot, r: dict) -> None:
 def _check_screening_row(snap: Snapshot, r: dict) -> None:
     if r["questionCode"] not in snap.questions:
         raise BundleError(f"screening question {r['questionCode']} unknown", column="questionCode")
-    if r["illnessCode"] != "ALL" and r["illnessCode"] not in snap.illnesses:
+    if r["illnessCode"] not in ("ALL", OUT_OF_SCOPE) and r["illnessCode"] not in snap.illnesses:
         raise BundleError(f"screening for unknown illness {r['illnessCode']}", column="illnessCode")
     _int(r, "order")
 
 
 def _screening(ld: _Loader, snap: Snapshot) -> None:
-    """screening_questions.csv: per illness (or ALL), the questions in their `order` (FR-47)."""
+    """screening_questions.csv: per illness, ALL or OUT_OF_SCOPE, the questions in their `order` (FR-47)."""
     ordered = []
     for number, r in ld.tables["screening_questions.csv"]:
         with contextlib.suppress(BundleError):   # reported by _check_screening_row below

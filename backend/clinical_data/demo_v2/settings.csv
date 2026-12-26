@@ -7,3 +7,4 @@ uncertainWeightMarginKg,3
 outOfScopePrior,0.10
 feverFrom,38
 highFeverAbove,39
+outOfScopeStop,70

@@ -87,8 +87,11 @@ def still_likely(probs: dict, mass: float) -> list:
 
 
 def missing_screening(snap: Snapshot, answers: dict, probs: dict) -> list:
-    """Required screening questions not yet answered: general first, then still-likely illnesses (FR-47)."""
+    """Required screening questions not yet answered: general first, then still-likely illnesses (FR-47). Outside the
+    list, the result only says "see a doctor": the few questions of OUT_OF_SCOPE are enough, to send an emergency on."""
     required = list(snap.screening.get("ALL", []))
+    if snap.screening.get(OUT_OF_SCOPE) and max(probs, key=probs.get) == OUT_OF_SCOPE:
+        return [q for q in [*required, *snap.screening[OUT_OF_SCOPE]] if q not in answers]
     for illness in still_likely(probs, snap.setting("stillLikelyMass")):
         required += [q for q in snap.screening.get(illness, []) if q not in required]
     return [q for q in required if q not in answers]
@@ -134,6 +137,8 @@ def next_step(snap: Snapshot, answers: dict, asked: set) -> dict:
     stop_reason = None
     if confidence * 100 >= snap.setting("stopTarget"):
         stop_reason = "target reached"
+    elif probs[OUT_OF_SCOPE] * 100 >= float(snap.settings.get("outOfScopeStop", 101)):
+        stop_reason = "outside the list"   # FR-16: the patient needs a doctor, not thirty more questions
     elif not candidates:
         stop_reason = "bank exhausted"
     else:

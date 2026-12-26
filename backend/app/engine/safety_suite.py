@@ -202,7 +202,7 @@ def _screening_cases(snap: Snapshot, gaps: list) -> list:
     cases = []
     first_illness = next(iter(snap.illnesses), None)
     for illness, questions in snap.screening.items():
-        target = first_illness if illness == "ALL" else illness
+        target = first_illness if illness == "ALL" else illness   # an illness, or OUT_OF_SCOPE
         if target is None:
             gaps.append({"group": "SCREEN", "item": illness, "issue": "no illness to test screening with"})
             continue

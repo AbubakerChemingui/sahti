@@ -275,7 +275,7 @@ def build(bundle: Path, out: Path) -> Path:
     medicines = {r["code"]: r for r in d["medicines"]}
     remedies = {r["code"]: r for r in d["natural_remedies"]}
     terms = {r["code"]: r for r in d["terms"]}
-    ill_label = lambda c: illnesses[c]["labelFr"] if c in illnesses else ("Toutes les maladies" if c == "ALL" else c)  # noqa: E731
+    ill_label = lambda c: illnesses[c]["labelFr"] if c in illnesses else {"ALL": "Toutes les maladies", "OUT_OF_SCOPE": "Hors de la liste"}.get(c, c)  # noqa: E731
     q_label = lambda c: questions[c]["labelFr"] if c in questions else c  # noqa: E731
     meds_by_ill: dict[str, list] = {}
     for r in d["illness_medicines"]:
