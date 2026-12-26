@@ -266,10 +266,12 @@ legend { font-weight: 700; margin-bottom: var(--s2); padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
-@media (max-width: 420px) {
-  body { font-size: 16px; }
+@media (max-width: 600px) {   /* icons only: with their labels, the logout button was off the screen up to 550 px */
   .brand-ar { display: none; }
   #nav button .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 420px) {
+  body { font-size: 16px; }
   .panel, .result-head { padding: var(--s4); }
 }
 

@@ -32,6 +32,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - An unfinished consultation expires after 24 hours whatever opens it, not only Home or History (FR-23).
 - The history shows its status instead of "rtnull" for an unfinished consultation, and every entry, 20 at a time.
 - A lost reply on the own-words screen no longer blocks the consultation: the app reads where it really is.
+- On phones 421 – 550 px wide, the logout button was off the screen. The top bar now shows icons only up to 600 px.
 - Logging out while a screen was still loading could show the home screen, with the family's names, over the login page. A reply that arrives after logging out is now dropped.
 - Opening the app offline keeps the sign-in and offers to try again, instead of showing the sign-up page.
 - A language changed during a consultation applies from the next question (FR-38).
