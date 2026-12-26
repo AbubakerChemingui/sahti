@@ -28,7 +28,7 @@
   - convulsions (`DS_SEIZURE`): [msdmanuals.com: convulsions chez l'enfant](https://www.msdmanuals.com/fr/accueil/problèmes-de-santé-infantiles/troubles-neurologiques-chez-l-enfant/convulsions-chez-l-enfant), which asks for an ambulance at a first one;
   - a dangerous product or too much medicine (`DS_POISONING`): [ordre.pharmacien.fr: paracétamol](https://www.ordre.pharmacien.fr/les-communications/focus-sur/les-actualites/paracetamol-attention-aux-intoxications-volontaires-par-des-enfants-et-des-adolescents);
   - thoughts of dying or self-harm (`DS_SELF_HARM`): [nhs.uk: help for suicidal thoughts](https://www.nhs.uk/conditions/suicide/).
-- **359 danger entries** (196 phrases and 163 word groups) in French, Arabic and Tunisian, and 68 keywords of the text reader: written by the AI, with no source. An entry never decides: it only makes the app ask the sign's question first.
+- **385 danger entries** (196 phrases and 189 word groups) in French, Arabic and Tunisian (also in Latin letters), and 68 keywords of the text reader: written by the AI, with no source. An entry never decides: it only makes the app ask the sign's question first.
 
 ## The lists of the profile (2026-12-26, `I11-Q1`, `I11-Q2`)
 

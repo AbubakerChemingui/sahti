@@ -357,4 +357,30 @@ DS_SELF_HARM,ar,نفسي + اقتل|اذي|ايذاء|اوذي
 DS_SELF_HARM,ar,حياتي + انهاء|انهي
 DS_SELF_HARM,dialect,نموت + نحب|حابب|حابه|نتمني
 DS_SELF_HARM,dialect,روحي + نقتل|نذبح|نضر
-DS_SELF_HARM,dialect,nmout + nheb*|n7eb*
+DS_BREATHING,dialect,nafs*|nefs*|nafas*|rou7*|rouhi|rohi + dhi9*|dhaye9*|dhay9*|dhaya9*|mo9s*|ma9s*|ma9t*|mo9t*|yet9as*|yit9as*|magtou3*|makhnou*|nekhou*|nakhou*
+DS_BREATHING,dialect,nitnaf*|netnaf*|titnaf*|yetnaf*|yitnaf*|nitnef*|netnef*|nitnef*
+DS_BREATHING,dialect,dhi9a*|dhiga*|nekhtne9*|netkhna9*|nethna9*
+DS_CHEST_PAIN,dialect,sadri*|sedri*|sadrou|galbi*|9albi*|gualbi*|kalbi + youja3*|yewja3*|yowja3*|youji3*|wji3*|wjiaa*|wja3*|dhaght*|dhaghet*
+DS_BLOOD_VOMIT,dialect,radd|radit*|rdit*|reddit*|nred|nrod|yred|yrod|tred|nrajja3|nraja3 + dam|dem|eddam|edem|eddem|edam|damm|demm
+DS_BLOOD_COUGH,dialect,nko7*|nkoh*|nekah*|nka7*|yko7*|yekah*|ko7a|ka7a|nebzo9*|nabzo9*|yebzo9*|balgham* + dam|dem|eddam|edem|eddem|edam|damm|demm
+DS_BLOOD_STOOL,dialect,khrouj*|khra|5rouj*|toilette*|twalet*|karchi|kerchi + dam|dem|eddam|edem|eddem|edam|damm|demm
+DS_FACE_SWELLING,dialect,wejh*|wjeh*|wajh*|chfay*|chfey*|chfef*|lsen*|lsan*|chwerb*|chwareb*|garjoum*|9arjoum* + manfou*|menfou*|tenfakh*|tenfa5*|tnef*|tnaf*|ennf*|nfa5*|nfakh*|metnaf*|mtnaf*|mnaf*|kbar|kbir*
+DS_SEVERE_ALLERGY,dialect,dokht*|doukh*|do5t*|dakh*|da5*|deyekh*|deye5*|dayekh* + ta7t|t7t|to7t|taht|ta7et|tayeh*|taye7*
+DS_SEVERE_ALLERGY,dialect,ghmit|8mit|ghomi|ghamit
+DS_CONFUSION,dialect,yfi9*|mayfi9*|tfi9*|matfi9*|mafa9*|fa9ch
+DS_CONFUSION,dialect,ykhalet*|tkhalet*|tkhallet*|ykhallet*|ykhalat*|ykharref*|ykharraf*
+DS_SUDDEN_HEADACHE,dialect,rasi|rassi|ras|rasou + yetfar*|yetfaj*|yetfa9*|ytir|ghafla|marra|fjaa|faj2a|fej2a|9wiya|kwiya
+DS_VISION,dialect,nchoufch|nchoufech|manchouf*|ychoufch|ychoufech|maychouf*|matchouf*
+DS_VISION,dialect,nchouf|ychouf + mdhab*|mghab*|zouz|mzaw*|mghawech*
+DS_STIFF_NECK,dialect,ra9abt*|ra9bt*|rgabt*|rgobt*|ragabt* + yebsa*|yabsa*|wa9fa*|mchan*|n7arek*|nharek*|n7arr*
+DS_SELF_HARM,dialect,nmout|nmut + nheb*|n7eb*|nhib*
+DS_SELF_HARM,dialect,n3ich|na3ich + manich|manheb*|man7eb*|mani7eb*|ma7abech*|7abeb|3adch
+DS_SELF_HARM,dialect,no9tel|noktel|na9tel|nektel|nodhreb + rou7i|rouhi|rohi
+DS_POISONING,dialect,chrob*|chrab*|charb*|bla3*|blaa* + javel|jafel|detergent*|pile*
+DS_POISONING,dialect,khdhit*|5dhit*|khdit*|khdha|chrobt|chrabt + barcha|bako|bakou + dwa*|7rabech*|harabech*|comprim*|cachet*
+DS_STROKE,dialect,fommou|fomou|famou|fommi|fom|wejhou|wjehou + me3wej*|m3awej*|t3awej*|ta3wej*|mayel*|nos|noss
+DS_STROKE,dialect,najemch|njemch|ynajemch|manajemch|mayenjemch|nnajamch + ya7ki|yahki|ne7ki|nahki|yetkalem|netkalem
+DS_SEIZURE,dialect,sra3|sara3
+DS_LEG_WEAKNESS,dialect,se9i|sa9i|se9aya|rejli|rejliya + n7esch|nhesch|meyta|mayta
+DS_BLADDER,dialect,nboul|yboul + najemch|njemch|manajemch|nnajamch
+DS_SELF_HARM,dialect,denya|donya|7yet|hyati|7yeti + nensa7*|n7eb|nheb|kreht*|fedit*

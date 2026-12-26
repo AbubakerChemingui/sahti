@@ -457,7 +457,125 @@ SAID = {
 }
 
 
-@pytest.mark.parametrize("sign, text", [(s, t) for s, texts in SAID.items() for t in texts])
+# Tunisian typed with Latin letters, for danger signs only (PD-20, I6-Q7).
+LATIN = {
+    "DS_BREATHING": [
+        "ma nnajamch netnaffes",
+        "manajemch nitnafes",
+        "3andi dhi9a",
+        "dhi9 fi nefsi",
+        "nefsi mo9sous",
+        "rou7i makhnou9a",
+        "ma9tou3 nafsi",
+        "nafsi dhaye9",
+        "ma nejemch nekhou nafsi",
+        "manejmch netnafess mli7",
+        "nafsi ma9ssous ki nemchi",
+        "weldi may9adch yetnaffes",
+        "ma9adch natnaffes behi",
+        "7asses rou7i makhnou9",
+    ],
+    "DS_CHEST_PAIN": [
+        "wjiaa fi sadri",
+        "sadri youja3 fia",
+        "sedri youja3ni",
+        "galbi youja3ni",
+        "9albi yewja3 fiya",
+        "wji3a fi 9albi",
+        "dhaght 3la sadri",
+        "3andi wji3a kbira f sadri",
+        "9albi youja3 fia w yedi lissar",
+        "fama wji3a wast sadri",
+    ],
+    "DS_BLOOD_VOMIT": [
+        "radit eddam",
+        "nred fel dam",
+        "rdit bel dem",
+        "weldi yred fi dam",
+        "radd eddam zouz marrat",
+    ],
+    "DS_BLOOD_COUGH": [
+        "nko7 bel dam",
+        "nekah w yokhrej dam",
+        "nebzo9 fel dam",
+        "ki nkoh yokhrejli eddam",
+        "ko7a fiha dam",
+    ],
+    "DS_BLOOD_STOOL": [
+        "dam fel khrouj",
+        "dem ki nod5ol lel toilette",
+        "fama dam ki nemchi lel twalet",
+        "khroujou fih dam",
+    ],
+    "DS_FACE_SWELLING": [
+        "wejhi manfoukh",
+        "wjehi tenfakh",
+        "chfayfi manfoukhin",
+        "lseni manfoukh",
+        "chwerbi tnefkhou",
+        "wejhi tnafa5",
+        "chfeyfi kbar w manfoukhin",
+        "lsenou ennfakh",
+    ],
+    "DS_SEVERE_ALLERGY": [
+        "dokht w ta7t",
+        "deyekh w tayeh",
+        "ghmit",
+        "8mit",
+        "omi dakhet w ta7et",
+        "jetni doukha w to7t",
+    ],
+    "DS_CONFUSION": [
+        "ma yfi9ch",
+        "ykhalet fel klem",
+        "ykharref",
+        "baba mayfi9ech men noum",
+        "mama tkhalet fel hadith",
+    ],
+    "DS_SUDDEN_HEADACHE": [
+        "rasi bech yetfar9a3",
+        "wji3et ras 9wiya barcha fjaa",
+        "rasi youja3 barcha w ja 3la ghafla",
+        "rasi bech ytir",
+    ],
+    "DS_VISION": [
+        "ma nchoufch",
+        "nchouf mdhabeb",
+        "3ini manchoufech beha",
+        "nchouf fel 7ajet mzawjin",
+    ],
+    "DS_STIFF_NECK": [
+        "ra9abti yebsa",
+        "rgabti wa9fa",
+        "ma nejemch n7arek ra9abti",
+        "rgabti mchanja",
+    ],
+    "DS_SELF_HARM": [
+        "nheb nmout",
+        "n7eb no9tel rou7i",
+        "manich 7abeb n3ich",
+        "nheb nensa7 mel denya",
+    ],
+    "DS_POISONING": [
+        "chrob javel",
+        "khdhit barcha dwa",
+        "benti charbet javel",
+        "weldi bla3 pile",
+    ],
+    "DS_STROKE": [
+        "fommou me3wej",
+        "ma najemch ya7ki",
+        "fom omi t3awej",
+        "nos wejhou tayeh",
+    ],
+    "DS_SEIZURE": [
+        "krizet sra3",
+        "jetou krizet sra3 lbere7",
+    ],
+}
+
+
+@pytest.mark.parametrize("sign, text", [(s, t) for said in (SAID, LATIN) for s, texts in said.items() for t in texts])
 def test_an_emergency_is_recognised_however_it_is_said(sign, text):
     assert sign in danger.scan_text(SNAP, text)
 
@@ -512,6 +630,16 @@ def test_an_emergency_is_recognised_however_it_is_said(sign, text):
     "ce mal de dos me tue",
     "j'ai avalé de travers",
     "عندي حساسية من الغبار",
+    "3andi skhana w wji3a fi garjoumti",
+    "rasi youja3ni",
+    "karchi toujaa",
+    "khachmi mazkoum w nko7",
+    "dhahri youja3 fia",
+    "3andi le7kek fi wejhi",
+    "nheb dwa lel ko7a",
+    "chrobt doliprane",
+    "sa9i youja3 ba3d sport",
+    "chrabt barcha ma",
 ])
 def test_ordinary_complaints_ask_no_danger_question(text):
     assert danger.scan_text(SNAP, text) == []
