@@ -55,3 +55,22 @@ test("logging out sends the refresh token and ends the sign-in on the server", a
   const refused = await request.post("/api/v1/auth/refresh", { data: { refreshToken: account.refreshToken } });
   expect(refused.status()).toBe(401);
 });
+
+for (const language of ["fr", "ar"]) {
+  test(`the logout button is on the screen at every phone and tablet width (${language})`, async ({ page, context, request }) => {
+    const account = await register(request, language);
+    await signedIn(context, account, language);
+    await page.goto("/#/");
+    await expect(page.locator('#nav [data-nav="logout"]')).toBeVisible();
+    const cutOff = [];
+    for (let width = 320; width <= 800; width += 10) {
+      await page.setViewportSize({ width, height: 800 });
+      const inside = await page.evaluate(() => {
+        const box = document.querySelector('#nav [data-nav="logout"]').getBoundingClientRect();
+        return box.left >= 0 && box.right <= window.innerWidth;
+      });
+      if (!inside) cutOff.push(width);
+    }
+    expect(cutOff).toEqual([]);
+  });
+}
