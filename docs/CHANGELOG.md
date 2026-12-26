@@ -41,6 +41,9 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - Screen readers: each screen has one main heading, and the own-words box has a name.
 - Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
 
+### Changed (sign-up on a phone)
+- « Créer mon compte » goes to the form itself. On a phone it stopped at a list of facts, with the form under the edge of the screen. `e2e/tests/what-you-wrote.spec.js` also checks the notes of a result and the name of a danger sign.
+
 ### Documentation
 - User guide: the new notes of a result, the signs that only the text reveals, the 14 screenshots taken again. Test numbers brought up to date.
 

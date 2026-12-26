@@ -734,7 +734,12 @@ function landing(formHtml, bindForm, isLogin) {
   const scrollToEl = (el, then) => {
     if (L.lenis) L.lenis.scrollTo(el, { duration: 1.4, onComplete: then }); else { el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth" }); if (then) setTimeout(then, reduceMotion() ? 0 : 900); }
   };
-  document.getElementById("go-join").onclick = () => scrollToEl(document.getElementById("join"), () => document.getElementById("email").focus({ preventScroll: true }));
+  // On a phone the form comes under a list of facts: go to the form itself, not to the top of the chapter.
+  const joinTarget = () => {
+    const chapter = document.getElementById("join"), form = document.getElementById("email").closest("form");
+    return form.getBoundingClientRect().top - chapter.getBoundingClientRect().top > innerHeight * 0.4 ? form : chapter;
+  };
+  document.getElementById("go-join").onclick = () => scrollToEl(joinTarget(), () => document.getElementById("email").focus({ preventScroll: true }));
   document.getElementById("go-notice").onclick = () => scrollToEl(document.getElementById("notice"));
   document.getElementById("nav-other").onclick = isLogin ? signup : login;
   bindForm();

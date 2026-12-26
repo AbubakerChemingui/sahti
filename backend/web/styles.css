@@ -491,7 +491,7 @@ body.is-landing .topbar { background: var(--paper); border-bottom-color: transpa
 .join2 .facts { list-style: none; padding: 0; margin: 32px 0 0; border-top: 1px solid var(--hair); }
 .join2 .facts li { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--hair); }
 .join2 .facts .mono { color: var(--muted); padding-top: 3px; }
-.join-form { border: 1.5px solid var(--ink); background: var(--box); padding: 28px; }
+.join-form { border: 1.5px solid var(--ink); background: var(--box); padding: 28px; scroll-margin-top: 16px; }
 .join-form .form-title { font-family: var(--display); font-stretch: 72%; font-weight: 800; font-size: 1.8rem; text-transform: uppercase; margin: 0 0 6px; }
 [dir=rtl] .join-form .form-title { font-family: var(--font); text-transform: none; }
 .wordmark { margin-top: clamp(96px, 12vw, 160px); border-top: 1.5px solid var(--ink); padding: 24px 0 16px; overflow: hidden; }
