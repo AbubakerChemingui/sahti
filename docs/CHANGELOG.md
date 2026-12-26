@@ -51,6 +51,8 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 ### Fixed (own words, `I11-Q5`)
 - 67 more ways of saying a symptom are read (« enrhumé », « tordu la cheville », « كرشي جارية »…). For 80 sentences of ordinary patients with the 20 illnesses, the reader now finds something in 78 (59 before). DRAFT, like the other keywords.
 - Nothing is proposed from a vaccine (« vacciné contre la grippe »), from last month, or from a fever that is gone; an illness name alone (« j'ai la grippe ») proposes nothing, because it is not a symptom.
+- **« Depuis plus d'une semaine » is read as 8 days, not 7:** with 7, the rule "more than 7 days → see a doctor" stayed silent. Hours, « ce matin » and Tunisian durations are read too.
+- **A temperature is read** (« j'ai 39,5 », « حرارتي ٤٠ »), as FR-41 step 3b asks: it proposes the fever and the high fever, with limits that are clinical data (`feverFrom`, `highFeverAbove`). « 37,2 de température » no longer proposes a fever.
 - An Arabic word that begins with « و » was cut in two, because « و » also means "and": « حبوب في وجهي » was never read.
 - « œ » and « oe » are the same letter: « mal au coeur », « oeil rouge ». « Mal au cœur » asks the chest question first.
 

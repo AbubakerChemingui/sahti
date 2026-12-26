@@ -294,6 +294,8 @@ KEYS = {"settings.csv": ("key",), "symptom_likelihoods.csv": ("questionCode",),
 SETTINGS = {"uncertainThreshold": (0, 100, True), "stopTarget": (0, 100, False), "epsilon": (0, 1, False),
             "stillLikelyMass": (0, 1, False), "uncertainWeightMarginKg": (0, 200, True),
             "outOfScopePrior": (0, 1, False)}
+# Clinical limits the text reader needs to understand « j'ai 39,5 »; a version without them reads no temperature.
+OPTIONAL_SETTINGS = {"feverFrom": (35, 42, True), "highFeverAbove": (35, 42, True)}
 # A cell a spreadsheet would evaluate as a formula (TC-ADV-04, OWASP "CSV injection").
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
@@ -460,8 +462,10 @@ def _settings(ld: _Loader, snap: Snapshot) -> None:
         snap.settings[r["key"]] = r["value"]
     ld.each("settings.csv", setting)
     numbers = {r["key"]: n for n, r in ld.tables["settings.csv"]}
-    for key, (low, high, low_ok) in SETTINGS.items():
+    for key, (low, high, low_ok) in (SETTINGS | OPTIONAL_SETTINGS).items():
         if key not in snap.settings:
+            if key in OPTIONAL_SETTINGS:
+                continue
             ld.add("settings.csv", None, "key", f"setting {key} is missing")
             continue
         try:

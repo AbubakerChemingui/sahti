@@ -510,3 +510,28 @@ def test_i11q5_mal_au_coeur_is_checked_first():
     "il a eu de la fièvre le mois dernier", "j'ai eu de la fièvre il y a trois mois", "كان عندي حمى الشهر الماضي", "أخذت لقاح الحمى"])
 def test_i11q5_nothing_is_proposed_from_the_past_a_vaccine_or_an_illness_name(text):
     assert [i for i in reader.convert(SNAP, text) if i["questionCode"] != "Q_DURATION_DAYS"] == []
+
+
+# ------------------------------------------------------------------ numbers in the own words (FR-41 step 3b)
+@pytest.mark.parametrize("text, days", [
+    ("je tousse depuis plus d'une semaine", 8), ("depuis plus de 7 jours", 8), ("depuis plus de deux semaines", 15), ("منذ أكثر من أسبوع", 8),
+    ("depuis 24h", 1), ("depuis 48 heures", 2), ("depuis 6 heures", 0), ("depuis ce matin", 0), ("منذ 48 ساعة", 2), ("منذ الصباح", 0),
+    ("من نهارين", 2), ("ليا جمعة", 7), ("هاذي جمعتين", 14), ("depuis douze jours", 12)])
+def test_fr41_more_than_hours_and_tunisian_durations(text, days):
+    assert reader.read_numbers(text) == {"Q_DURATION_DAYS": days}
+
+
+@pytest.mark.parametrize("text, fever, high", [
+    ("j'ai 40 de fièvre", "YES", "YES"), ("39,5 de fièvre", "YES", "YES"), ("température à 38.7", "YES", "NO"), ("39° ce matin", "YES", "NO"),
+    ("fièvre hier 40, aujourd'hui 38", "YES", "YES"), ("حرارتي ٤٠", "YES", "YES"), ("حرارة 38٫5", "YES", "NO"), ("عندي 39 سخانة", "YES", "NO"),
+    ("37,2 de température", None, None), ("fièvre, j'ai 40 ans", "YES", None), ("fièvre depuis 36 heures", "YES", None),
+    ("j'ai de la fièvre et je pèse 41 kg", "YES", None)])
+def test_fr41_a_temperature_is_read_with_the_limits_of_the_data(text, fever, high):
+    read = {i["questionCode"]: i["value"] for i in reader.convert(SNAP, text)}
+    assert (read.get("Q_FEVER"), read.get("Q_HIGH_FEVER")) == (fever, high)
+
+
+def test_fr41_a_version_without_the_two_limits_reads_no_temperature():
+    old = clinical.load_bundle("demo_v1")
+    assert reader.read_temperature(old, "40 de fièvre") == {} and reader.convert(old, "40 de fièvre")
+

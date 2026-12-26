@@ -83,18 +83,23 @@ def _label(clause: str, position: int, keyword: str):
 _NUMBER_WORDS = {
     "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9,
     "dix": 10, "quinze": 15, "ثلاثه": 3, "ثلاث": 3, "اربعه": 4, "اربع": 4, "خمسه": 5, "خمس": 5, "سته": 6, "ست": 6,
-    "سبعه": 7, "سبع": 7, "ثمانيه": 8, "ثماني": 8, "تسعه": 9, "تسع": 9, "عشره": 10, "عشر": 10}
+    "douze": 12, "سبعه": 7, "سبع": 7, "ثمانيه": 8, "ثماني": 8, "تسعه": 9, "تسع": 9, "عشره": 10, "عشر": 10}
 _COUNT = r"(\d{1,2}|" + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True)) + ")"
 # « un jour sur deux » is no duration: "one day" counts only after "since", below.
 _DAYS = re.compile(rf"(?<!\w)(?!une? ){_COUNT}\s*(?:jours?|jrs?|يوم|ايام)")
 # Weeks and months count only after "since": « mon fils de 18 mois » is an age.
 _SINCE = r"(?:depuis|ca fait|il y a|منذ|من)\s+(?:environ |presque |plus d[e'] ?|bientot |حوالي |اكثر من )?"
+# "More than a week" is not 7 days: the rule "more than 7 days → see a doctor" would miss it.
+_MORE_THAN = re.compile(r"plus d(?:e |')\s*$|اكثر من $")
+_HOURS = re.compile(rf"{_SINCE}(\d{{1,3}})\s*(?:heures?|h\b|ساعه|ساعات)")
 _LONG = ((7, re.compile(rf"{_SINCE}{_COUNT}\s*(?:semaines?|اسابيع|اسبوع)")),
          (30, re.compile(rf"{_SINCE}{_COUNT}\s*(?:mois|اشهر|شهر)")))
 # Said without a number, most specific first: « أسبوعين » (two weeks) before « أسبوع » (one).
-_SAID = ((2, re.compile(r"depuis avant[ -]hier|اول امس")), (1, re.compile(r"depuis (?:hier|un jour)|من البارح|(?:منذ|من) (?:ال)?امس")),
-         (2, re.compile(r"(?:منذ|من) يومين")), (14, re.compile(r"(?:منذ|من) اسبوعين")),
-         (7, re.compile(r"(?:منذ|من) اسبوع")), (60, re.compile(r"(?:منذ|من) شهرين")), (30, re.compile(r"(?:منذ|من) شهر")))
+_SAID = ((2, re.compile(r"depuis avant[ -]hier|اول امس")), (0, re.compile(r"depuis (?:ce matin|cette nuit|quelques heures)|(?:منذ|من) (?:هذا )?الصباح")),
+         (2, re.compile(r"من نهارين|ليا نهارين")), (14, re.compile(r"(?:ليا|هاذي|من) جمعتين")), (7, re.compile(r"(?:ليا|هاذي) جمعه")),
+         (1, re.compile(r"depuis (?:hier|un jour)|من البارح|(?:منذ|من) (?:ال)?امس")),
+         (2, re.compile(r"(?:منذ|من) (?:اكثر من )?يومين")), (14, re.compile(r"(?:منذ|من) (?:اكثر من )?اسبوعين")),
+         (7, re.compile(r"(?:منذ|من) (?:اكثر من )?اسبوع")), (60, re.compile(r"(?:منذ|من) (?:اكثر من )?شهرين")), (30, re.compile(r"(?:منذ|من) (?:اكثر من )?شهر")))
 
 
 def _count(written: str) -> int:
@@ -104,15 +109,36 @@ def _count(written: str) -> int:
 def read_numbers(text: str) -> dict:
     """Deterministic number reader: symptom duration in days (FR-41 step 3b). The user confirms it like the rest."""
     norm = normalise(text).translate(_ARABIC_DIGITS)
-    for days, pattern in _LONG:
+    for days, pattern in (*_LONG, (1, _DAYS)):
         if match := pattern.search(norm):
-            return {"Q_DURATION_DAYS": _count(match.group(1)) * days}
-    if match := _DAYS.search(norm):
-        return {"Q_DURATION_DAYS": _count(match.group(1))}
+            more = 1 if _MORE_THAN.search(norm[:match.start(1)]) else 0
+            return {"Q_DURATION_DAYS": _count(match.group(1)) * days + more}
+    if match := _HOURS.search(norm):
+        return {"Q_DURATION_DAYS": int(match.group(1)) // 24}
     for days, pattern in _SAID:
-        if pattern.search(norm):
-            return {"Q_DURATION_DAYS": days}
+        if match := pattern.search(norm):
+            return {"Q_DURATION_DAYS": days + ("اكثر من" in match.group())}
     return {}
+
+
+# A body temperature: a number from 34 to 43 next to a word for fever, or to a degree sign. Never an age or a weight.
+_T = r"(?<![\d.,])((?:3[4-9]|4[0-3])(?:[.,]\d)?)"
+_NOT_T = r"(?![\d.,]*\d)(?!\s*(?:ans?|kg|kilos?|jours?|mois|heures?|h|semaines?|سن\w*|عام\w*|كغ|كيلو|يوم\w*|ايام|شهر\w*|ساع\w*|%)\b)"
+_HEAT = r"(?:fievre|temperature|حرار\w*|سخان\w*|حمي|حمه)"
+_TEMPERATURE = re.compile(rf"{_HEAT}\D{{0,20}}{_T}{_NOT_T}|{_T}\s*(?:°|degres?|de fievre|de temperature|درج\w*|حرار\w*|سخان\w*)")
+
+
+def read_temperature(snap: Snapshot, text: str) -> dict:
+    """Fever and high fever from a temperature. The two limits are clinical data (settings.csv); without them, nothing."""
+    if not {"feverFrom", "highFeverAbove"} <= set(snap.settings):
+        return {}
+    norm = normalise(text).translate(_ARABIC_DIGITS).replace("٫", ".")
+    said = [float((a or b).replace(",", ".")) for a, b in _TEMPERATURE.findall(norm)]
+    if not said:
+        return {}
+    if max(said) < snap.setting("feverFrom"):
+        return {"Q_FEVER": _UNSURE}   # « 37,2 de température »: the word alone would have proposed a fever
+    return {"Q_FEVER": YES, "Q_HIGH_FEVER": YES if max(said) > snap.setting("highFeverAbove") else NO}
 
 
 def convert(snap: Snapshot, text: str) -> list:
@@ -132,6 +158,6 @@ def convert(snap: Snapshot, text: str) -> list:
             if position >= 0:
                 found[code] = _label(clause, position, keyword)
                 break
-    found = {code: value for code, value in found.items() if value is not _UNSURE}
-    found.update({k: v for k, v in read_numbers(text).items() if k in snap.questions})
+    found.update(read_temperature(snap, text) | read_numbers(text))
+    found = {code: value for code, value in found.items() if value is not _UNSURE and code in snap.questions}
     return [{"questionCode": q, "value": v} for q, v in found.items()]
