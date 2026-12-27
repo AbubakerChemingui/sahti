@@ -1,17 +1,29 @@
 """SQLite persistence for the course demo (design ADR-13): portable SQL only, one data-access module."""
 from __future__ import annotations
 
+import os
 import sqlite3
 import threading
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
+# Columns named *_enc are sealed and *_key or *_hash are hashes made with a key that is not here (app/vault.py).
+# These two are apart because `vault.unlock` makes them again when it seals a database of before 2026-12-27.
+TABLES = {
+    "users": """(
+    id TEXT PRIMARY KEY, email_key TEXT UNIQUE NOT NULL, email_enc TEXT NOT NULL, password_hash TEXT NOT NULL,
     language TEXT NOT NULL, consent_at TEXT, disclaimer_at TEXT, audit_key TEXT NOT NULL, created_at TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'USER', disclaimer_version TEXT);
+    role TEXT NOT NULL DEFAULT 'USER', disclaimer_version TEXT)""",
+    # status: IN_PROGRESS, ABANDONED or DONE. How it ended, which says something about the person, is in state_enc.
+    "consultations": """(
+    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, profile_id TEXT NOT NULL, status TEXT NOT NULL,
+    started_at TEXT NOT NULL, completed_at TEXT, state_enc TEXT NOT NULL, version INTEGER NOT NULL,
+    expiry_notified INTEGER NOT NULL DEFAULT 0)""",
+}
+SCHEMA = "".join(f"CREATE TABLE IF NOT EXISTS {name} {columns};\n" for name, columns in TABLES.items()) + """
 DROP TABLE IF EXISTS sessions;
+CREATE TABLE IF NOT EXISTS password_resets (
+    email_key TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at TEXT NOT NULL, tries INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     token_hash TEXT PRIMARY KEY, session_id TEXT NOT NULL, user_id TEXT NOT NULL, expires_at TEXT NOT NULL,
     used_at TEXT);
@@ -24,10 +36,6 @@ CREATE TABLE IF NOT EXISTS rate_counters (
 CREATE TABLE IF NOT EXISTS profiles (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, relation TEXT NOT NULL, data_enc TEXT NOT NULL,
     version INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS consultations (
-    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, profile_id TEXT NOT NULL, status TEXT NOT NULL,
-    result_type TEXT, started_at TEXT NOT NULL, completed_at TEXT, state_enc TEXT NOT NULL, version INTEGER NOT NULL,
-    expiry_notified INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS idempotency_keys (
     consultation_id TEXT NOT NULL, idem_key TEXT NOT NULL, request_hash TEXT NOT NULL, response_enc TEXT NOT NULL,
     created_at TEXT NOT NULL, PRIMARY KEY (consultation_id, idem_key));
@@ -75,31 +83,64 @@ class Transaction:
     def all(self, sql: str, params: tuple = ()) -> list:
         return self._conn.execute(sql, params).fetchall()
 
+    def has_column(self, table: str, column: str) -> bool:
+        """A portable check (ADR-13: no database-specific SQL such as PRAGMA)."""
+        try:
+            self._conn.execute(f"SELECT {column} FROM {table} LIMIT 0")
+            return True
+        except sqlite3.OperationalError:
+            return False
+
+
+def file_of(url: str) -> Path | None:
+    """The file of a SQLite address, or None for a database in memory."""
+    path = url.replace("sqlite:///", "", 1) if url.startswith("sqlite:///") else url
+    return None if path == ":memory:" else Path(path)
+
+
+def _private(path: Path) -> None:
+    """Only the computer account that runs the server can open the file. SQLite gives its journal the same rights.
+    Windows has no such modes: there the rights of the folder apply."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
+        with suppress(PermissionError):   # a file of another account, which that account must close itself
+            path.chmod(0o600)
+
 
 class Database:
     def __init__(self, url: str):
-        path = url.replace("sqlite:///", "", 1) if url.startswith("sqlite:///") else url
-        if path != ":memory:":
-            Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(path, check_same_thread=False)
+        path = file_of(url)
+        if path is not None:
+            _private(path)
+        self._conn = sqlite3.connect(path or ":memory:", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._lock = threading.Lock()
         with self._lock:
+            # SQLite only: what is deleted is overwritten in the file, not just marked as free (FR-04, AC-03).
+            self._conn.execute("PRAGMA secure_delete = ON")
             self._conn.executescript(SCHEMA)
+            tables = Transaction(self._conn)
             for table, column, definition, *backfill in MIGRATIONS:
-                try:  # portable column check (ADR-13: no database-specific SQL such as PRAGMA)
-                    self._conn.execute(f"SELECT {column} FROM {table} LIMIT 0")
-                except sqlite3.OperationalError:
+                if not tables.has_column(table, column):
                     self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
                     for sql in backfill:
                         self._conn.execute(sql)
             self._conn.commit()
 
+    def compact(self) -> None:
+        """Write the file again without its free pages, which can hold what was deleted before `secure_delete`."""
+        with self._lock:
+            self._conn.execute("VACUUM")
+
     @contextmanager
-    def transaction(self):
-        """One atomic unit (DR-05: the activation and its audit event are written together)."""
+    def transaction(self, alone: bool = False):
+        """One atomic unit (DR-05: the activation and its audit event are written together). `alone`: no other process
+        writes between its first read and its end, and changes of the tables are part of it too."""
         with self._lock:
             try:
+                if alone:
+                    self._conn.execute("BEGIN IMMEDIATE")
                 yield Transaction(self._conn)
                 self._conn.commit()
             except BaseException:

@@ -1,7 +1,8 @@
 from app.config import Settings
 
 
-def test_defaults_are_local_demo(monkeypatch):
+def test_defaults_are_local_demo(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)   # the keys of a local installation are written next to its database
     monkeypatch.delenv("SAHTI_DATABASE_URL", raising=False)
     monkeypatch.delenv("SAHTI_PUBLIC_DEPLOYMENT", raising=False)
     monkeypatch.setattr("app.config._load_dotenv", lambda: None)

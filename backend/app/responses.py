@@ -85,6 +85,12 @@ class RegisterOut(TokensOut):
     consentActive: bool
 
 
+class PasswordResetRequestedOut(Out):
+    """API-04: the same reply whether the email has an account or not."""
+    codeValidMinutes: int
+    delivery: Literal["EMAIL", "OUTBOX"]   # OUTBOX: no mailbox is set, the message is in a folder on the server
+
+
 class MeOut(Out):
     userId: str
     email: str

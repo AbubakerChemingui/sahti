@@ -11,6 +11,12 @@ from app.config import Settings
 from app.main import create_app
 
 
+# What a public deployment must bring (SEC-07): keys of its own, and a mailbox for the reset codes.
+PUBLIC = {"public_deployment": True, "encryption_secret": "a-random-key-of-forty-characters-or-more",
+          "jwt_secret": "another-random-key-of-forty-characters-too", "smtp_host": "smtp.example.tn",
+          "mail_from": "Sahti <sahti@example.tn>"}
+
+
 @pytest.fixture()
 def client(tmp_path):
     settings = Settings(database_url=f"sqlite:///{tmp_path}/test.db", public_deployment=False,
@@ -202,9 +208,7 @@ def test_expired_consultation_is_reported_once(client):
 
 
 def test_draft_data_is_refused_in_a_public_deployment(tmp_path):
-    settings = Settings(database_url=f"sqlite:///{tmp_path}/p.db", public_deployment=True,
-                        encryption_secret="test-only-key", clinical_bundle="demo_v1", jwt_secret="test-only-jwt-secret")
-    client = TestClient(create_app(settings))
+    client = TestClient(create_app(Settings(database_url=f"sqlite:///{tmp_path}/p.db", clinical_bundle="demo_v1", **PUBLIC)))
     assert client.get("/api/v1/health").json()["activeDataVersion"] is None
     headers, _ = register(client)
     response = client.get("/api/v1/profiles", headers=headers)
@@ -241,7 +245,7 @@ def test_an_unexpected_error_is_logged_once_with_ids_hashed_and_without_its_mess
     records = [r for r in caplog.records if r.name != "httpx"]   # httpx: the test client's own log of its requests
     text = "\n".join(caplog.handler.format(r) for r in records)   # with any traceback a record carries
     assert cid not in text and "SECRETMARK" not in text and "38,5" not in text
-    hashed = "#" + main._short_hash(cid)
+    hashed = "#" + client.app.state.api.vault.log_hash(cid)
     errors = [r.getMessage() for r in records if r.levelname == "ERROR"]
     assert len(errors) == 1, errors
     assert all(part in errors[0] for part in ("E-SYS-001", f"GET /api/v1/consultations/{hashed}", "ValueError",

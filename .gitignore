@@ -73,9 +73,11 @@ env/
 models/
 data/raw/
 
-# Local SQLite database of the demo (contains health data — never commit)
+# Local SQLite database of the demo (contains health data — never commit), its key (*.key, above) and the messages
+# that the app writes when no mailbox is set
 *.db
 *.sqlite3
+outbox/
 
 # Browser tests (e2e/): the throwaway database and Playwright's reports
 e2e/.tmp/

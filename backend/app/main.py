@@ -20,7 +20,7 @@ from pathlib import Path, PurePosixPath
 
 from typing import Literal, NoReturn
 
-from fastapi import Depends, FastAPI, Query, Request, Security
+from fastapi import BackgroundTasks, Depends, FastAPI, Query, Request, Security
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
@@ -33,24 +33,30 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import __version__, limits, observability, profiles
 from app.clinical import BundleError, Snapshot
 from app.clinical_service import ActivationRefused, ClinicalDataService, UnknownImport, write_audit
-from app.config import Settings, _flag
+from app.config import DEMO_ENCRYPTION_KEY, Settings, _flag
 from app.db import Conflict, Database
 from app.engine import consultation as cons, rules
 from app.engine.consultation import ConsultationError
+from app.mailer import Mailer
 from app.responses import (AcknowledgementOut, ActivationOut, AuditLogOut, ConsentOut, ConsultationOut,
                            ConsultationStateOut, DescriptionOut, DisclaimerAckOut, ErrorOut, HealthOut, HistoryOut,
-                           ImportCreatedOut, ImportReportOut, LanguageOut, MeOut, ProfileCreatedOut, ProfileOut,
-                           ProfilesOut, RegisterOut, ResultOut, TermSearchOut, TermsOut, TokensOut, VersionOut)
+                           ImportCreatedOut, ImportReportOut, LanguageOut, MeOut, PasswordResetRequestedOut,
+                           ProfileCreatedOut, ProfileOut, ProfilesOut, RegisterOut, ResultOut, TermSearchOut, TermsOut,
+                           TokensOut, VersionOut)
 from app.schemas import (AnswerIn, ConfirmationsIn, ConsentGrantIn, DescriptionIn, DisclaimerAckIn, EmptyIn,
-                         LanguageIn, LoginIn, LogoutIn, PasswordIn, ProfileIn, ProfileUpdateIn, RefreshIn, RegisterIn,
-                         StartIn, TermSearchIn)
-from app.security import (ACCESS_SECONDS, FieldCipher, hash_password, keyed_hash, new_token, read_access_token,
-                          sign_access_token, token_hash, verify_password)
+                         LanguageIn, LoginIn, LogoutIn, PasswordIn, PasswordResetIn, PasswordResetRequestIn, ProfileIn,
+                         ProfileUpdateIn, RefreshIn, RegisterIn, StartIn, TermSearchIn)
+from app.security import (ACCESS_SECONDS, RESET_DIGITS, easy_to_guess, hash_password, keyed_hash, new_reset_code,
+                          new_token, outdated, read_access_token, sign_access_token, token_hash, typed_code,
+                          verify_password)
 from app.terms import close_names, common_first, matched_name, recognise, search
+from app.vault import tidy_email, unlock
 
 CONSENT_VERSION, DISCLAIMER_VERSION = "c-1", "d-1"
 EXPIRY_HOURS, REFRESH_DAYS = 24, 30   # SEC-01: refresh tokens last 30 days, rotated on every use
 IDEMPOTENCY_HOURS = 24                # stored replies kept for retries (§14.3); a consultation expires after 24 h
+# API-04 / API-31 (I11-Q13): 5 tries at 8 digits, 3 codes an hour. Someone who tries without rest is right once in 760 years.
+RESET_MINUTES, RESET_TRIES, RESETS_PER_HOUR = 15, 5, 3
 MB = 1024 * 1024
 MAX_BODY_BYTES = 1 * MB               # SEC-09 [Proposed]: every request body; imports up to MAX_UPLOAD_BYTES
 # Clinical data upload (API-22): a bundle is ~20 small CSV files. Larger bodies are refused (TC-SEC-09).
@@ -114,11 +120,15 @@ MESSAGES = {  # SRS §14.2 (drafts; Arabic needs native review, DQ-03)
     "E-VAL-001": ("Vérifiez ce champ.", "يرجى التحقق من هذا الحقل."),
     "E-VAL-002": ("Cette valeur n'est pas acceptée.", "هذه القيمة غير مقبولة."),
     "E-VAL-003": ("Langue non prise en charge.", "اللغة غير مدعومة."),
+    "E-VAL-004": ("Ce mot de passe est trop facile à deviner. Choisissez-en un autre.",
+                  "كلمة المرور هذه سهلة التخمين. اختر كلمة أخرى."),
     "E-AUTH-001": ("Veuillez vous reconnecter.", "يرجى تسجيل الدخول مجددًا."),
     "E-AUTH-002": ("Accès refusé.", "الوصول مرفوض."),
     "E-AUTH-003": ("Email ou mot de passe incorrect.", "البريد الإلكتروني أو كلمة المرور غير صحيحة."),
     "E-AUTH-004": ("Ce compte existe déjà.", "هذا الحساب موجود بالفعل."),
     "E-AUTH-005": ("Cette application est réservée aux adultes.", "هذا التطبيق مخصص للبالغين فقط."),
+    "E-AUTH-006": ("Code incorrect ou expiré. Vérifiez-le ou demandez-en un autre.",
+                   "الرمز غير صحيح أو انتهت صلاحيته. تحقق منه أو اطلب رمزًا آخر."),
     "E-CONS-001": ("Votre accord est nécessaire pour enregistrer vos données de santé.", "موافقتك ضرورية لحفظ بياناتك الصحية."),
     "E-CONS-002": ("Veuillez lire et accepter l'avertissement.", "يرجى قراءة التنبيه والموافقة عليه."),
     "E-CONS-003": ("Consultation introuvable.", "الاستشارة غير موجودة."),
@@ -146,16 +156,6 @@ def _iso(dt: datetime) -> str:
     return dt.isoformat(timespec="seconds")
 
 
-def _short_hash(value: str) -> str:
-    """consultationHash for logs (SRS §14.4): never the raw id, never a user id."""
-    return hashlib.sha256(value.encode()).hexdigest()[:12]
-
-
-def _hashed_path(path: str) -> str:
-    """A path for a log line, with each id replaced by its hash (NFR-09, §14.4)."""
-    return re.sub(r"[0-9a-f]{32}", lambda m: "#" + _short_hash(m.group(0)), path)
-
-
 _APP_DIR = Path(__file__).resolve().parent
 
 
@@ -174,7 +174,7 @@ def _where(exc: BaseException) -> str:
 
 
 class Api:
-    """Holds the settings, the database, the cipher and the active clinical snapshot.
+    """Holds the settings, the database, the vault that seals its records and the active clinical snapshot.
 
     The active data is the version the database marks ACTIVE (API-24), or else the bundle folder named
     by SAHTI_CLINICAL_BUNDLE (the DRAFT demo). ``snap`` reads it on every use, so an activation done by
@@ -184,12 +184,27 @@ class Api:
     def __init__(self, settings: Settings):
         self.settings = settings.check()
         self.db = Database(settings.database_url)
-        self.cipher = FieldCipher(settings.encryption_secret)
+        self.vault = unlock(self.db, settings.encryption_secret, (*settings.former_secrets, DEMO_ENCRYPTION_KEY))
+        self.mailer = Mailer(settings)
         self.clinical = ClinicalDataService(self.db, settings.public_deployment, settings.clinical_bundle)
         self.data_error = None
         # Unknown emails are checked against this hash, so a login takes as long whether the account exists or not.
         self.dummy_hash = hash_password(new_token())
         _ = self.snap  # load and validate now, so a problem is logged at start-up
+
+    def seal_profile(self, data: dict, profile_id: str, user_id: str) -> str:
+        return self.vault.seal(data, "profiles", profile_id, user_id)
+
+    def open_profile(self, row) -> dict:
+        return self.vault.open(row["data_enc"], "profiles", row["id"], row["user_id"])
+
+    def seal_consultation(self, state: dict, consultation_id: str, user_id: str) -> str:
+        return self.vault.seal(state, "consultations", consultation_id, user_id)
+
+    def open_consultation(self, row) -> dict:
+        """The state, with the status to show: the row says only that it is over, the state says how it ended."""
+        state = self.vault.open(row["state_enc"], "consultations", row["id"], row["user_id"])
+        return {**state, "status": "ABANDONED"} if row["status"] == "ABANDONED" else state
 
     @property
     def snap(self) -> Snapshot | None:
@@ -208,6 +223,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api = Api(settings or Settings.from_env())
     app = FastAPI(title="Sahti API", version=__version__, responses={"default": ERROR_REPLY})
     app.state.api = api
+    log_hash = api.vault.log_hash   # consultationHash and the like (§14.4): never the raw id, never a user id
+
+    def hashed_path(path: str) -> str:
+        """A path for a log line, with each id replaced by its hash (NFR-09, §14.4)."""
+        return re.sub(r"[0-9a-f]{32}", lambda m: "#" + log_hash(m.group(0)), path)
+
     app.add_middleware(GZipMiddleware, minimum_size=1024)   # text assets and JSON are sent compressed
 
     # ------------------------------------------------------------------ errors and logging
@@ -225,7 +246,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def error(request: Request, code: str, status: int, detail: str | None = None, details=None,
               headers: dict | None = None) -> JSONResponse:
         fr, ar = MESSAGES.get(code, MESSAGES["E-SYS-001"])
-        lang = getattr(request.state, "lang", "fr")
+        # Before anyone is signed in, the language is the one the client asks for (US-10: errors in the user's language).
+        lang = getattr(request.state, "lang", None) or request.headers.get("accept-language", "fr")[:2].lower()
         tid = trace_id(request)
         request.state.error_code = code   # for the request's log event (§14.4, §15.1)
         body = {"code": code, "message": ar if lang == "ar" else fr, "traceId": tid}
@@ -277,7 +299,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def unexpected(request: Request, exc: Exception) -> JSONResponse:
         """NFR-09 / §14.4: an unexpected error is logged once, with its code, the path with ids hashed, its type and
         where it was raised. Never its message, which can hold a value from the request."""
-        log.error("unexpected error E-SYS-001 %s %s %s at %s trace=%s", request.method, _hashed_path(request.url.path),
+        log.error("unexpected error E-SYS-001 %s %s %s at %s trace=%s", request.method, hashed_path(request.url.path),
                   type(exc).__name__, _where(exc), trace_id(request))
         return error(request, "E-SYS-001", 500)
 
@@ -328,7 +350,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"   # health data: never kept by a browser or a proxy
         if request.url.path.startswith("/api/"):
             # Path with ids hashed, status and latency only — never a body (NFR-09).
-            path = _hashed_path(request.url.path)
+            path = hashed_path(request.url.path)
             latency = (time.perf_counter() - start) * 1000
             log.info("%s %s %s %.0fms trace=%s", request.method, path, response.status_code, latency, tid,
                      extra=observability.fields_of(
@@ -369,7 +391,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fail("E-AUTH-001", 401)
         request.state.lang = row["language"]
         bucket, limit = ("lookup:", 4) if lookup else ("user:", 1)
-        throttle(bucket + _short_hash(row["id"]), limit * api.settings.user_requests_per_minute, 60)
+        throttle(bucket + log_hash(row["id"]), limit * api.settings.user_requests_per_minute, 60)
         if role is not None and row["role"] != role:
             fail("E-AUTH-002", 403)
         if need_disclaimer and row["disclaimer_version"] != DISCLAIMER_VERSION:   # FR-05: a new version blocks
@@ -438,6 +460,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """The email's hash for the lockout counters and the security log (SEC-02, SEC-13)."""
         return keyed_hash(api.settings.jwt_secret, "account:" + email)
 
+    def account_of(email: str):
+        return api.db.one("SELECT * FROM users WHERE email_key = ?", (api.vault.email_key(email),))
+
+    def email_of(user) -> str:
+        return api.vault.open(user["email_enc"], "users", user["id"])
+
+    def checked_email(typed: str) -> str:
+        """§8.5: the email as it is stored and written to."""
+        email = tidy_email(typed)
+        if len(email) > 254 or not _EMAIL.match(email):
+            invalid("email", "a valid email address of at most 254 characters")
+        return email
+
+    def check_new_password(field: str, password: str, email: str) -> None:
+        """§8.5. Only when a password is chosen: an older one still opens its account."""
+        if not 8 <= len(password) <= 128:
+            invalid(field, "8–128 characters")
+        if easy_to_guess(password, email):
+            invalid(field, "among the first ones that are tried", "E-VAL-004")
+
     def check_password(account: str, password: str, password_hash: str | None, now: datetime) -> None:
         """SEC-02: 5 wrong passwords for an account within 15 min lock it for 15 min (429 E-SYS-002), wherever the
         password is asked. `password_hash` is None for an unknown email, which gets the same answer in the same time."""
@@ -479,7 +521,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         row = api.db.one("SELECT * FROM profiles WHERE id = ? AND user_id = ?", (profile_id, user["id"]))
         if row is None:
             fail("E-CONS-004", 404, "profile not found")
-        return api.cipher.decrypt(row["data_enc"]), row["version"]
+        return api.open_profile(row), row["version"]
 
     def load_profile(user, profile_id: str) -> dict:
         return load_profile_version(user, profile_id)[0]
@@ -496,25 +538,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             row = api.db.one(query, (consultation_id, user["id"]))
         if row is None:
             fail("E-CONS-003", 404)
-        state = api.cipher.decrypt(row["state_enc"])
+        state = api.open_consultation(row)
         if row["status"] == "IN_PROGRESS":   # a finished one stays as it was shown (FR-37)
             state["language"] = user["language"]   # FR-38: changed on the way → the next question follows
         return row, state
 
-    def commit(row_id: str, state: dict, version: int, key: str | None = None, fingerprint: str | None = None,
+    def commit(user, row_id: str, state: dict, version: int, key: str | None = None, fingerprint: str | None = None,
                reply: dict | None = None, raised=()) -> bool:
         """Save the state if nobody changed the consultation since it was read (optimistic check on `version`),
         together with the Idempotency-Key and its reply, and the audit event of the danger signs this step raised.
         False = it changed meanwhile: read it again and retry."""
-        now = _now()
-        completed = _iso(now) if state["status"] != "IN_PROGRESS" else None
-        result_type = (state.get("result") or {}).get("resultType")
+        now, running = _now(), state["status"] == "IN_PROGRESS"
         with api.db.transaction() as tx:
-            saved = tx.execute("UPDATE consultations SET status = ?, result_type = ?, "
-                               "completed_at = COALESCE(completed_at, ?), state_enc = ?, version = ? "
-                               "WHERE id = ? AND version = ?",
-                               (state["status"], result_type, completed, api.cipher.encrypt(state), version + 1,
-                                row_id, version))
+            saved = tx.execute("UPDATE consultations SET status = ?, completed_at = COALESCE(completed_at, ?), "
+                               "state_enc = ?, version = ? WHERE id = ? AND version = ?",
+                               ("IN_PROGRESS" if running else "DONE", None if running else _iso(now),
+                                api.seal_consultation(state, row_id, user["id"]), version + 1, row_id, version))
             if saved.rowcount != 1:
                 return False
             if raised:   # SEC-14 / FR-17: sign codes only, no answers, and nothing that points to a person or to
@@ -527,7 +566,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                            (_iso(now - timedelta(hours=IDEMPOTENCY_HOURS)),))
                 tx.execute("INSERT INTO idempotency_keys (consultation_id, idem_key, request_hash, response_enc, "
                            "created_at) VALUES (?, ?, ?, ?, ?)",
-                           (row_id, key, fingerprint, api.cipher.encrypt(reply), _iso(now)))
+                           (row_id, key, fingerprint, api.vault.seal(reply, "idempotency_keys", row_id, key),
+                            _iso(now)))
         return True
 
     def idempotency_key(request: Request, required: bool) -> str | None:
@@ -559,8 +599,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                           "ORDER BY started_at DESC", (profile_id,))
 
     def known_names(user) -> list:
-        rows = api.db.all("SELECT data_enc FROM profiles WHERE user_id = ?", (user["id"],))
-        return [api.cipher.decrypt(r["data_enc"])["fullName"] for r in rows]
+        rows = api.db.all("SELECT * FROM profiles WHERE user_id = ?", (user["id"],))
+        return [api.open_profile(r)["fullName"] for r in rows]
 
     def expire_old(user) -> None:
         """FR-23: an unfinished consultation older than 24 h becomes ABANDONED."""
@@ -572,7 +612,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if tx.execute("UPDATE consultations SET status = 'ABANDONED', version = version + 1 WHERE id = ? "
                               "AND status = 'IN_PROGRESS'", (row["id"],)).rowcount:
                     abandoned.append(row["id"])
-        events_safely(lambda: [observability.emit("consultation.abandoned", consultationHash=_short_hash(c))
+        events_safely(lambda: [observability.emit("consultation.abandoned", consultationHash=log_hash(c))
                                for c in abandoned])
 
     # ------------------------------------------------------------------ health and auth
@@ -588,27 +628,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def register(body: RegisterIn, request: Request):
         """API-01. The schema has checked the fields and the language (E-VAL-003)."""
         lang = request.state.lang = body.language
-        email, password = body.email.strip().lower(), body.password
-        if len(email) > 254 or not _EMAIL.match(email):
-            invalid("email", "a valid email address of at most 254 characters")
-        if not 8 <= len(password) <= 128:
-            invalid("password", "8–128 characters")
+        email, password = checked_email(body.email), body.password
+        check_new_password("password", password, email)
         if body.isAdultConfirmed is not True:
             fail("E-AUTH-005", 403)
         consented = body.consent.granted is True
         if body.disclaimerVersion != DISCLAIMER_VERSION:
             fail("E-CONS-002", 403)
-        if api.db.one("SELECT id FROM users WHERE email = ?", (email,)):
+        email_key = api.vault.email_key(email)
+        if api.db.one("SELECT id FROM users WHERE email_key = ?", (email_key,)):
             fail("E-AUTH-004", 409)
         user_id, now = uuid.uuid4().hex, _iso(_now())
         account = {"id": user_id, "audit_key": uuid.uuid4().hex}
         password_hash = hash_password(password)   # slow on purpose, so not while the database is locked
         try:
             with api.db.transaction() as tx:   # the account, its audit events (SEC-14) and its first sign-in together
-                tx.execute("INSERT INTO users (id, email, password_hash, language, consent_at, disclaimer_at, "
-                           "disclaimer_version, audit_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                           (user_id, email, password_hash, lang, now if consented else None, now, DISCLAIMER_VERSION,
-                            account["audit_key"], now))
+                tx.execute("INSERT INTO users (id, email_key, email_enc, password_hash, language, consent_at, "
+                           "disclaimer_at, disclaimer_version, audit_key, created_at) "
+                           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                           (user_id, email_key, api.vault.seal(email, "users", user_id), password_hash, lang,
+                            now if consented else None, now, DISCLAIMER_VERSION, account["audit_key"], now))
                 audit(tx, "REGISTER")
                 if consented:
                     consent_event(tx, account, body.consent.textVersion, lang)
@@ -622,11 +661,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/v1/auth/login", responses={200: {"model": TokensOut}}, dependencies=[Depends(throttle_ip)])
     def login(body: LoginIn):
         """API-02, with the lockout of SEC-02."""
-        email = body.email.strip().lower()
-        account, now = account_hash(email), _now()
-        row = api.db.one("SELECT * FROM users WHERE email = ?", (email,))
+        account, now = account_hash(tidy_email(body.email)), _now()
+        row = account_of(body.email)
         check_password(account, body.password, row["password_hash"] if row else None, now)
         limits.forget(api.db, account)
+        if outdated(row["password_hash"]):   # the password is known at this moment only
+            api.db.execute("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
+                           (hash_password(body.password), row["id"], row["password_hash"]))
         api.db.execute("DELETE FROM refresh_tokens WHERE expires_at <= ?", (_iso(now),))   # housekeeping
         security_log.info("login.success account=%s", account)
         return issue_tokens(row["id"])
@@ -650,9 +691,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     tx.execute("DELETE FROM refresh_tokens WHERE session_id = ?", (row["session_id"],))
         if pair is None:
             if row is not None and row["expires_at"] > now:
-                security_log.warning("token.reuse session=%s", _short_hash(row["session_id"]))
+                security_log.warning("token.reuse session=%s", log_hash(row["session_id"]))
             fail("E-AUTH-001", 401)
-        security_log.info("token.refresh session=%s", _short_hash(row["session_id"]))
+        security_log.info("token.refresh session=%s", log_hash(row["session_id"]))
         return pair
 
     @app.post("/api/v1/auth/logout", status_code=204)
@@ -667,12 +708,64 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             session_id = row["session_id"] if row else None
         if session_id:
             api.db.execute("DELETE FROM refresh_tokens WHERE session_id = ?", (session_id,))
-            security_log.info("logout session=%s", _short_hash(session_id))
+            security_log.info("logout session=%s", log_hash(session_id))
         return Response(status_code=204)
+
+    @app.post("/api/v1/auth/password-reset-requests", status_code=202,
+              responses={202: {"model": PasswordResetRequestedOut}}, dependencies=[Depends(throttle_ip)])
+    def request_password_reset(body: PasswordResetRequestIn, background: BackgroundTasks):
+        """API-04: a code for the email, if it has an account. An email without one gets the same reply, after the same
+        work and with the same limit, so nobody learns who uses the app. The message goes out after the reply."""
+        email, now = checked_email(body.email), _now()
+        account, email_key = account_hash(email), api.vault.email_key(email)
+        throttle("reset:" + account, RESETS_PER_HOUR, 3600)
+        user, code = account_of(email), new_reset_code()
+        # Without an account, the hash of something that nobody can type is kept, so API-31 answers the same as well.
+        kept = api.vault.lookup("reset", email_key, code if user else new_token())
+        with api.db.transaction() as tx:
+            tx.execute("DELETE FROM password_resets WHERE expires_at <= ? OR email_key = ?", (_iso(now), email_key))
+            tx.execute("INSERT INTO password_resets (email_key, code_hash, expires_at, tries) VALUES (?, ?, ?, 0)",
+                       (email_key, kept, _iso(now + timedelta(minutes=RESET_MINUTES))))
+        security_log.info("password.reset_requested account=%s", account)
+        if user:
+            background.add_task(api.mailer.send_code, email, user["language"], code, RESET_MINUTES)
+        return {"codeValidMinutes": RESET_MINUTES, "delivery": api.mailer.delivery}
+
+    @app.post("/api/v1/auth/password-resets", status_code=204, dependencies=[Depends(throttle_ip)])
+    def reset_password(body: PasswordResetIn, background: BackgroundTasks):
+        """API-31: a new password with the code of the message. The code serves once, for 15 minutes, and allows 5 tries.
+        Every device is signed out, and the owner is told by email. A wrong code, an old one, one tried too often and an
+        email without an account get the same answer (E-AUTH-006)."""
+        email, code, now = checked_email(body.email), typed_code(body.code), _now()
+        account, email_key = account_hash(email), api.vault.email_key(email)
+        check_new_password("newPassword", body.newPassword, email)
+        if len(code) != RESET_DIGITS:   # not a guess: a digit was forgotten
+            invalid("code", f"{RESET_DIGITS} digits")
+        password_hash = hash_password(body.newPassword)   # slow on purpose, so not while the database is locked
+        typed, user = api.vault.lookup("reset", email_key, code), None
+        with api.db.transaction() as tx:
+            # The try is counted before the code is compared, so sending many at once gives no more tries.
+            counted = tx.execute("UPDATE password_resets SET tries = tries + 1 WHERE email_key = ? AND tries < ? "
+                                 "AND expires_at > ?", (email_key, RESET_TRIES, _iso(now))).rowcount
+            kept = tx.one("SELECT code_hash FROM password_resets WHERE email_key = ?", (email_key,)) if counted else None
+            if kept and hmac.compare_digest(kept["code_hash"], typed):
+                user = tx.one("SELECT * FROM users WHERE email_key = ?", (email_key,))
+            if user:
+                tx.execute("DELETE FROM password_resets WHERE email_key = ?", (email_key,))
+                tx.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user["id"]))
+                tx.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user["id"],))
+                audit(tx, "PASSWORD_CHANGED", user)
+        if not user:
+            security_log.warning("password.reset_failed account=%s", account)
+            fail("E-AUTH-006", 401)
+        limits.forget(api.db, account)
+        security_log.info("password.changed account=%s", account)
+        background.add_task(api.mailer.send_changed, email, user["language"])
+        return Response(status_code=204, background=background)
 
     @app.get("/api/v1/me", responses={200: {"model": MeOut}})
     def me(user=ACCOUNT):
-        return {"userId": user["id"], "email": user["email"], "language": user["language"],
+        return {"userId": user["id"], "email": email_of(user), "language": user["language"],
                 "consentActive": bool(user["consent_at"]),
                 "disclaimerVersionAcknowledged": user["disclaimer_version"],
                 "currentDisclaimerVersion": DISCLAIMER_VERSION}
@@ -713,8 +806,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """API-09 / FR-04: with the password, everything of the user is erased in one transaction (AC-03), with the
         consent withdrawal and the deletion audited (SEC-14). The account row goes with its audit key, so its audit
         events, these two included, can no longer be linked to anyone."""
-        check_password(account_hash(user["email"]), body.password, user["password_hash"], _now())
+        account = account_hash(email_of(user))
+        check_password(account, body.password, user["password_hash"], _now())
         with api.db.transaction() as tx:
+            tx.execute("DELETE FROM password_resets WHERE email_key = ?", (user["email_key"],))
             tx.execute("DELETE FROM idempotency_keys WHERE consultation_id IN "
                        "(SELECT id FROM consultations WHERE user_id = ?)", (user["id"],))
             for table, column in (("consultations", "user_id"), ("profiles", "user_id"),
@@ -723,7 +818,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if user["consent_at"]:
                 audit(tx, "CONSENT_WITHDRAWN", user, "Consent")
             audit(tx, "DELETE_ACCOUNT", user)
-        limits.forget(api.db, account_hash(user["email"]))
+        limits.forget(api.db, account)
         security_log.info("account.deleted")
         return Response(status_code=204)
 
@@ -758,7 +853,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         rows = api.db.all("SELECT * FROM profiles WHERE user_id = ? ORDER BY created_at", (user["id"],))
         items = []
         for row in rows:
-            data = api.cipher.decrypt(row["data_enc"])
+            data = api.open_profile(row)
             expired = api.db.all("SELECT id, started_at FROM consultations WHERE profile_id = ? AND status = 'ABANDONED' "
                                  "AND expiry_notified = 0", (row["id"],))
             api.db.execute("UPDATE consultations SET expiry_notified = 1 WHERE profile_id = ? AND status = 'ABANDONED'",
@@ -778,8 +873,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with api.db.transaction() as tx:   # one statement, so two saves at the same moment cannot both add an own profile
             added = tx.execute("INSERT INTO profiles SELECT ?, ?, ?, ?, 1, ?, ? WHERE ? <> 'SELF' OR NOT EXISTS "
                                "(SELECT 1 FROM profiles WHERE user_id = ? AND relation = 'SELF')",
-                               (profile_id, user["id"], clean["relation"], api.cipher.encrypt(clean), now, now,
-                                clean["relation"], user["id"])).rowcount
+                               (profile_id, user["id"], clean["relation"],
+                                api.seal_profile(clean, profile_id, user["id"]), now, now, clean["relation"],
+                                user["id"])).rowcount
         if added != 1:
             fail("E-VAL-001", 400, "you already have your own profile")
         return {"profileId": profile_id, "version": 1, **profiles.summary(profile_id, clean, api.snap)}
@@ -801,7 +897,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if body.version != version:
             fail("E-CONS-007", 409, "the profile changed since this version was read")
         clean = profiles.validate(body.model_dump(), need_data(), saved=old)
-        data = api.cipher.encrypt(clean)
+        data = api.seal_profile(clean, profile_id, user["id"])
         with api.db.transaction() as tx:   # the version is checked again, for two saves at the same moment
             saved = tx.execute("UPDATE profiles SET data_enc = ?, version = ?, updated_at = ? WHERE id = ? AND version = ?",
                                (data, version + 1, _iso(_now()), profile_id, version)).rowcount
@@ -836,7 +932,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             log.error("event not written: %s at %s", type(exc).__name__, _where(exc))
 
     def started_events(consultation_id: str, state: dict, snap: Snapshot) -> None:
-        common = {"consultationHash": _short_hash(consultation_id), "dataVersion": state["dataVersion"],
+        common = {"consultationHash": log_hash(consultation_id), "dataVersion": state["dataVersion"],
                   "modelVersion": state["modelVersion"]}
         observability.emit("consultation.started", status=state["status"], language=state["language"],
                            uncodedItems=sum(1 for i in state["profile"]["items"] if not i.get("termCode")), **common)
@@ -846,7 +942,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def step_event(step: str, consultation_id: str, state: dict, snap: Snapshot, before_status: str,
                    raised=(), **facts) -> None:
         """NFR-OBS-01 / §15.1: one event per consultation step, and the result's event when the step ends it."""
-        common = {"consultationHash": _short_hash(consultation_id), "dataVersion": state["dataVersion"],
+        common = {"consultationHash": log_hash(consultation_id), "dataVersion": state["dataVersion"],
                   "modelVersion": state["modelVersion"]}
         observability.emit("consultation.step", step=step, status=state["status"], pendingStep=state["pendingStep"],
                            newSigns=list(raised), dangerLevel=state["dangerLevel"], **common, **facts)
@@ -884,7 +980,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """FR-13: the profile's unfinished consultation, with the profile as it is now. None = it changed meanwhile."""
         _, state = load_consultation(user, row["id"])
         cons.refresh_profile(state, facts, body.pregnancyReconfirmed)
-        if not commit(row["id"], state, row["version"]):
+        if not commit(user, row["id"], state, row["version"]):
             return None
         return consultation_reply(row["id"], state, snap_for(state))
 
@@ -909,19 +1005,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 continue
             starts_limit(user)
             state = cons.start(snap, facts, user["language"], body.pregnancyReconfirmed)
-            consultation_id, data = uuid.uuid4().hex, api.cipher.encrypt(state)
+            consultation_id = uuid.uuid4().hex
+            data = api.seal_consultation(state, consultation_id, user["id"])
             with api.db.transaction() as tx:
                 created = tx.execute(
-                    "INSERT INTO consultations (id, user_id, profile_id, status, result_type, started_at, "
-                    "completed_at, state_enc, version) SELECT ?, ?, ?, 'IN_PROGRESS', NULL, ?, NULL, ?, 0 "
+                    "INSERT INTO consultations (id, user_id, profile_id, status, started_at, "
+                    "completed_at, state_enc, version) SELECT ?, ?, ?, 'IN_PROGRESS', ?, NULL, ?, 0 "
                     "WHERE NOT EXISTS (SELECT 1 FROM consultations WHERE profile_id = ? AND status = 'IN_PROGRESS')",
                     (consultation_id, user["id"], body.profileId, _iso(_now()), data, body.profileId)).rowcount
             if created:
                 break
         else:
             fail("E-SYS-001", 500)
-        # Sets the status and result type (a baby is referred at once); a danger sign raised here is audited too.
-        commit(consultation_id, state, 0, raised=state["dangerSignCodes"])
+        # Sets the status (a baby is referred at once); a danger sign raised here is audited too.
+        commit(user, consultation_id, state, 0, raised=state["dangerSignCodes"])
         events_safely(lambda: started_events(consultation_id, state, snap))
         return consultation_reply(consultation_id, state, snap)
 
@@ -941,8 +1038,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         §14.3), a request sent again gets the reply stored the first time instead of being applied twice; the key
         is checked before anything else, so the reply comes back even if the consultation finished meanwhile.
         A request that fails stores nothing, so its key can be used again."""
-        fingerprint = hashlib.sha256(json.dumps(request_id, sort_keys=True, separators=(",", ":"),
-                                                default=str).encode()).hexdigest()
+        fingerprint = api.vault.lookup("request", consultation_id, json.dumps(request_id, sort_keys=True, default=str))
         for _attempt in range(3):   # a lost race (another request saved first) reads the consultation again
             row, state = load_consultation(user, consultation_id)
             if key:
@@ -951,7 +1047,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if stored is not None:
                     if stored["request_hash"] != fingerprint:
                         invalid("Idempotency-Key", "already used for a different request on this consultation")
-                    return api.cipher.decrypt(stored["response_enc"])
+                    return api.vault.open(stored["response_enc"], "idempotency_keys", consultation_id, key)
             if row["status"] == "ABANDONED":
                 fail("E-CONS-005", 409, "this consultation expired")
             snap = snap_for(state)
@@ -959,11 +1055,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             extra = action(snap, state) or {}
             raised = [code for code in state["dangerSignCodes"] if code not in signs]
             reply = consultation_reply(consultation_id, state, snap, extra)
-            if commit(consultation_id, state, row["version"], key, fingerprint, reply, raised):
+            if commit(user, consultation_id, state, row["version"], key, fingerprint, reply, raised):
                 events_safely(step_event, step, consultation_id, state, snap, row["status"], raised,
                               **(facts or {}))
                 return reply
-        log.error("consultation #%s kept changing during a step", _short_hash(consultation_id))
+        log.error("consultation #%s kept changing during a step", log_hash(consultation_id))
         fail("E-SYS-001", 500)
 
     @app.post("/api/v1/consultations/{consultation_id}/description", responses={200: {"model": DescriptionOut}})
@@ -1026,17 +1122,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             view = cons.result_view(snap_for(state), state)
         except Exception as exc:  # NFR-17 / E-SYS-003: never a bare error screen
             # NFR-09: the error's type and where it was raised, never its message, which can hold a value
-            log.error("result assembly failed #%s: %s at %s", _short_hash(consultation_id), type(exc).__name__,
+            log.error("result assembly failed #%s: %s at %s", log_hash(consultation_id), type(exc).__name__,
                       _where(exc))
             events_safely(lambda: observability.emit("consultation.result_failed", errorCode="E-SYS-003",
-                                                     consultationHash=_short_hash(consultation_id)))   # §15.8
+                                                     consultationHash=log_hash(consultation_id)))   # §15.8
             lang = state.get("language", "fr")
             view = {"resultType": "REFERRAL_FAILURE", "message": cons.REFERRAL_MESSAGES["REFERRAL_FAILURE"][lang],
                     "remedies": [], "medicines": [], "dangerNotice": cons.danger_notice(state),
                     "disclaimer": cons.DISCLAIMER[lang], "dataStatus": state.get("dataStatus")}
-        profile_row = api.db.one("SELECT data_enc FROM profiles WHERE id = ?", (row["profile_id"],))
-        name = api.cipher.decrypt(profile_row["data_enc"])["fullName"] if profile_row else ""
-        return {**view, "consultationId": consultation_id, "status": row["status"], "startedAt": row["started_at"],
+        profile_row = api.db.one("SELECT * FROM profiles WHERE id = ?", (row["profile_id"],))
+        name = api.open_profile(profile_row)["fullName"] if profile_row else ""
+        return {**view, "consultationId": consultation_id, "status": state["status"], "startedAt": row["started_at"],
                 "completedAt": row["completed_at"], "profileName": name}
 
     @app.post("/api/v1/consultations/{consultation_id}/acknowledgement",
@@ -1046,7 +1142,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for _attempt in range(3):
             row, state = load_consultation(user, consultation_id)
             cons.acknowledge(state)
-            if commit(consultation_id, state, row["version"]):
+            if commit(user, consultation_id, state, row["version"]):
                 events_safely(step_event, "acknowledge", consultation_id, state, None, row["status"])
                 return {"status": "COMPLETED"}
         fail("E-SYS-001", 500)
@@ -1061,14 +1157,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         active = api.snap
         items = []
         for row in rows:
-            state = api.cipher.decrypt(row["state_enc"])
+            state = api.open_consultation(row)
             res = state.get("result") or {}
             group = res.get("group") or []
             illness = None
             if group and active and group[0] in active.illnesses:
                 illness = active.illnesses[group[0]].label[user["language"]]
-            items.append({"consultationId": row["id"], "startedAt": row["started_at"], "status": row["status"],
-                          "resultType": row["result_type"], "illness": illness,
+            items.append({"consultationId": row["id"], "startedAt": row["started_at"], "status": state["status"],
+                          "resultType": res.get("resultType"), "illness": illness,
                           "dangerLevel": state.get("dangerLevel", "NONE")})
         size = 20
         return {"items": items[(page - 1) * size: page * size], "page": page, "pageSize": size, "total": len(items)}
@@ -1125,7 +1221,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not files:
             fail("E-DATA-001", 400, "no file was sent")
         import_id = api.clinical.import_bundle(files, actor_hash(admin))
-        security_log.info("clinical.import #%s stored", _short_hash(import_id))
+        security_log.info("clinical.import #%s stored", log_hash(import_id))
         return JSONResponse({"importId": import_id}, status_code=202)
 
     @app.get("/api/v1/admin/clinical-data/imports/{import_id}", responses={200: {"model": ImportReportOut}})

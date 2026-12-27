@@ -26,19 +26,19 @@ def run(fn, *args, **kwargs):
 
 
 def test_promote_gives_the_admin_role_only_to_an_account_without_health_data(client, tmp_path):
-    url = f"sqlite:///{tmp_path}/test.db"
+    settings = client.app.state.api.settings
     _, body = register(client)
-    assert run(admin_cli.promote, body["email"], url)[0] == 0
+    assert run(admin_cli.promote, body["email"], settings)[0] == 0
     login = client.post("/api/v1/auth/login", json={"email": body["email"], "password": body["password"]})
     headers = {"Authorization": "Bearer " + login.json()["accessToken"]}
     assert client.get("/api/v1/admin/audit-log", headers=headers).status_code == 200
-    assert run(admin_cli.promote, body["email"], url) == (0, "This account is already an administrator.\n")
+    assert run(admin_cli.promote, body["email"], settings) == (0, "This account is already an administrator.\n")
 
     patient, patient_body = register(client)
     new_profile(client, patient)
-    code, text = run(admin_cli.promote, patient_body["email"], url)
+    code, text = run(admin_cli.promote, patient_body["email"], settings)
     assert code == 1 and "separate account" in text
-    assert run(admin_cli.promote, "nobody@example.tn", url)[0] == 1
+    assert run(admin_cli.promote, "nobody@example.tn", settings)[0] == 1
     events = client.get("/api/v1/admin/audit-log", headers=headers, params={"action": "ADMIN_ROLE_GRANTED"}).json()
     assert events["total"] == 1 and events["items"][0]["actorType"] == "SYSTEM"
 

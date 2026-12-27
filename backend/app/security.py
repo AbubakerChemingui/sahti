@@ -1,11 +1,12 @@
-"""Passwords, tokens and field encryption (SRS SEC-01, SEC-06, NFR-07).
+"""Passwords and tokens (SRS SEC-01, NFR-06). What is stored is sealed in app/vault.py.
 
-Choices (ADR 0004, ADR 0006):
-* passwords: scrypt from the standard library, OWASP parameters (N=2^17, r=8, p=1);
+Choices (ADR 0004, ADR 0006, ADR 0014):
+* passwords: scrypt from the standard library, OWASP parameters (N=2^17, r=8, p=1), and not one of those everyone
+  tries first;
 * access tokens: JWT signed with HS256, 15 minutes (SEC-01), written and checked here with the standard
   library: only the one header this server writes is accepted, so "alg: none" and algorithm swaps fail;
 * refresh tokens: random opaque values stored as SHA-256 hashes, 30 days, rotated on use (SEC-01);
-* health data: AES-256-GCM per record with a random 96-bit nonce (`cryptography` package).
+* reset codes: 8 random digits, sent by email, stored as a hash that needs the server's key.
 """
 from __future__ import annotations
 
@@ -14,9 +15,11 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
-
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import unicodedata
+from itertools import pairwise
+from pathlib import Path
 
 _SCRYPT_N = int(os.getenv("SAHTI_SCRYPT_N", str(2 ** 17)))  # tests lower it to stay fast
 _SCRYPT_R, _SCRYPT_P = 8, 1
@@ -37,6 +40,43 @@ def verify_password(password: str, stored: str) -> bool:
         return hmac.compare_digest(check, base64.b64decode(digest))
     except (ValueError, TypeError):
         return False
+
+
+def outdated(stored: str) -> bool:
+    """A password hashed with other parameters than today's: it is hashed again at the next login."""
+    return not stored.startswith(f"scrypt${_SCRYPT_N}$")
+
+
+# The words that lists of leaked passwords put first, with those of a Tunisian or French-speaking user and of this app.
+# A password made of one of them and a few digits or signs is found in the first seconds of any attack.
+_FIRST_TRIED = frozenset((Path(__file__).parent / "common_passwords.txt").read_text(encoding="utf-8").split())
+
+
+def easy_to_guess(password: str, email: str = "") -> bool:
+    """§8.5 / NIST SP 800-63B: a common password, one made of the person's email, or one key after the other."""
+    text = unicodedata.normalize("NFKC", password).lower()
+    letters = re.sub(r"^[\W\d_]+|[\W\d_]+$", "", text)
+    if text in _FIRST_TRIED or letters in _FIRST_TRIED:
+        return True
+    if len(set(text)) <= 3:   # aaaaaaaa, 12121212
+        return True
+    steps = {ord(after) - ord(before) for before, after in pairwise(text)}
+    if steps in ({1}, {-1}):   # 12345678, 87654321, abcdefgh
+        return True
+    name = email.lower().partition("@")[0]
+    return bool(name) and (text in (name, email.lower()) or (len(name) >= 4 and letters == re.sub(r"[\W\d_]+$", "", name)))
+
+
+RESET_DIGITS = 8
+
+
+def new_reset_code() -> str:
+    return f"{secrets.randbelow(10 ** RESET_DIGITS):0{RESET_DIGITS}d}"
+
+
+def typed_code(text: str) -> str:
+    """The digits of a code as it was typed or pasted: "1234 5678", with invisible marks, or in Arabic digits."""
+    return "".join(str(unicodedata.digit(c)) for c in text if c.isdecimal())
 
 
 ACCESS_SECONDS = 15 * 60
@@ -87,20 +127,3 @@ def new_token() -> str:
 
 def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
-
-
-class FieldCipher:
-    """AES-256-GCM for P3 health data. The key comes from SAHTI_FIELD_ENCRYPTION_KEY (never from code)."""
-
-    def __init__(self, secret: str):
-        # Any secret string is turned into a 32-byte key; a real deployment uses a long random value.
-        self._aes = AESGCM(hashlib.sha256(secret.encode()).digest())
-
-    def encrypt(self, value) -> str:
-        nonce = secrets.token_bytes(12)
-        data = self._aes.encrypt(nonce, json.dumps(value, ensure_ascii=False).encode(), None)
-        return base64.b64encode(nonce + data).decode()
-
-    def decrypt(self, blob: str):
-        raw = base64.b64decode(blob)
-        return json.loads(self._aes.decrypt(raw[:12], raw[12:], None).decode())

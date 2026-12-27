@@ -75,15 +75,18 @@ def _error(body) -> str:
 
 
 # ----------------------------------------------------------------------------- commands
-def promote(email: str, database_url: str | None = None, out=sys.stdout) -> int:
+def promote(email: str, settings=None, out=sys.stdout) -> int:
     """Give an existing account the ADMIN role, directly in the database (SEC-03: no API can do this).
     An account with health profiles is refused: an ADMIN account must not hold patient data."""
     from app.clinical_service import write_audit
-    from app.config import Settings
+    from app.config import DEMO_ENCRYPTION_KEY, Settings
     from app.db import Database
+    from app.vault import unlock
 
-    db = Database(database_url or Settings.from_env().database_url)
-    user = db.one("SELECT id, role FROM users WHERE email = ?", (email.strip().lower(),))
+    settings = settings or Settings.from_env()
+    db = Database(settings.database_url)
+    vault = unlock(db, settings.encryption_secret, (*settings.former_secrets, DEMO_ENCRYPTION_KEY))
+    user = db.one("SELECT id, role FROM users WHERE email_key = ?", (vault.email_key(email),))
     if user is None:
         print("No account with this email. Create it in the app first.", file=out)
         return 1
