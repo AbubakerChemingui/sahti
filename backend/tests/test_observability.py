@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import uuid
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -138,7 +139,7 @@ def scenario(client):
     """Six consultations: EMERGENCY and URGENT results, a baby, an out-of-scope one, one undo, one abandoned."""
     headers, _ = register(client)
     adult = new_profile(client, headers)
-    baby = new_profile(client, headers, relation="CHILD", fullName="Bebe Test", dateOfBirth="2025-09-01",
+    baby = new_profile(client, headers, relation="CHILD", fullName="Bebe Test", dateOfBirth=(date.today() - timedelta(days=300)).isoformat(),
                        sex="M", weightKg=9, pregnancyStatus=None, breastfeedingStatus=None)
 
     def start(profile_id):

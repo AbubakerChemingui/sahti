@@ -12,13 +12,14 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from tests.test_safety_engine import born
 
 PASSWORD = "correct-horse-1"
 ADULT = {"relation": "SELF", "fullName": "Amel Trabelsi", "dateOfBirth": "1990-04-02", "sex": "F", "weightKg": 62,
          "smokingStatus": "NEVER", "alcoholUse": "NONE", "pregnancyStatus": "NO", "breastfeedingStatus": "NO",
          "allergies": [], "allergiesNone": True, "conditions": [], "conditionsNone": True,
          "medications": [], "medicationsNone": True}
-CHILD = {**ADULT, "relation": "CHILD", "fullName": "Yassine Test", "dateOfBirth": "2018-03-14", "sex": "M",
+CHILD = {**ADULT, "relation": "CHILD", "fullName": "Yassine Test", "dateOfBirth": born(8), "sex": "M",
          "weightKg": 21.5, "pregnancyStatus": None, "breastfeedingStatus": None}
 OWN_WORDS = "J'ai le nez qui coule, j'éternue et je tousse depuis 2 jours"
 

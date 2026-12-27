@@ -14,6 +14,7 @@ from app import clinical, profiles, terms
 from app.config import Settings
 from app.engine import rules, safety_suite
 from app.main import create_app
+from tests.test_safety_engine import born
 
 SNAP = clinical.load_bundle("demo_v2")
 KINDS = {"ALLERGY": "allergies", "CONDITION": "conditions", "MEDICATION": "medications"}
@@ -87,6 +88,13 @@ def test_i11q1_a_near_name_is_only_proposed():
     def near(text):
         return [t.code for t in terms.close_names(SNAP.names, SNAP.terms, "MEDICATION", text)]
     assert near("dolipranne")[0] == "MDT_PARACETAMOL" and near("xyz") == near("qqqqqqqq") == []
+    assert near("advi") == ["MDT_IBUPROFEN"] and near("adv") == []   # from four letters
+
+
+def test_i11q1_the_name_shown_is_the_one_that_starts_with_what_was_typed():
+    paracetamol = SNAP.terms["MDT_PARACETAMOL"]
+    assert terms.matched_name(paracetamol, "dol", "fr").startswith("dol")      # not "panadol", which only contains it
+    assert terms.matched_name(paracetamol, "para", "fr") is None               # the label itself: nothing to add
 
 
 def test_i11q1_search_puts_the_exact_name_first_and_the_common_ones_when_nothing_is_typed():
@@ -279,7 +287,7 @@ def test_fr10_a_text_that_names_too_many_items_is_refused(client, headers):
     many = [{"freeText": f"produit {i} a, produit {i} b"} for i in range(16)]
     ok = client.post("/api/v1/profiles", json={**BODY, "allergies": allergies, "allergiesNone": False}, headers=headers)
     assert ok.status_code == 201 and ok.json()["uncodedItems"] == 0
-    bad = client.post("/api/v1/profiles", json={**BODY, "relation": "CHILD", "dateOfBirth": "2019-01-01", "weightKg": 20,
+    bad = client.post("/api/v1/profiles", json={**BODY, "relation": "CHILD", "dateOfBirth": born(7), "weightKg": 20,
                                                 "allergies": many, "allergiesNone": False}, headers=headers)
     assert bad.status_code == 400 and bad.json()["error"]["code"] == "E-VAL-001"
 

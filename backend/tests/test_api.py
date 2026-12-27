@@ -1,6 +1,7 @@
 """End-to-end API tests: sign-up → profile → consultation → result → history (SRS §9)."""
 import logging
 import uuid
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -70,7 +71,7 @@ def test_profile_validation(client):
     missing_pregnancy = {**ADULT}
     del missing_pregnancy["pregnancyStatus"]
     assert client.post("/api/v1/profiles", json=missing_pregnancy, headers=headers).status_code == 400
-    child_as_self = client.post("/api/v1/profiles", json={**ADULT, "dateOfBirth": "2015-01-01"}, headers=headers)
+    child_as_self = client.post("/api/v1/profiles", json={**ADULT, "dateOfBirth": (date.today() - timedelta(days=11 * 365)).isoformat()}, headers=headers)
     assert child_as_self.json()["error"]["code"] == "E-VAL-002"
     bad_term = client.post("/api/v1/profiles", json={**ADULT, "allergiesNone": False,
                                                      "allergies": [{"termCode": "NOPE"}]}, headers=headers)
@@ -178,7 +179,7 @@ def test_an_urgent_notice_is_carried_by_every_step_and_the_result(client):
 def test_baby_profile_is_referred_and_acknowledged(client):
     headers, _ = register(client)
     new_profile(client, headers)
-    baby = new_profile(client, headers, relation="CHILD", fullName="Baby Test", dateOfBirth="2026-01-01",
+    baby = new_profile(client, headers, relation="CHILD", fullName="Baby Test", dateOfBirth=(date.today() - timedelta(days=300)).isoformat(),
                        sex="M", weightKg=8.5, pregnancyStatus=None, breastfeedingStatus=None)
     start = client.post("/api/v1/consultations", json={"profileId": baby}, headers=headers).json()
     assert start["status"] == "AWAITING_ACK" and start["step"]["type"] == "RESULT"
