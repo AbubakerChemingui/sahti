@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import date
 
 from app.clinical import NO, UNSURE, YES, Snapshot
+from app import terms
 from app.engine import classifier, danger, reader, rules
 
 MODEL_VERSION = "naive-bayes-demo-1 + keyword-reader-1"
@@ -94,6 +95,10 @@ def describe(snap: Snapshot, state: dict, text: str, known_names: list) -> dict:
         raise ConsultationError("E-CONS-006", 409, "own words are only possible before the first answer")
     state["ownWordsText"] = text
     state["redactedText"] = reader.redact(text, known_names)
+    symptoms = {terms.normalise(keyword) for _question, _language, keyword in snap.keywords}
+    listed = {(i["kind"], i.get("termCode")) for i in state["profile"]["items"]}
+    state["mentioned"] = [{"kind": kind, "termCode": code} for kind, code in terms.mentioned(snap.names, text, symptoms)
+                          if (kind, code) not in listed]
     try:
         signs = danger.scan_text(snap, text)
     except Exception:  # NFR-17: without the scan a danger word could be converted unconfirmed (FR-42)
@@ -285,12 +290,20 @@ def _known_answers(snap: Snapshot, state: dict) -> dict:
 
     Such a question is one whose YES points, more likely than not, only to illnesses limited to the other sex. Age
     limits are not used here, on purpose: a girl younger than the limit is asked, and is then referred (FR-46). The
-    added answers are never stored: the history shows only what the user said."""
+    added answers are never stored: the history shows only what the user said.
+
+    An answer can also settle another question (`implies`, `onlyIf` in the data): someone who wrote "sore throat" is not
+    asked whether the problem is in the throat, and without a fever nobody is asked whether it is above 39 °C."""
     sex, implied = state["profile"]["sex"], {}
     for question, table in snap.likelihoods.items():
         about = [c for c, p in table.items() if p >= 0.5]
         if about and all(c in snap.illnesses and snap.illnesses[c].sex not in ("ANY", sex) for c in about):
-            implied[question] = "NO"
+            implied[question] = NO
+    for q in snap.questions.values():
+        if state["answers"].get(q.code) == YES:
+            implied.update(dict.fromkeys(q.implies, YES))
+        if q.only_if and state["answers"].get(q.only_if) == NO:
+            implied[q.code] = NO
     return {**implied, **state["answers"]}
 
 
@@ -320,7 +333,9 @@ def _finish(snap: Snapshot, state: dict) -> None:
     if any(rules.outside_limits(snap, ill, age, profile["sex"]) for ill in group):  # FR-46
         _finish_referral(state, "REFERRAL_OUT_OF_SCOPE", result)
         return
-    recommendation = rules.recommend(snap, group, profile, age, state["answers"], lang)
+    # What the text says about the patient counts too: « je suis diabétique » is not in the profile yet (I11-Q10).
+    patient = {**profile, "items": [*profile["items"], *state.get("mentioned", [])]}
+    recommendation = rules.recommend(snap, group, patient, age, _known_answers(snap, state), lang)
     state["result"] = {"resultType": result_type, "classification": result, "group": group,
                        "recommendation": recommendation}
     state["status"], state["currentQuestion"] = "COMPLETED", None
@@ -340,7 +355,8 @@ def screening_complete(snap: Snapshot, state: dict) -> bool | None:
     if result.get("resultType") not in ("ILLNESS", "UNCERTAIN"):
         return None
     required = list(snap.screening.get("ALL", [])) + [q for ill in result["group"] for q in snap.screening.get(ill, [])]
-    return all(q in state["answers"] for q in required)
+    known = _known_answers(snap, state)
+    return all(q in known for q in required)
 
 
 def _answer_label(snap: Snapshot, question: str, value, lang: str) -> str:
@@ -357,11 +373,14 @@ def _question_view(snap: Snapshot, state: dict, code: str) -> dict:
             "unit": q.unit, "important": state["pendingStep"] == "DANGER_CONFIRMATION"}
 
 
-def danger_notice(state: dict) -> dict | None:
+def danger_notice(state: dict, snap: Snapshot | None = None) -> dict | None:
+    """The notice and what caused it. Without the clinical data (a failed consultation) the signs have no text."""
     level = state["dangerLevel"]
     if level == "NONE":
         return None
     notice = {"level": level, "message": NOTICE[level][state["language"]], "signCodes": list(state["dangerSignCodes"]),
+              "signMessages": [d.message[state["language"]] for d in (snap.danger_signs if snap else [])
+                               if d.code in state["dangerSignCodes"]],
               "newSigns": list(state.get("newDanger", []))}
     if level == "EMERGENCY":
         notice["emergencyNumbers"] = [190, 198]
@@ -370,7 +389,7 @@ def danger_notice(state: dict) -> dict | None:
 
 def step_view(snap: Snapshot, state: dict) -> dict:
     """What the app shows next (API-16/17/18 `step`)."""
-    view = {"status": state["status"], "pendingStep": state["pendingStep"], "dangerNotice": danger_notice(state)}
+    view = {"status": state["status"], "pendingStep": state["pendingStep"], "dangerNotice": danger_notice(state, snap)}
     if state["status"] != "IN_PROGRESS":
         view["type"] = "RESULT"
     elif state["pendingStep"] == "CONVERTED_CONFIRMATION":
@@ -390,7 +409,7 @@ def result_view(snap: Snapshot, state: dict) -> dict:
     """API-19: what was decided, in the user's language; remedies before medicines (FR-45)."""
     lang = state["language"]
     res = state["result"]
-    out = {"resultType": res["resultType"], "dangerNotice": danger_notice(state), "disclaimer": DISCLAIMER[lang],
+    out = {"resultType": res["resultType"], "dangerNotice": danger_notice(state, snap), "disclaimer": DISCLAIMER[lang],
            "dataStatus": state["dataStatus"], "dataVersion": state["dataVersion"],
            "remedies": [], "medicines": [], "exclusions": []}
     cls = res.get("classification")
@@ -402,6 +421,8 @@ def result_view(snap: Snapshot, state: dict) -> dict:
             "stillLikely": [{"code": c, "label": snap.illnesses[c].label[lang]} for c in res["group"]],
             "confidence": cls["confidence"],
             "reasons": [_answer_label(snap, q, state["answers"][q], lang) for q in cls["reasons"]],
+            "mentioned": [snap.terms[i["termCode"]].label[lang] for i in state.get("mentioned", [])],
+            "unexplained": [snap.questions[q].label[lang] for q in classifier.unexplained(snap, state["answers"], res["group"])],
             "remedies": rec["remedies"], "medicines": rec["medicines"],
             "exclusions": [{k: v for k, v in e.items() if k != "reasonCode"} for e in rec["exclusions"]],
             "noSafeMedicine": rec["noSafeMedicine"], "followUp": rec["followUp"],

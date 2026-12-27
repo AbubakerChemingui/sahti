@@ -17,6 +17,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Callable
 
+from app import terms
+from app.engine import danger as danger_words
+
 BUNDLE_DIR = Path(__file__).resolve().parent.parent / "clinical_data"
 DEFAULT_BUNDLE = "demo_v2"
 OUT_OF_SCOPE = "OUT_OF_SCOPE"
@@ -46,6 +49,8 @@ class Question:
     min: float | None = None
     max: float | None = None
     unit: str = ""
+    implies: tuple = ()   # questions that a YES here also answers with YES: a sore throat is a problem of the throat
+    only_if: str = ""     # a NO to that question answers this one with NO: no fever, so no fever above 39 °C
 
 
 @dataclass(frozen=True)
@@ -137,8 +142,10 @@ class Term:
     label: dict
     allergy_group: str
     ingredients: tuple
-    medicine_class: str
+    medicine_classes: tuple
     synonyms: tuple
+    checked: bool = True    # False: recognised, but no medicine is shown until a pharmacist has classified it (I11-Q2)
+    quick: bool = False     # shown at once; the others are found by typing (SCR-05)
 
 
 @dataclass
@@ -154,6 +161,7 @@ class Snapshot:
     danger_signs: list = field(default_factory=list)
     danger_terms: list = field(default_factory=list)  # (sign code, language, phrase)
     terms: dict = field(default_factory=dict)
+    names: dict = field(default_factory=dict)      # (kind, normalised name) -> term code, for what the user types
     medicines: dict = field(default_factory=dict)
     illness_medicines: dict = field(default_factory=dict)
     dose_rules: list = field(default_factory=list)
@@ -205,12 +213,12 @@ def _check_rule(snap: Snapshot, r: dict, subject_types: set) -> None:
     target, value = r["targetType"], r["targetValue"]
     if target not in RULE_TARGETS:
         raise BundleError(f"rule {code}: target type {target} is not supported by the rules engine")
-    terms = snap.terms.values()
+    listed = snap.terms.values()
     if target == "CONDITION" and not (value in snap.terms and snap.terms[value].kind == "CONDITION"):
         raise BundleError(f"rule {code}: {value} is not a condition of the profile list")
-    if target == "ALLERGY_GROUP" and not any(t.kind == "ALLERGY" and t.allergy_group == value for t in terms):
+    if target == "ALLERGY_GROUP" and not any(t.kind == "ALLERGY" and t.allergy_group == value for t in listed):
         raise BundleError(f"rule {code}: no allergy of the profile list has group {value}, so it could never apply")
-    if target == "MEDICINE_CLASS" and not any(t.kind == "MEDICATION" and t.medicine_class == value for t in terms):
+    if target == "MEDICINE_CLASS" and not any(t.kind == "MEDICATION" and value in t.medicine_classes for t in listed):
         raise BundleError(f"rule {code}: no medication of the profile list has class {value}, so it could never apply")
     if target == "AGE_BELOW_MONTHS" and not value.strip().isdigit():
         raise BundleError(f"rule {code}: AGE_BELOW_MONTHS needs a whole number of months")
@@ -260,7 +268,7 @@ COLUMNS = {
                          "stopsConsultation"),
     "danger_terms.csv": ("dangerSignCode", "language", "phrase"),
     "terms.csv": ("code", "kind", "labelFr", "labelAr", "allergyGroup", "activeIngredients", "medicineClass",
-                  "synonyms"),
+                  "synonyms", "checked", "quickPick"),
     "medicines.csv": ("code", "labelFr", "labelAr", "activeIngredients", "medicineClass", "form", "otc", "source"),
     "illness_medicines.csv": ("illness", "medicineCode"),
     "dose_rules.csv": ("medicineCode", "minAgeMonths", "maxAgeMonths", "minWeightKg", "maxWeightKg",
@@ -288,6 +296,9 @@ KEYS = {"settings.csv": ("key",), "symptom_likelihoods.csv": ("questionCode",),
 SETTINGS = {"uncertainThreshold": (0, 100, True), "stopTarget": (0, 100, False), "epsilon": (0, 1, False),
             "stillLikelyMass": (0, 1, False), "uncertainWeightMarginKg": (0, 200, True),
             "outOfScopePrior": (0, 1, False)}
+# Settings a version may leave out. The two fever limits let the text reader understand « j'ai 39,5 »: without them it
+# reads no temperature. outOfScopeStop: the probability of "outside the list" that ends the questions (FR-16).
+OPTIONAL_SETTINGS = {"feverFrom": (35, 42, True), "highFeverAbove": (35, 42, True), "outOfScopeStop": (50, 100, True)}
 # A cell a spreadsheet would evaluate as a formula (TC-ADV-04, OWASP "CSV injection").
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
@@ -454,8 +465,10 @@ def _settings(ld: _Loader, snap: Snapshot) -> None:
         snap.settings[r["key"]] = r["value"]
     ld.each("settings.csv", setting)
     numbers = {r["key"]: n for n, r in ld.tables["settings.csv"]}
-    for key, (low, high, low_ok) in SETTINGS.items():
+    for key, (low, high, low_ok) in (SETTINGS | OPTIONAL_SETTINGS).items():
         if key not in snap.settings:
+            if key in OPTIONAL_SETTINGS:
+                continue
             ld.add("settings.csv", None, "key", f"setting {key} is missing")
             continue
         try:
@@ -478,7 +491,8 @@ def _question(snap: Snapshot, r: dict) -> None:
         raise BundleError(f"question {r['code']}: answerType must be YES_NO_UNSURE or NUMBER", column="answerType")
     snap.questions[r["code"]] = Question(
         r["code"], _fr_ar(r, "text"), _fr_ar(r, "label"), r["answerType"],
-        _float(r, "min") if r["min"] else None, _float(r, "max") if r["max"] else None, r["unit"])
+        _float(r, "min") if r["min"] else None, _float(r, "max") if r["max"] else None, r["unit"],
+        tuple(c for c in (r.get("implies") or "").split("|") if c), r.get("onlyIf") or "")
 
 
 def _likelihood(snap: Snapshot, r: dict) -> None:
@@ -497,13 +511,13 @@ def _likelihood(snap: Snapshot, r: dict) -> None:
 def _check_screening_row(snap: Snapshot, r: dict) -> None:
     if r["questionCode"] not in snap.questions:
         raise BundleError(f"screening question {r['questionCode']} unknown", column="questionCode")
-    if r["illnessCode"] != "ALL" and r["illnessCode"] not in snap.illnesses:
+    if r["illnessCode"] not in ("ALL", OUT_OF_SCOPE) and r["illnessCode"] not in snap.illnesses:
         raise BundleError(f"screening for unknown illness {r['illnessCode']}", column="illnessCode")
     _int(r, "order")
 
 
 def _screening(ld: _Loader, snap: Snapshot) -> None:
-    """screening_questions.csv: per illness (or ALL), the questions in their `order` (FR-47)."""
+    """screening_questions.csv: per illness, ALL or OUT_OF_SCOPE, the questions in their `order` (FR-47)."""
     ordered = []
     for number, r in ld.tables["screening_questions.csv"]:
         with contextlib.suppress(BundleError):   # reported by _check_screening_row below
@@ -525,12 +539,26 @@ def _danger_term(snap: Snapshot, r: dict) -> None:
         raise BundleError(f"danger term for unknown sign {r['dangerSignCode']}", column="dangerSignCode")
     if not r["phrase"].strip():
         raise BundleError("a danger term needs a phrase", column="phrase")
+    if danger_words.is_group(r["phrase"]):
+        try:
+            danger_words.group(r["phrase"])
+        except ValueError as error:
+            raise BundleError(f"danger term {r['phrase']!r}: {error}", column="phrase") from None
     snap.danger_terms.append((r["dangerSignCode"], r["language"], r["phrase"].strip()))
 
 
 def _term(snap: Snapshot, r: dict) -> None:
-    snap.terms[r["code"]] = Term(r["code"], r["kind"], _fr_ar(r, "label"), r["allergyGroup"],
-                                 _split(r["activeIngredients"]), r["medicineClass"], _split(r["synonyms"]))
+    for column in ("checked", "quickPick"):
+        if r[column] not in ("true", "false"):
+            raise BundleError(f"term {r['code']}: {column} must be true or false", column=column)
+    term = Term(r["code"], r["kind"], _fr_ar(r, "label"), r["allergyGroup"], _split(r["activeIngredients"]),
+                tuple(filter(None, r["medicineClass"].split("|"))), _split(r["synonyms"]),
+                r["checked"] == "true", r["quickPick"] == "true")
+    for name in sorted(terms.names_of(term)):   # one name, one term: what the user types must never be ambiguous
+        owner = snap.names.setdefault((term.kind, name), term.code)
+        if owner != term.code:
+            raise BundleError(f"term {term.code}: the name \"{name}\" already belongs to {owner}", column="synonyms")
+    snap.terms[term.code] = term
 
 
 def _medicine(snap: Snapshot, r: dict) -> None:
@@ -672,6 +700,10 @@ def load_files(files: dict, version: str) -> Snapshot:
     snap = Snapshot(version=version, review_status=_manifest(ld, files), settings={})
     for stage in _STAGES:
         stage(ld, snap)
+    for q in snap.questions.values():
+        for other in filter(None, (*q.implies, q.only_if)):
+            if other not in snap.questions or {q.answer_type, snap.questions[other].answer_type} != {"YES_NO_UNSURE"}:
+                ld.add("questions.csv", None, "implies", f"question {q.code} refers to {other}, which is no yes/no question")
     for issue in _screening_issues(snap):
         ld.add("screening_questions.csv", None, None, issue)
     if ld.errors:

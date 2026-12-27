@@ -87,3 +87,9 @@ The server can run as several processes (ADR 0005 made the active clinical data 
 - The admin tool's token lasts 15 minutes; `login` again after that.
 - Changing `SAHTI_JWT_SECRET` signs everyone out and resets the lockout counters, whose keys depend on it.
 - Each authenticated request makes one small write (its rate counter) and one extra read (the sign-in check). That is fine for SQLite at course-demo scale. At pilot scale the counters can move to their own store without changing the API.
+
+## Added on 2026-12-26
+
+- **One lockout for the password, wherever it is asked.** Deleting the account asks for it too (API-09), so its wrong tries count with those of the login. A stolen session cannot be used to guess the password.
+- **The database decides between two requests at once,** not a check made before writing: the email is `UNIQUE`, and the own profile is added by one `INSERT … WHERE NOT EXISTS`.
+- **Browser protections on every reply:** `nosniff`, no framing, no referrer, no camera, microphone or location; `no-store` on `/api/`. The page has a Content-Security-Policy whose script hashes are computed from the `index.html` that is served, so the source and the built client both work. `style-src` keeps `'unsafe-inline'`: the page and its animations set inline styles, which cannot run code.

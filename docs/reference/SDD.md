@@ -1051,7 +1051,7 @@ OQ-07 base model to fine-tune (method: [[Model Selection — Text Reader]]) · O
 - Reviews so far are self-reviews or reviews by the same model family (Evaluation Run 1); no independent human reviewer.
 - The EV1 fixes are design changes only: none is implemented or tested yet; TC-SAFE-SCREEN and the pending-state tests are the first things to build (EV1 experiment 1).
 - The EV1 suggestions were approved by the product owner on 2026-11-03 (`I6-Q1` – `I6-Q10`).
-- **Most danger signs do not stop the consultation (ADR-31, `I7-Q4`); the nine that can be fatal do (`I10-Q6`, 2026-12-26).** The first part was the owner's decision against the analyst's recommendation; medicines may be shown under the notice of a sign that is not on the fatal list, which a clinical reviewer or jury may challenge (RE R-17).
+- **Most danger signs do not stop the consultation (ADR-31, `I7-Q4`); those that can be fatal do (`I10-Q6`, `I11-Q6`, 2026-12-26).** The first part was the owner's decision against the analyst's recommendation; medicines may be shown under the notice of a sign that is not on the fatal list, which a clinical reviewer or jury may challenge (RE R-17).
 
 **Top 3 ways this design could be wrong**
 1. The text-reader model is too slow or too imprecise in MSA, forcing changes to ADR-04/ADR-05.

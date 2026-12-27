@@ -6,6 +6,106 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Added (profile lists, decisions `I11-Q1` – `I11-Q3`, `test_recognised_lists.py`)
+- **Illnesses, allergies and medicines are recognised when they are typed** (FR-11): « Doliprane 500 mg », « HTA », « allergique aux œufs », « السكري ». The lists of `demo_v2` grow from 10 names to 1,020 (136 illnesses, 62 allergies, 822 medicines) with 3,391 other names, among them the brands sold in Tunisia. A misspelt name is proposed (« Vouliez-vous dire »), never chosen. A text saved before is recognised the next time the profile is read.
+- The profile form has a search field with suggestions, usable with the keyboard and a screen reader, and says when an item is unknown or not checked yet.
+- **Recognised does not mean safe:** 341 names (serious illnesses, unclassified medicines, allergens that can be an excipient) withhold every medicine until a pharmacist classifies them. The safety suite has one case for each (group `UNCHECKED`).
+- 123 contraindications and 19 remedy rules, mostly from the official leaflets of the app's own medicines ([sources](clinical-review/sources-demo-v2.md)). DRAFT: a pharmacist must confirm them.
+- API-30 `POST /reference/terms/search`. `GET /reference/terms` no longer takes `q`: an illness must not be in an address, which servers write in their logs (NFR-09).
+- `terms.csv` has two new required columns, `checked` and `quickPick`, and `medicineClass` can hold several classes. A data version imported before must be imported again with them.
+
+### Safety
+- **Six warning signs had no word in the own-words scan** (FR-42, `I11-Q11`, `test_warning_words.py`): « un mal de ventre insupportable », « je n'arrive plus à marcher », « très soif », « des cloques », « une grande brûlure », « la rougeur s'étend ». Of the 300 bake-off descriptions, 10 describe dehydration and none was noticed. Also « تقيؤ بالدم », « تنميل بالوجه », « ثقل بالكلام » and « ضعف مفاجئ بالذراع ». DRAFT: a pharmacist must confirm them.
+- **A fact written after another one was lost** (`I11-Q10`): « allergique à la pénicilline et asthmatique » kept the allergy only, and ibuprofen was offered. The same with the Arabic small words that are joined to the name (« السكري والربو », « بالسكري », « للبنسلين »), a list (« allergique aux fraises, à la pénicilline ») and « et je prends… ». « لا أعاني من الربو » no longer counts as asthma. 32 Arabic spellings of common brands added (« دوليبران »). Also read now, some in the profile fields too: a plural (« 2 dolipranes »), « ulcère à l'estomac », « malade du cœur », an exception (« aucune allergie sauf la pénicilline »), and six group names with the class of their group (« anti-inflammatoires », « antidépresseurs », « diurétique »…).
+- **A confusion, a sudden headache or a stiff neck written in one's own words was often missed** (FR-42, `I11-Q4`): « je suis confus » led to a sore throat result with ibuprofen. 81 phrases added in French and Arabic. DRAFT: a pharmacist must confirm them.
+- With an item that cannot be checked, a remedy that has a rule on allergies, medicines or illnesses is withheld too (FR-11, `I6-Q2`). No remedy had such a rule before, so nothing was shown wrongly.
+
+### Security (`test_hardening.py`, `page-policy.spec.js`, [ADR 0006](decisions/0006-api-hardening.md))
+- The page may run only its own scripts (Content-Security-Policy with a hash for each inline script). Every reply forbids framing, type guessing and referrers, and no API reply is kept by a browser or a proxy (`Cache-Control: no-store`).
+- Guessing the password to delete an account is locked after 5 tries, like the login (SEC-02).
+- `cryptography` 46.0.3 → 51.0.1: the old version had seven published advisories.
+
+### Fixed
+- « حرقة عند التبول » (burning when passing urine) and « brûlure après un coup de soleil » were read as heartburn; « ألم بالرأس », « قيء » and « حكة بالعينين » were not read, like 9 other common phrases (« mal au front », « مغص », « je ne vais pas à la selle »). « في » and « بـ » now count as the same word (FR-41, `test_arabic_reader.py`).
+- Two sign-ups with the same email at the same moment: the second one got an error 500, now 409. Two saves of one's own profile at the same moment made two profiles, now one.
+- A weight of 14.95 kg fell between two dose bands (14.9 and 15 kg), so no dose was shown. Weights are kept to 100 g and rounded down.
+- The emergency numbers in the red banner and the greyed times of day on a dose label were too pale to read easily (WCAG AA).
+- The profile form writes the age under the date of birth, and for a child under 2 that Sahti will send to a doctor. A wrong year is now visible at once.
+- Arabic numbers follow the grammar: « قرصان (2) », « 7 سنوات », « بعد يومين » instead of « 2 أقراص », « 7 سنة », « بعد 2 أيام ». A dose always keeps its digit.
+
+### Fixed (every screen reviewed on 13 sizes, in Chromium, Firefox and WebKit, in French and Arabic, `device-review.spec.js`)
+- On a 320 px phone, "Se connecter" was partly off the first screen. In Safari's engine, a screen that slides in made the page wider for a moment.
+- The emergency numbers in the red banner, the logo and the language buttons were smaller than a finger (44 px).
+- First page: with animations turned off, a box covered the second card; on a phone held sideways the three cards were cut.
+- Arabic: the two lines of a long title touched each other, and the "back" arrow pointed the wrong way.
+- French: a "?", a ":" or a "«" could stand alone at the start or the end of a line. Dates are written 26/12/2026, with the hour in the history.
+- Reloading the page on "Décrivez ce que vous ressentez" jumped to the first question.
+- Buttons kept their dark "pressed" colour after a tap on a touch screen.
+- Screen readers: each screen has one main heading, and the own-words box has a name.
+- Signing up without ticking "J'ai compris" repeated the whole warning instead of saying what to do.
+
+### Changed (sign-up on a phone)
+- « Créer mon compte » goes to the form itself. On a phone it stopped at a list of facts, with the form under the edge of the screen. `e2e/tests/what-you-wrote.spec.js` also checks the notes of a result and the name of a danger sign.
+
+### Documentation
+- User guide: the new notes of a result, the signs that only the text reveals, the 14 screenshots taken again. Test numbers brought up to date.
+
+### Added (what the text says about the patient, `I11-Q10`, `test_facts_in_own_words.py`)
+- **« Je suis diabétique et j'ai mal à la gorge » now withholds ibuprofen,** as the profile would. The illnesses, allergies and medicines written in the description are recognised with the same lists, count for this result, and are named on it (« Vous avez aussi écrit : Diabète »). The profile is not changed.
+
+### Fixed (questions that were already answered, `I11-Q9`)
+- « Votre fièvre dépasse-t-elle 39 °C ? » is no longer asked after « Avez-vous de la fièvre ? Non », nor « le problème touche-t-il la gorge ? » after « mal à la gorge ». Two optional columns of `questions.csv` say which answer settles which question. The history still shows only what the user said, and a danger question that can be fatal is never skipped.
+
+### Added (two problems at once, `I11-Q8`)
+- **A result names the symptoms it does not explain** (`unexplained`): with a sore throat and diarrhoea, « Ce résultat n'explique pas : Selles liquides. » and what to do. Before, the second problem was silently left out.
+
+### Fixed (questions and results, `I11-Q7`, `test_questions_and_results.py`)
+- **The main symptom alone is enough.** A runny nose, a sore throat or a pressure in the face, with nothing else, ended with "see a doctor" after 20 to 35 questions. They now give the cold, the sore throat, the sinusitis.
+- **Someone outside the 20 illnesses is told so sooner:** at most 30 questions instead of 53. Four danger questions are asked first (chest pain, confusion, fainting, severe belly pain), so an emergency gets 190 and 198 and not only "see a doctor".
+- **No illness that a sign contradicts:** no motion sickness without a journey, no tension headache with a fever.
+- **A fever is asked, and sends to the doctor,** with constipation, muscle or back pain, period pain, a mouth ulcer or an insect bite. Constipation with cramps and a fever ended as an ordinary constipation.
+- **A skin problem that is none of the five** (all their signs answered "no") gave « Pied d'athlète · Acné · Pellicules ». It now gives "see a doctor".
+- The 50 changed probabilities are estimates, like the others: DRAFT, for the clinical reviewer.
+
+### Changed (review loop, second part)
+- **Saved on a phone's home screen, the app has its name and its icon** (`manifest.json`, icons of 180, 192 and 512 px) and opens without the browser's bars.
+- The titles of the danger notice no longer repeat its sentence: « Danger » and « Attention ».
+
+### Safety (emergencies in the user's own words, `I11-Q6`, `test_danger_words.py`)
+- **An emergency is recognised however it is written.** Of 364 ordinary ways of describing a danger sign (French, Arabic, Tunisian), the phrases alone found 66: « mon visage est gonflé » or « قلبي يوجع فيا » asked nothing. 163 word groups find the words in any order. On 46 sentences written after the groups, 37 were found (6 before); those are now covered too, so the real rate for a new sentence is about 8 in 10. The screening questions of each illness still catch the rest.
+- **Four signs that only the text can reveal:** signs of a stroke, convulsions, a dangerous product or too much medicine, thoughts of dying or self-harm. Nobody is asked these questions unless the text mentions them. A yes, or "I don't know", ends the consultation with 190 and 198. *Owner to confirm.*
+- **The danger notice says which sign was found** (« Nuque raide. »), on the notice and on the result (`dangerNotice.signMessages`). These texts were in the clinical data but were never shown.
+- **Tunisian typed with Latin letters** (« sadri youja3 fia », « nheb nmout ») is recognised for danger signs, as PD-20 asks: 83 of 83 sentences written for the test, 8 of the first 49 before. Spellings vary a lot: of 34 written afterwards, only 13 were found before they were added.
+- 59 ordinary complaints ask no danger question, so the scan stays quiet when nothing is wrong.
+- A badly written word group is refused when the clinical data is imported.
+
+### Fixed (own words, `I11-Q5`)
+- 67 more ways of saying a symptom are read (« enrhumé », « tordu la cheville », « كرشي جارية »…). For 80 sentences of ordinary patients with the 20 illnesses, the reader now finds something in 78 (59 before). DRAFT, like the other keywords.
+- Nothing is proposed from a vaccine (« vacciné contre la grippe »), from last month, or from a fever that is gone; an illness name alone (« j'ai la grippe ») proposes nothing, because it is not a symptom.
+- **« Depuis plus d'une semaine » is read as 8 days, not 7:** with 7, the rule "more than 7 days → see a doctor" stayed silent. Hours, « ce matin » and Tunisian durations are read too.
+- **A temperature is read** (« j'ai 39,5 », « حرارتي ٤٠ »), as FR-41 step 3b asks: it proposes the fever and the high fever, with limits that are clinical data (`feverFrom`, `highFeverAbove`). « 37,2 de température » no longer proposes a fever.
+- An Arabic word that begins with « و » was cut in two, because « و » also means "and": « حبوب في وجهي » was never read.
+- « œ » and « oe » are the same letter: « mal au coeur », « oeil rouge ». « Mal au cœur » asks the chest question first.
+
+### Fixed (hostile situations, `hostile.spec.js`)
+- Without a network, a tapped button stayed silent for 7 seconds. The screen now says at once that it tries again.
+- A question already answered in another tab was refused with "Vérifiez ce champ" for ever; the screen now moves on.
+- The danger window did not take the keyboard focus, and the page behind it could still be used with the keyboard.
+- A refused value is explained under its field (« Entre 30 et 300 kg. ») and the field gets the focus.
+- A child's weight out of range before starting led to a screen with no way out; it is now asked again.
+- The "OK" key of a phone keyboard sends a number.
+- A very long word left the screen, and with large text the hidden "skip to content" link covered the logo.
+- An automatic dark theme no longer changes the colours: red keeps meaning danger.
+
+### Added (screens promised by SRS §13 that were missing)
+- **Delete one profile** from its form, asked twice (API-15). Before, only the whole account could be deleted.
+- Settings show the consent for health data, and give it if it is missing (SCR-11).
+- A password can be shown while it is typed (SCR-03).
+- For a child, each question says whose answers are needed (« Répondez pour Yassine »), because the questions say « vous ».
+
+### Changed
+- The pharmacist's questionnaire asks about the long lists by group: 15 cards for the 134 rules, 4 for the names that wait for his decision. The workbook's grid has one row per situation.
+
 ### Safety (review of 2026-12-26, `test_review_fixes.py`, decisions `I10-Q1` – `I10-Q4`, `I10-Q6`)
 - **Danger signs typed in free text were missed** (FR-42): « je vomis du sang », « mes lèvres ont gonflé », « je me suis évanoui », « du sang dans mes selles », « je n'arrive plus à respirer », « ضيق تنفس » and others. 49 phrases and a new EMERGENCY sign for vomiting blood (from nhs.uk) added to `demo_v2`. DRAFT: a pharmacist must confirm them.
 - **Nine danger signs that can be fatal now end the consultation** (FR-18, owner's decision `I10-Q6`): 190 / 198, no illness, no remedy, no medicine (`REFERRAL_DANGER`), and no way back. Before, someone vomiting blood could still be shown ibuprofen. The signs are data: a new required column, `stopsConsultation`, in `danger_signs.csv` (a data version imported before must be imported again with it). Every other sign keeps its notice and the consultation continues (`I7-Q4`).
@@ -18,6 +118,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - An unfinished consultation expires after 24 hours whatever opens it, not only Home or History (FR-23).
 - The history shows its status instead of "rtnull" for an unfinished consultation, and every entry, 20 at a time.
 - A lost reply on the own-words screen no longer blocks the consultation: the app reads where it really is.
+- On phones 421 – 550 px wide, the logout button was off the screen. The top bar now shows icons only up to 600 px.
 - Logging out while a screen was still loading could show the home screen, with the family's names, over the login page. A reply that arrives after logging out is now dropped.
 - Opening the app offline keeps the sign-in and offers to try again, instead of showing the sign-up page.
 - A language changed during a consultation applies from the next question (FR-38).

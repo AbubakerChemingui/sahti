@@ -41,11 +41,17 @@ def test_every_generated_safety_case_passes_and_nothing_is_uncovered():
     assert safety_suite.coverage(SNAP) == [] and report["failed"] == [] and report["total"] > 500
 
 
-@pytest.mark.parametrize("name", ["medicines.csv", "dose_rules.csv", "contraindication_rules.csv", "terms.csv"])
-def test_no_medicine_dose_or_contraindication_was_added(name):
+@pytest.mark.parametrize("name", ["medicines.csv", "dose_rules.csv"])
+def test_no_medicine_or_dose_was_added(name):
     """The new illnesses only reuse the medicines and doses that were already there."""
     old, new = (clinical.bundle_files(clinical.BUNDLE_DIR / v)[name] for v in ("demo_v1", "demo_v2"))
     assert old == new
+
+
+def test_no_contraindication_was_removed():
+    """Rules were added for the longer lists (I11-Q2); every earlier one still applies."""
+    old = clinical.load_bundle("demo_v1").contraindications
+    assert SNAP.contraindications[:len(old)] == old and len(SNAP.contraindications) > len(old)
 
 
 @pytest.mark.parametrize("illness", ["COLD", "FLU", "SINUSITIS"])

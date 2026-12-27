@@ -8,12 +8,18 @@ from __future__ import annotations
 
 from app.clinical import DoseRule, Snapshot
 
+# French: one, several. Arabic: one, two, 3–10, 11 and more (the noun changes with the number).
 _UNIT_TEXT = {
-    "TABLET": ("comprimé", "comprimés", "قرص", "أقراص"),
-    "ML": ("ml", "ml", "مل", "مل"),
-    "SACHET": ("sachet", "sachets", "كيس", "أكياس"),
-    "SPRAY": ("pulvérisation dans chaque narine", "pulvérisations dans chaque narine", "بخة في كل فتحة أنف", "بخات في كل فتحة أنف"),
+    "TABLET": (("comprimé", "comprimés"), ("قرص", "قرصان", "أقراص", "قرصًا")),
+    "ML": (("ml", "ml"), ("مل", "", "مل", "مل")),
+    "SACHET": (("sachet", "sachets"), ("كيس", "كيسان", "أكياس", "كيسًا")),
+    "SPRAY": (("pulvérisation dans chaque narine", "pulvérisations dans chaque narine"),
+              ("بخة في كل فتحة أنف", "بختان في كل فتحة أنف", "بخات في كل فتحة أنف", "بخة في كل فتحة أنف")),
 }
+_AR_TIMES = ("مرة واحدة", "مرتين", "مرات", "مرة")
+_AR_HOURS = ("ساعة واحدة", "ساعتان", "ساعات", "ساعة")
+_AR_DAYS = ("يوم واحد", "يومان", "أيام", "يومًا")
+_AR_AFTER_DAYS = ("يوم واحد", "يومين", "أيام", "يومًا")
 _MOMENT_TEXT = {"MORNING": ("matin", "صباحًا"), "MIDDAY": ("midi", "ظهرًا"), "EVENING": ("soir", "مساءً"), "NIGHT": ("nuit", "ليلًا")}
 _MEAL_TEXT = {"AFTER_MEAL": ("après le repas", "بعد الأكل"), "BEFORE_MEAL": ("avant le repas", "قبل الأكل"),
               "WITH_MEAL": ("pendant le repas", "مع الأكل"), "ANY": ("", "")}
@@ -23,40 +29,60 @@ def _number(value: float) -> str:
     return str(int(value)) if float(value).is_integer() else str(value)
 
 
+def _arabic(value: float, forms: tuple) -> str:
+    """The number with its noun as Arabic writes them: 1 and 2 are said by the noun itself."""
+    one, two, few, many = forms
+    if value in (1, 2):
+        return one if value == 1 else two
+    return f"{_number(value)} {few if 3 <= value <= 10 else many}"
+
+
+def _arabic_dose(value: float, forms: tuple) -> str:
+    """A dose always shows its digit too, so it cannot be misread: "1 قرص", "قرصان (2)"."""
+    if value == 2 and forms[1]:
+        noun, _, rest = forms[1].partition(" ")
+        return f"{noun} (2) {rest}".strip()
+    return f"{_number(value)} {forms[2] if 3 <= value <= 10 else forms[3] if value > 10 else forms[0]}"
+
+
 def render_dose(rule: DoseRule, language: str) -> dict:
     """FR and AR text are rendered from the same numbers, so they can't disagree (ADR-22). Digits 0–9 in both."""
-    fr_one, fr_many, ar_one, ar_many = _UNIT_TEXT[rule.unit]
-    plural = rule.quantity > 1
+    french, arabic = _UNIT_TEXT[rule.unit]
     i = 0 if language == "fr" else 1
-    unit = (fr_many if plural else fr_one) if language == "fr" else (ar_many if plural else ar_one)
     moments = [_MOMENT_TEXT[m][i] for m in rule.moments]
     meal = _MEAL_TEXT.get(rule.meal, ("", ""))[i]
     if language == "fr":
         schedule = f"{rule.times_per_day} fois par jour : " + ", ".join(moments) + (f" — {meal}" if meal else "")
-        limits = f"au moins {rule.min_hours_between} h entre deux prises · {rule.max_days} jours maximum"
+        limits = (f"au moins {rule.min_hours_between} h entre deux prises · {rule.max_days} "
+                  f"jour{'s' if rule.max_days > 1 else ''} maximum")
+        dose = f"{_number(rule.quantity)} {french[rule.quantity >= 2]}"
     else:
-        schedule = f"{rule.times_per_day} مرات في اليوم: " + "، ".join(moments) + (f" — {meal}" if meal else "")
-        limits = f"{rule.min_hours_between} ساعات على الأقل بين جرعتين · {rule.max_days} أيام كحد أقصى"
-    return {"dose": f"{_number(rule.quantity)} {unit}", "schedule": schedule, "limits": limits}
+        schedule = f"{_arabic(rule.times_per_day, _AR_TIMES)} في اليوم: " + "، ".join(moments) + (f" — {meal}" if meal else "")
+        limits = (f"{_arabic(rule.min_hours_between, _AR_HOURS)} على الأقل بين جرعتين · "
+                  f"{_arabic(rule.max_days, _AR_DAYS)} كحد أقصى")
+        dose = _arabic_dose(rule.quantity, arabic)
+    return {"dose": dose, "schedule": schedule, "limits": limits}
 
 
 def _profile_facts(profile: dict, snap: Snapshot) -> dict:
     """Coded facts used by the rules: allergy groups, conditions, current ingredients and classes."""
-    allergy_groups, conditions, ingredients, classes, uncoded = set(), set(), set(), set(), []
+    allergy_groups, conditions, ingredients, classes, uncoded, unchecked = set(), set(), set(), set(), [], []
     for item in profile.get("items", []):
         term = snap.terms.get(item.get("termCode") or "")
         if term is None:
             uncoded.append(item)
             continue
+        if not term.checked:
+            unchecked.append(term)
         if term.kind == "ALLERGY":
             allergy_groups.add(term.allergy_group)
         elif term.kind == "CONDITION":
             conditions.add(term.code)
         elif term.kind == "MEDICATION":
             ingredients.update(term.ingredients)
-            classes.add(term.medicine_class)
+            classes.update(term.medicine_classes)
     return {"allergy_groups": allergy_groups, "conditions": conditions, "ingredients": ingredients,
-            "classes": classes, "uncoded": uncoded, "unanswered": list(profile.get("unanswered", ()))}
+            "classes": classes, "uncoded": uncoded, "unchecked": unchecked, "unanswered": list(profile.get("unanswered", ()))}
 
 
 def asks_pregnancy(sex: str | None, age_months: int) -> bool:
@@ -70,7 +96,7 @@ def _maybe(profile: dict, field: str, age_months: int) -> bool:
     answer = profile.get(field)
     if answer is None:
         return asks_pregnancy(profile.get("sex"), age_months)
-    return answer in ("YES", "NOT_SURE")
+    return answer != "NO"   # a value the app does not know can never open a medicine
 
 
 def _rule_blocks(rule, facts: dict, profile: dict, age_months: int) -> bool:
@@ -109,6 +135,8 @@ def prescription_illnesses(snap: Snapshot, illnesses: list, answers: dict) -> li
 
 
 _UNCHECKED_ITEM = {"fr": "Un élément de votre profil n'a pas pu être vérifié.", "ar": "تعذر التحقق من عنصر في ملفك."}
+_UNCHECKED_TERM = {"fr": "Un pharmacien doit d'abord vérifier un élément de votre profil.",
+                   "ar": "يجب أن يتحقق صيدلي أولًا من عنصر في ملفك."}
 _UNANSWERED_LIST = {"fr": "Votre profil est incomplet : allergies, maladies ou médicaments non indiqués.",
                     "ar": "ملفك غير مكتمل: لم تُذكر الحساسية أو الأمراض أو الأدوية."}
 _SAME_INGREDIENT = {"fr": "Vous prenez déjà ce principe actif.", "ar": "أنت تتناول هذه المادة الفعالة بالفعل."}
@@ -119,7 +147,7 @@ def _dose_weight(snap: Snapshot, profile: dict, age_months: int) -> tuple[float,
     weight = float(profile["weightKg"])
     uncertain_weight = age_months < 216 and profile.get("weightUncertain")
     if uncertain_weight:  # I7-Q1: use the band of the lower weight so the dose cannot be too high
-        weight -= snap.setting("uncertainWeightMarginKg")
+        weight = round(weight - snap.setting("uncertainWeightMarginKg"), 1)   # 17.9 - 3 is 14.899999…
     return weight, uncertain_weight
 
 
@@ -131,12 +159,14 @@ def _shared(table: dict, illnesses: list) -> list:
 def _medicine_exclusion(snap: Snapshot, med, facts: dict, profile: dict, age_months: int,
                         language: str) -> dict | None:
     """Why this OTC medicine is excluded for the profile (reasonCode for the metrics, §15.2, and the reason shown),
-    or None if it is allowed (FR-26, FR-27, I6-Q2, I8-Q1, I10-Q2)."""
+    or None if it is allowed (FR-26, FR-27, I6-Q2, I8-Q1, I10-Q2, I11-Q2)."""
     if facts["unanswered"]:   # nobody knows whether there is an allergy, an illness or a medicine
         return {"reasonCode": "UNANSWERED_LIST", "reason": _UNANSWERED_LIST[language]}
     # A medication, allergy or illness typed as free text can't be checked → no medicine (I6-Q2, I8-Q1).
     if facts["uncoded"]:
         return {"reasonCode": "UNCODED_ITEM", "reason": _UNCHECKED_ITEM[language]}
+    if facts["unchecked"]:   # recognised, but nobody has said yet which medicines it allows (I11-Q2)
+        return {"reasonCode": "UNCHECKED_TERM", "reason": _UNCHECKED_TERM[language]}
     blocked = [r for r in snap.contraindications
                if ((r.subject_type == "MEDICINE" and r.subject == med.code)
                    or (r.subject_type == "MEDICINE_CLASS" and r.subject == med.medicine_class))
@@ -181,16 +211,35 @@ def _medicines(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_
     return medicines, exclusions
 
 
+# What an unknown item could forbid (I6-Q2): the approved three for any item, and the illness rules for an illness.
+_UNKNOWN_BLOCKS = {"ALLERGY": {"ALLERGY_GROUP", "MEDICINE_CLASS", "MEDICINE"},
+                   "MEDICATION": {"ALLERGY_GROUP", "MEDICINE_CLASS", "MEDICINE"},
+                   "CONDITION": {"ALLERGY_GROUP", "MEDICINE_CLASS", "MEDICINE", "CONDITION"}}
+_LIST_KIND = {"allergies": "ALLERGY", "conditions": "CONDITION", "medications": "MEDICATION"}
+
+
+def _remedy_exclusion(snap: Snapshot, code: str, facts: dict, profile: dict, age_months: int,
+                      language: str) -> dict | None:
+    """Why this remedy is not shown to this profile, or None if it is (FR-31, FR-11)."""
+    own = [r for r in snap.remedy_rules if r.subject == code]
+    blocked = next((r for r in own if _rule_blocks(r, facts, profile, age_months)), None)
+    if blocked:
+        return {"reasonCode": blocked.code, "reason": blocked.reason[language]}
+    unknown = {i.get("kind", "CONDITION") for i in facts["uncoded"]} | {_LIST_KIND[f] for f in facts["unanswered"]}
+    if any(r.target_type in _UNKNOWN_BLOCKS[kind] for r in own for kind in unknown):
+        return {"reasonCode": "UNCODED_ITEM", "reason": _UNCHECKED_ITEM[language]}
+    return None
+
+
 def _remedies(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_months: int,
               language: str) -> tuple[list, list]:
     """Natural remedies allowed for every illness of the group, and the excluded ones with a reason (FR-31, FR-32)."""
     remedies, exclusions = [], []
     for code in _shared(snap.illness_remedies, illnesses):
         rem = snap.remedies[code]
-        blocked = [r for r in snap.remedy_rules if r.subject == code and _rule_blocks(r, facts, profile, age_months)]
-        if blocked:
-            exclusions.append({"code": code, "label": rem.label[language], "reasonCode": blocked[0].code,
-                               "reason": blocked[0].reason[language]})
+        reason = _remedy_exclusion(snap, code, facts, profile, age_months, language)
+        if reason is not None:
+            exclusions.append({"code": code, "label": rem.label[language], **reason})
             continue
         remedies.append({"code": code, "label": rem.label[language], "instructions": rem.instructions[language]})
     return remedies, exclusions
@@ -199,8 +248,9 @@ def _remedies(snap: Snapshot, illnesses: list, facts: dict, profile: dict, age_m
 def _follow_up(snap: Snapshot, illnesses: list, medicines: list, language: str) -> str:
     """See a doctor after the shortest medicine course, or the illness's follow-up days without medicine."""
     days = min([m["maxDays"] for m in medicines] or [min(snap.illnesses[i].follow_up_days for i in illnesses)])
-    return {"fr": f"Si cela ne va pas mieux après {days} jours, ou si cela s'aggrave, consultez un médecin.",
-            "ar": f"إذا لم تتحسن بعد {days} أيام، أو إذا ساءت الحالة، استشر طبيبًا."}[language]
+    return {"fr": f"Si cela ne va pas mieux après {days} jour{'s' if days > 1 else ''}, ou si cela s'aggrave, consultez "
+                  "un médecin.",
+            "ar": f"إذا لم تتحسن بعد {_arabic(days, _AR_AFTER_DAYS)}، أو إذا ساءت الحالة، استشر طبيبًا."}[language]
 
 
 def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, answers: dict,
@@ -218,6 +268,7 @@ def recommend(snap: Snapshot, illnesses: list, profile: dict, age_months: int, a
         "noSafeMedicine": not medicines,
         "prescriptionMayBeNeeded": bool(prescription_illnesses(snap, illnesses, answers)),
         "followUp": _follow_up(snap, illnesses, medicines, language),
-        "uncheckedProfileItems": [i.get("freeText") for i in facts["uncoded"]],
+        "uncheckedProfileItems": [i.get("freeText") for i in facts["uncoded"]]
+        + [term.label[language] for term in facts["unchecked"]],
         "weightUncertainUsed": bool(uncertain_weight),
     }

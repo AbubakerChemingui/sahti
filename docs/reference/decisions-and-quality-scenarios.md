@@ -372,7 +372,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 - **Reversal cost:** Low.
 
 ### ADR-31 — Danger sign: persistent notice, consultation continues — **Accepted by the stakeholder** (LOG `I7-Q4`; reopens `I1-Q11`, BR-02)
-- **Amended on 2026-12-26 (`I10-Q6`):** the nine signs the owner considers possibly fatal end the consultation with `REFERRAL_DANGER` (second option below). Which signs do is a column of the clinical data, so the clinical reviewer can change the list without code. The table is the decision of 2026-11-03.
+- **Amended on 2026-12-26 (`I10-Q6`):** the nine signs the owner considers possibly fatal end the consultation with `REFERRAL_DANGER` (second option below). Four more were added with the wider scan of the own words (`I11-Q6`, owner to confirm). Which signs do is a column of the clinical data, so the clinical reviewer can change the list without code. The table is the decision of 2026-11-03.
 - **Context:** owner's review (RV-30): "tell them to see a doctor but continue with them … do not stop the consultation"; both levels continue, "remembering the danger of the situation"; the result "should not change".
 
 | Option | ASR-01 Safety (as defined before v0.6) | ASR-08 Usability / the owner's goal | Verdict |

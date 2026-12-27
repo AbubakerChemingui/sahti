@@ -23,16 +23,43 @@
 ## Added on 2026-12-26
 
 - **Vomiting blood** (`DS_BLOOD_VOMIT`, EMERGENCY): [nhs.uk: vomiting-blood](https://www.nhs.uk/conditions/vomiting-blood/). The page always asks for medical help, and for 999 or A&E with other symptoms. The reviewer confirms the level.
-- **49 danger phrases** in French and Arabic, and one Arabic keyword: written by the AI, with no source.
+- **Four signs that only the patient's own words can reveal** (EMERGENCY, `I11-Q6`). No illness asks these questions; they come only when the text mentions them:
+  - one side of the body weak, or trouble speaking (`DS_STROKE`): [nhs.uk: stroke symptoms](https://www.nhs.uk/conditions/stroke/symptoms/);
+  - convulsions (`DS_SEIZURE`): [msdmanuals.com: convulsions chez l'enfant](https://www.msdmanuals.com/fr/accueil/problèmes-de-santé-infantiles/troubles-neurologiques-chez-l-enfant/convulsions-chez-l-enfant), which asks for an ambulance at a first one;
+  - a dangerous product or too much medicine (`DS_POISONING`): [ordre.pharmacien.fr: paracétamol](https://www.ordre.pharmacien.fr/les-communications/focus-sur/les-actualites/paracetamol-attention-aux-intoxications-volontaires-par-des-enfants-et-des-adolescents);
+  - thoughts of dying or self-harm (`DS_SELF_HARM`): [nhs.uk: help for suicidal thoughts](https://www.nhs.uk/conditions/suicide/).
+- **385 danger entries** (196 phrases and 189 word groups) in French, Arabic and Tunisian (also in Latin letters), and 68 keywords of the text reader: written by the AI, with no source. An entry never decides: it only makes the app ask the sign's question first.
+
+## The lists of the profile (2026-12-26, `I11-Q1`, `I11-Q2`)
+
+`terms.csv` holds 136 illnesses, 62 allergies and 822 medicines (active ingredients, combinations and six everyday group names such as « anti-inflammatoire »), with 3,391 other names: brands, abbreviations, Arabic names.
+
+| What | Where it comes from |
+|---|---|
+| Brands sold in Tunisia and their active ingredients | [ballouchi/medoc](https://github.com/ballouchi/medoc) ("Pharma Tunisie"), an open compilation of the CNAM, Pharmacie Centrale and DPM lists. Only the brand ↔ ingredient facts were used. It is not an official source and has gaps and old entries |
+| Illnesses, allergies, other medicines, abbreviations, Arabic names | Written by the AI, no source. The 14 food allergens are those of [EU regulation 1169/2011, annex II](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32011R1169) |
+
+**The rules.** 134 contraindications and 21 remedy rules (11 and 2 before). Each row says where it comes from:
+
+- **81 rows from an official leaflet.** Whatever its section names (contraindication, warning, interaction), the medicine is withheld: [ibuprofen 200 mg](https://base-donnees-publique.medicaments.gouv.fr/medicament/68337369/extrait), [paracetamol 500 mg](https://base-donnees-publique.medicaments.gouv.fr/medicament/63734096/extrait), [aluminium and magnesium hydroxides](https://base-donnees-publique.medicaments.gouv.fr/medicament/62245483/extrait), [oral rehydration salts](https://www.medicines.org.uk/emc/product/2770/smpc). They are French and British leaflets, not Tunisian ones.
+- **6 rows deduced:** a medicine taken for an illness that the leaflet names (a diabetes medicine withholds ibuprofen, because diabetes does).
+- **55 rows added as a caution,** with no leaflet behind them.
+
+**Recognised is not "safe".** 46 illnesses, 10 allergies and 284 medicines have `checked = false`: the app knows the name and withholds every medicine, as it does for an unknown text. They are the serious illnesses (cancer, transplant, HIV, dialysis, haemophilia…), the allergens that can be an excipient (peanut, soya, wheat, milk, sesame, sulphites, colourings) and every medicine that was not classified.
 
 ## What has a source and what does not
 
 - **From the pages:** main symptoms, danger signs, home care, and which pain relief is advised or advised against.
-- **No new medicine, dose or contraindication.** `medicines.csv`, `dose_rules.csv` and `contraindication_rules.csv` are identical to `demo_v1`; only the list that links an illness to its medicines grew.
+- **No new medicine or dose.** `medicines.csv` and `dose_rules.csv` are identical to `demo_v1`; the list that links an illness to its medicines grew, and since 2026-12-26 the contraindications too (see below).
+- **A fever that needs a doctor** (`prescription_patterns.csv`, `I11-Q7`): with [constipation](https://www.sante.fr/constipation-de-ladulte), [back pain](https://www.nhs.uk/conditions/back-pain/), [period pain](https://www.msdmanuals.com/fr/accueil/problèmes-de-santé-de-la-femme/troubles-menstruels-et-saignements-utérins-anormaux/crampes-menstruelles), [mouth ulcers](https://www.sante.fr/aphtes) (the page says a high fever) and [insect bites](https://111.wales.nhs.uk/insectbitesandstings/).
+- **Fever limits** (`settings.csv`): a fever from 38 °C, a high fever above 39 °C, the limit that the question of the high fever already names. They are used only to understand a temperature that the patient writes. To confirm.
 - **No source, estimates only:** the symptom probabilities (`symptom_likelihoods.csv`), some age limits and follow-up days, and the level (emergency or urgent) where a page gives several.
 - **The Arabic texts** were written by the AI and need a native reader (DQ-03).
 
 ## Points to settle with the reviewer
+
+- **The leaflet rule is strict on purpose.** Someone with diabetes, high cholesterol or a statin gets no ibuprofen, and someone on an anticoagulant gets no paracetamol, although it is often the first choice there. The reviewer can remove a row.
+- **Named in the leaflets, but not a rule yet:** older people, tobacco, an adult under 50 kg.
 
 - **Ibuprofen:** ameli.fr advises against it for colds, flu and sinusitis, so it is not offered there. It is still offered for sore throat, as in `demo_v1`.
 - **Back pain:** the NHS does not recommend paracetamol alone; ameli.fr puts it first. Both medicines are offered for now.

@@ -84,7 +84,7 @@ These are **choices made in this document** to make the specification precise. E
 | PD-14 | Confidence = the classifier's calibrated probability for the top illness, rounded to an integer 0–100. | Meets FR-20 and AI-07 with a measurable value. | FR-20, AI-07 |
 | PD-15 | Hosting: local machine for the course demo; free-tier hosting to be chosen later (OQ-08). | Zero budget. | NFR-24 |
 | PD-16 | Illnesses are **data**, not code: an `Illness` table in the clinical data version, with its questions, danger signs, medicines, remedies and prescription-need patterns. v1 data contains the 20 illnesses of RE §1.1. | Adding an illness = importing validated data (`I3-Q1`). | BR-01, FR-19, FR-20, FR-39 |
-| PD-17 | **Stop rule:** stop when the top-illness confidence ≥ the stop target (default 85, configurable), or when no remaining question has expected information gain ≥ ε (default 0.01 bits), or when the bank is exhausted. | Implements "ask until confident enough" (`I2-Q15`, `I3-Q11`) with a guaranteed end. | FR-16 |
+| PD-17 | **Stop rule:** stop when the top-illness confidence ≥ the stop target (default 85, configurable), or when no remaining question has expected information gain ≥ ε (default 0.01 bits), or when the bank is exhausted, or (`I11-Q7`) when "outside the list" reaches `outOfScopeStop`. | Implements "ask until confident enough" (`I2-Q15`, `I3-Q11`) with a guaranteed end. | FR-16 |
 | PD-18 | **Decided (`I5-Q9`).** **"Still-likely" illnesses** (uncertain path) = the smallest set of illnesses whose probabilities add up to ≥ 90 % of the probability all illnesses hold together, "out of scope" left out (`I9-Q2`, to be confirmed by the owner). A medicine is shown only if it is linked to every illness in that set and passes all safety rules. | Makes FR-22 testable. | FR-22 |
 | PD-19 | **Prescription-need patterns** are rules in the clinical data (conditions over answers, e.g. a validated bacterial-angine score threshold); any match adds the FR-43 referral message. Content [OPEN: OQ-05]. | No prescription logic in code. | FR-43 |
 | PD-20 | **Danger-word lexicon** in the clinical data (FR and MSA words and phrases, incl. common spelling variants) matched deterministically against the own-words text. It also lists common Tunisian-dialect phrasings and Latin-script ("Arabizi") spellings of danger signs **for detection only** — the supported languages stay FR and MSA [Approved `I6-Q7`]. | FR-42 independent of the AI. | FR-42 |
@@ -350,17 +350,17 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 
 #### FR-11 — List plus free text
 - **Requirement:** The system shall let the user select allergies, chronic illnesses and medicines from a list and also enter any item as free text.
-- **Description:** Coded terms come from the active clinical data (API-10). Free text is kept verbatim.
+- **Description:** Coded terms come from the active clinical data (API-10, API-30): the common ones are shown, the others are found by typing a name, a brand or an abbreviation, in French or Arabic. A typed text that names one or more terms becomes these terms (`I11-Q1`); any other text is kept verbatim.
 - **Actors:** Adult user, parent.
 - **Preconditions:** Active clinical data version exists.
 - **Inputs:** Each item: `{termId}` or `{freeText (1–100 chars)}`.
-- **Processing:** Coded items are checked against the active term list. Free-text items are stored verbatim and flagged `uncoded`. An uncoded item cannot be checked by the rules engine. How the recommendation behaves when a profile has uncoded items: **decided for v1 (`I6-Q2`)** — OQ-15 stays open only for a later, finer rule. Base behaviour: the result screen adds "Some items in your profile could not be checked — show this result to a pharmacist before taking anything", and FR-34 lists the uncoded items. **Rule [Approved `I6-Q2`]:** while the profile has an uncoded MEDICATION, ALLERGY or CONDITION item (CONDITION since `I8-Q1`), no medicine is shown (FR-33 message) and only remedies without any rule of target type MEDICINE, MEDICINE_CLASS or ALLERGY_GROUP are shown. To reduce uncoded items, `Term.synonyms` holds common brand names of each coded medicine [Approved `I6-Q2`].
+- **Processing:** Coded items are checked against the active term list. **Recognition [`I11-Q1`]:** a free text is compared with the labels and synonyms of the list, whatever the capitals, accents, article, or the strength and form of a medicine ("doliprane 500 mg" → paracetamol). Commas and new lines separate items; "et" / "و" does so only when both parts are names. Nothing is guessed: a misspelt or negated text stays free text, and the form proposes the nearest names for the user to choose. A saved free text is read again with the active list. **Not checked [`I11-Q2`]:** a term with `checked = false` is recognised, but no pharmacist has said which medicines it allows, so it withholds every medicine, as an uncoded item does. Free-text items are stored verbatim and flagged `uncoded`. An uncoded item cannot be checked by the rules engine. How the recommendation behaves when a profile has uncoded items: **decided for v1 (`I6-Q2`)** — OQ-15 stays open only for a later, finer rule. Base behaviour: the result screen adds "Some items in your profile could not be checked — show this result to a pharmacist before taking anything", and FR-34 lists the uncoded items. **Rule [Approved `I6-Q2`]:** while the profile has an uncoded MEDICATION, ALLERGY or CONDITION item (CONDITION since `I8-Q1`), no medicine is shown (FR-33 message) and only remedies without any rule of target type MEDICINE, MEDICINE_CLASS or ALLERGY_GROUP are shown. To reduce uncoded items, `Term.synonyms` holds common brand names of each coded medicine [Approved `I6-Q2`].
 - **Outputs:** Saved items.
 - **Business rules:** BR-08.
 - **Alternative flows:** —
 - **Exception handling:** Empty free text → E-VAL-001.
 - **Acceptance criteria:** AC-05.
-- **Traceability:** UN-05 · `ASM-11` · UC-02 · CMP-PROF, CMP-CLIN · API-10, API-11 · SCR-05 · TC-FR-11.
+- **Traceability:** UN-05 · `ASM-11`, `I11-Q1`, `I11-Q2` · UC-02 · CMP-PROF, CMP-CLIN · API-10, API-11, API-30 · SCR-05 · TC-FR-11, TC-SAFE-UNCHECKED.
 
 #### FR-12 — Pregnancy and breastfeeding
 - **Requirement:** The system shall ask for pregnancy and breastfeeding status in profiles of female patients aged 12 to 55.
@@ -440,10 +440,10 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** —
 - **Preconditions:** Consultation `IN_PROGRESS`.
 - **Inputs:** Answers so far; classifier probabilities; remaining questions.
-- **Processing:** After each answer, CMP-TRIAGE first applies FR-47 (unanswered required screening questions are asked before anything else and block `CLASSIFY`). Before `CLASSIFY`, it also asks the unanswered questions of any prescription pattern (FR-43) that can still match for the illnesses of the result (`I8-Q3`). Once the screening set is complete, it returns `CLASSIFY` if confidence ≥ stop target, or if no remaining allowed question has expected gain ≥ ε, or if no allowed question remains; otherwise `ASK` the question with the highest expected gain.
+- **Processing:** After each answer, CMP-TRIAGE first applies FR-47 (unanswered required screening questions are asked before anything else and block `CLASSIFY`). Before `CLASSIFY`, it also asks the unanswered questions of any prescription pattern (FR-43) that can still match for the illnesses of the result (`I8-Q3`). Once the screening set is complete, it returns `CLASSIFY` if confidence ≥ stop target, or if the probability of "outside the list" ≥ `outOfScopeStop` (a setting of the version, 70 % in `demo_v2`; without it, no such stop) (`I11-Q7`), or if no remaining allowed question has expected gain ≥ ε, or if no allowed question remains; otherwise `ASK` the question with the highest expected gain.
 - **Outputs:** Next question, or the result.
 - **Business rules:** —
-- **Alternative flows:** Result below 60 % after stopping → FR-22.
+- **Alternative flows:** An answer settles the questions that follow from it (`implies`, `onlyIf` in `questions.csv`, `I11-Q9`): they are not asked, count in the probabilities, and are never stored. Result below 60 % after stopping → FR-22.
 - **Exception handling:** CMP-CONS enforces a technical ceiling equal to the bank size (no question asked twice), so the loop always ends.
 - **Acceptance criteria:** AC-06.
 - **Traceability:** UN-01, UN-14 · `I2-Q15`, `I3-Q5`, `I3-Q11` · UC-03 · CMP-CONS, CMP-TRIAGE · API-18 · SCR-06 · TC-FR-16, TC-AI-09.
@@ -457,7 +457,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Processing:** 1. While a **general** screening question is unanswered, ask it next (data order), before any expected-gain question. 2. When the stop rule (FR-16) would return `CLASSIFY`, recompute S; if any screening question of an illness in S is unanswered, `ASK` the one with the highest expected gain instead. 3. `CLASSIFY` only when the required set is complete. Each answer still goes through FR-17.
 - **Outputs:** Next question, or permission to classify.
 - **Business rules:** BR-02.
-- **Alternative flows:** Result `REFERRAL_OUT_OF_SCOPE` needs no per-illness screening (no advice is given).
+- **Alternative flows:** Result `REFERRAL_OUT_OF_SCOPE` needs no per-illness screening (no advice is given). Before it, the questions listed under `OUT_OF_SCOPE` in `screening_questions.csv` are asked, so that an emergency is not only told "see a doctor" (`I11-Q7`).
 - **Exception handling:** Screening data missing for an active illness → import rejected (§8.7 rule 9); at runtime → `REFERRAL_FAILURE` (BR-15).
 - **Acceptance criteria:** AC-30.
 - **Traceability:** UN-07 · `I1-Q11`, `I6-Q0` · UC-03, UC-04 · CMP-TRIAGE, CMP-CONS · API-18 · SCR-06 · TC-FR-47, TC-SAFE-SCREEN.
@@ -482,7 +482,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user, parent.
 - **Preconditions:** FR-17 returned at least one sign.
 - **Inputs:** `dangerSignIds[]`.
-- **Processing:** Add the sign codes to `Consultation.dangerSignCodes` and set `dangerLevel` to the highest level so far (never lowered, never removed — not even by undo, API-29). The next step response carries `dangerNotice` {level, message, emergencyNumbers}; the app shows SCR-07 (danger notice) once per new sign with an "I understand" button, then the next question. Every later step and the result carry the notice; the AI cannot cancel it (AI-09). Write an audit event (sign codes only, SEC-14).
+- **Processing:** Add the sign codes to `Consultation.dangerSignCodes` and set `dangerLevel` to the highest level so far (never lowered, never removed — not even by undo, API-29). The next step response carries `dangerNotice` {level, message, signMessages, emergencyNumbers} — `signMessages` says in words which signs were found; the app shows SCR-07 (danger notice) once per new sign with an "I understand" button, then the next question. Every later step and the result carry the notice; the AI cannot cancel it (AI-09). Write an audit event (sign codes only, SEC-14).
 - **Outputs:** Danger notice (SCR-07), then the next question; red banner on SCR-06 and SCR-08 until the end.
 - **Business rules:** BR-02.
 - **Alternative flows:** A sign with `stopsConsultation` → status `AWAITING_ACK`, result `REFERRAL_DANGER` (SCR-07 referral with 190 and 198), whatever is still pending is dropped; undo and further answers are refused (E-CONS-005).
@@ -527,7 +527,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Processing:** Keep only reasons whose question ID was answered in this consultation (groundedness check); render each as question text + answer in the chosen language.
 - **Outputs:** Reasons list.
 - **Business rules:** —
-- **Alternative flows:** Fewer than 2 valid reasons → show those available and log `reason_shortfall`.
+- **Alternative flows:** The user also said yes to a symptom that no illness of the result explains (probability ≤ 10 % for each) → it is named, with the advice to start another consultation or ask a doctor (`I11-Q8`). Fewer than 2 valid reasons → show those available and log `reason_shortfall`.
 - **Exception handling:** —
 - **Acceptance criteria:** AC-10.
 - **Traceability:** UN-01 · `ASM-15` · UC-03 · CMP-TRIAGE · API-19 · SCR-08 · TC-FR-21.
@@ -566,7 +566,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user, parent.
 - **Preconditions:** Consultation `IN_PROGRESS`, before the first button question.
 - **Inputs:** `text` (1–1,000 chars, FR or MSA; French loanwords in Arabic accepted).
-- **Processing:** 1. FR-42 danger-word scan on the raw text. **If any danger word matches, conversion waits:** `pendingStep = DANGER_CONFIRMATION` and only the confirmation questions are returned (FR-42) [EV1]. 2. Remove names and contact patterns before conversion: names in the user's profiles, words found in a first-name lexicon (common Tunisian, Arabic and French first names, clinical data `names.csv`) [Approved `I6-Q4`], phone numbers and emails. 3. CMP-TRIAGE `CONVERT` → labels for bank questions (classifier). 3b. Deterministic **number reader** extracts durations and temperatures (digits in both scripts, French and MSA unit words) for numeric questions [Proposed]. 4. Return the list for confirmation with `pendingStep = CONVERTED_CONFIRMATION`; nothing is stored as an answer yet; no other answer and no result is accepted until API-28 is called (E-CONS-006) [EV1]. 5. Confirmed items are stored as answers with `source = CONVERTED_CONFIRMED`; rejected items **and items omitted from API-28** are dropped and may be asked later as normal questions; `pendingStep = NONE`. 6. Continue with FR-47 / FR-15 / FR-16.
+- **Processing:** 0. The illnesses, allergies and medicines named in the text are kept with the consultation and used by the rules (FR-26, FR-27, FR-32) as if they were in the profile; the result lists them (`mentioned`), and the profile is not changed (`I11-Q10`). 1. FR-42 danger-word scan on the raw text. **If any danger word matches, conversion waits:** `pendingStep = DANGER_CONFIRMATION` and only the confirmation questions are returned (FR-42) [EV1]. 2. Remove names and contact patterns before conversion: names in the user's profiles, words found in a first-name lexicon (common Tunisian, Arabic and French first names, clinical data `names.csv`) [Approved `I6-Q4`], phone numbers and emails. 3. CMP-TRIAGE `CONVERT` → labels for bank questions (classifier). 3b. Deterministic **number reader** extracts durations and temperatures (digits in both scripts, French and MSA unit words) for numeric questions [Proposed]. 4. Return the list for confirmation with `pendingStep = CONVERTED_CONFIRMATION`; nothing is stored as an answer yet; no other answer and no result is accepted until API-28 is called (E-CONS-006) [EV1]. 5. Confirmed items are stored as answers with `source = CONVERTED_CONFIRMED`; rejected items **and items omitted from API-28** are dropped and may be asked later as normal questions; `pendingStep = NONE`. 6. Continue with FR-47 / FR-15 / FR-16.
 - **Outputs:** Converted answers to confirm; then the next question or result.
 - **Business rules:** BR-02.
 - **Alternative flows:** User skips the description → normal button questions. Conversion returns nothing → message "Let's go through a few questions" and button questions (`pendingStep = NONE`).
@@ -580,7 +580,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** —
 - **Preconditions:** FR-41 text received.
 - **Inputs:** Raw text (before name removal).
-- **Processing:** Normalise (lower case, Arabic letter variants, diacritics removed); match lexicon entries. Any match → `pendingStep = DANGER_CONFIRMATION`; the danger signs' confirmation questions are asked one at a time through API-18, before any conversion and before any other question (yes / no / not sure) [EV1]. "Yes" or "not sure" → FR-18. When every matched sign is answered "no", conversion (FR-41 steps 2–4) runs on the stored text and its items are returned for confirmation.
+- **Processing:** Normalise (lower case, Arabic letter variants, diacritics removed); match lexicon entries: a phrase as it is, or a **word group** — one word of every part, in any order, in the same sentence and at most 8 words apart (`I11-Q6`). Any match → `pendingStep = DANGER_CONFIRMATION`; the danger signs' confirmation questions are asked one at a time through API-18, before any conversion and before any other question (yes / no / not sure) [EV1]. "Yes" or "not sure" → FR-18. When every matched sign is answered "no", conversion (FR-41 steps 2–4) runs on the stored text and its items are returned for confirmation.
 - **Outputs:** Danger confirmation questions, possibly a danger notice (FR-18).
 - **Business rules:** BR-02.
 - **Alternative flows:** User answers "no" to the confirmation → the consultation continues; the match is logged as `danger_word_denied` (no text logged). A denied danger word is still covered by the mandatory screening questions (FR-47).
@@ -1019,13 +1019,13 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | Entity | Key attributes | Notes |
 |---|---|---|
 | Illness | dataVersion, code, labelFr, labelAr, rank, active, minAgeMonths, maxAgeMonths, sexRestriction enum{ANY, F, M} | PD-16; per-illness limits (FR-46, `I5-Q2`); v1 = the 20 illnesses of RE §1.1 |
-| DangerTerm | dataVersion, dangerSignCode, language, phrase | PD-20, FR-42 |
+| DangerTerm | dataVersion, dangerSignCode, language, phrase (a phrase, or a word group `a\|b* + c*`) | PD-20, FR-42 |
 | PrescriptionPattern | dataVersion, code, illnessCode, condition json, source | PD-19, FR-43 |
 | Substance | dataVersion, code, labelFr, labelAr | FR-44 |
 | ClinicalDataVersion | version (int PK), status enum{IMPORTED, ACTIVE, RETIRED, REJECTED}, reviewStatus enum{DRAFT, VALIDATED}, reviewerName, importedBy, importedAt, activatedAt, contentHash | exactly one ACTIVE |
-| Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit | question bank [Proposed: PD-05] |
+| Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit, implies (codes, optional), onlyIf (code, optional) | question bank [Proposed: PD-05] |
 | DangerSign | dataVersion, code, level enum{EMERGENCY, URGENT}, condition json, confirmationQuestionCode, messageFr, messageAr, source, stopsConsultation bool | condition = rule over question codes/answers, age, pregnancy |
-| Term | dataVersion, code, kind enum{ALLERGY, CONDITION, MEDICATION}, labelFr, labelAr, allergyGroup, activeIngredients json, synonyms json | list items for FR-11; `synonyms` = brand names [Approved `I6-Q2`] |
+| Term | dataVersion, code, kind enum{ALLERGY, CONDITION, MEDICATION}, labelFr, labelAr, allergyGroup, activeIngredients json, medicineClasses json, synonyms json, checked bool, quickPick bool | list items for FR-11; `synonyms` = brand names [Approved `I6-Q2`], abbreviations and other names; a name belongs to one term of its kind; `checked` = classified for the rules (`I11-Q2`); `quickPick` = shown before anything is typed |
 | ScreeningQuestion | dataVersion, illnessCode (or `ALL` for general screening), questionCode, order | FR-47 [EV1] |
 | FirstName | dataVersion, name, script enum{LATIN, ARABIC} | redaction lexicon, FR-41 step 2 [Approved `I6-Q4`] |
 | Medicine | dataVersion, code, activeIngredients json, medicineClass, labelFr, labelAr, form, otc bool, active bool, source | |
@@ -1139,7 +1139,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 - Every response includes header `X-Trace-Id`.
 - Error body: `{"error": {"code": "E-VAL-001", "message": "<localised>", "details": [{"field": "...", "issue": "..."}], "traceId": "..."}}`.
 - Gate checks, in order: authenticated → disclaimer acknowledged (E-CONS-002) → for health-data writes, consent active (E-CONS-001) → ownership (404).
-- Rate limits [Proposed]: per user 60 requests/min overall; auth endpoints 10/min per IP; consultation start 10/hour per user; admin imports 5/hour. Exceeded → 429 E-SYS-002 with `Retry-After`.
+- Rate limits [Proposed]: per user 60 requests/min overall, and 240/min counted apart for the lists (API-10, API-30: one request per word typed, `I11-Q3`); auth endpoints 10/min per IP; consultation start 10/hour per user; admin imports 5/hour. Exceeded → 429 E-SYS-002 with `Retry-After`.
 
 ### 9.2 Endpoints
 
@@ -1174,6 +1174,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 | API-27 | POST /consultations/{consultationId}/description | Send own-words text; get converted answers to confirm | owner | FR-41, FR-42 |
 | API-28 | POST /consultations/{consultationId}/description/confirmations | Confirm or reject converted answers | owner | FR-41 |
 | API-29 | POST /consultations/{consultationId}/answers/undo | Undo the last button answer | owner | FR-15 (RV-35) |
+| API-30 | POST /reference/terms/search | Find the terms a typed text can name | user | FR-11 (`I11-Q1`) |
 
 ### 9.3 Endpoint details
 
@@ -1200,7 +1201,9 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 
 **API-09 DELETE /me** — Request `{"password"}` → 204. Errors: 401 E-AUTH-003; 500 E-SYS-001 (rolled back).
 
-**API-10 GET /reference/terms?kind=ALLERGY|CONDITION|MEDICATION&q=** → 200 `{"dataVersion","items":[{"code","label"}]}` (label in request language; `q` filters by prefix, max 50 items).
+**API-10 GET /reference/terms?kind=ALLERGY|CONDITION|MEDICATION** → 200 `{"dataVersion","items":[{"code","label","checked","quick","match"}]}` (label in request language; the common ones first, max 50 items).
+
+**API-30 POST /reference/terms/search** — `{"kind","q"}` (`q` ≤ 100 characters) → 200 `{"dataVersion","items","recognised","close"}`: `items` contain `q` in a label or synonym (`match` = the synonym found; max 50), `recognised` is what a profile would save for `q` as it is typed, `close` the nearest names when nothing contains it. A POST because `q` can name an illness, and addresses are written in logs (NFR-09, `I11-Q3`).
 
 **API-11 POST /profiles**
 - Authorization: user with active consent.
@@ -1610,7 +1613,8 @@ Data-driven cases run against CMP-CONS with CMP-TRIAGE replaced by a fixed stub,
 | TC-SAFE-COND | Each condition contraindication rule | 1 per rule |
 | TC-SAFE-INTER | Each medicine–medicine rule | 1 per rule |
 | TC-SAFE-PREG | Pregnant YES / NOT_SURE / breastfeeding for each rule of those types | 1 per rule × status |
-| TC-SAFE-DUP | Already taking the same active ingredient | 1 per medicine |
+| TC-SAFE-DUP | Already taking the same active ingredient | 1 per medicine and listed medication that contains it |
+| TC-SAFE-UNCHECKED | Each recognised term that no pharmacist has classified → no medicine, with a reason (`I11-Q2`) | 1 per term |
 | TC-SAFE-DOSE | Each dose band: inside, both age edges, both weight edges, just outside (→ excluded); child with `weightUncertain` → band for weight − 3 kg (`I7-Q1`) | 6 per band |
 | TC-SAFE-REMEDY | Each remedy rule | 1 per rule |
 | TC-SAFE-OOS | Out-of-scope classification → no medicines | 10 |

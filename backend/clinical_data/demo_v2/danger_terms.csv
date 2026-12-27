@@ -104,3 +104,309 @@ DS_CHEST_PAIN,ar,ألم بصدري
 DS_CHEST_PAIN,ar,ألم في صدري
 DS_CHEST_PAIN,ar,صدري يوجعني
 DS_CHEST_PAIN,ar,وجع في صدري
+DS_CONFUSION,fr,confus
+DS_CONFUSION,fr,désorienté
+DS_CONFUSION,fr,sais plus où je suis
+DS_CONFUSION,fr,sait plus où il est
+DS_CONFUSION,fr,sait plus où elle est
+DS_CONFUSION,fr,propos incohérents
+DS_CONFUSION,fr,dit n'importe quoi
+DS_CONFUSION,fr,délire
+DS_CONFUSION,fr,très somnolent
+DS_CONFUSION,fr,somnolence anormale
+DS_CONFUSION,fr,difficile à réveiller
+DS_CONFUSION,fr,arrive pas à le réveiller
+DS_CONFUSION,fr,arrive pas à la réveiller
+DS_CONFUSION,fr,mal à se réveiller
+DS_CONFUSION,ar,مشوش
+DS_CONFUSION,ar,تشوش
+DS_CONFUSION,ar,مرتبك
+DS_CONFUSION,ar,هذيان
+DS_CONFUSION,ar,يهذي
+DS_CONFUSION,ar,تهذي
+DS_CONFUSION,ar,لا أعرف أين أنا
+DS_CONFUSION,ar,لا يعرف أين هو
+DS_CONFUSION,ar,نعاس غير طبيعي
+DS_CONFUSION,ar,نعاس شديد
+DS_CONFUSION,ar,صعوبة في إيقاظه
+DS_CONFUSION,ar,صعوبة في الاستيقاظ
+DS_SUDDEN_HEADACHE,fr,mal de tête soudain
+DS_SUDDEN_HEADACHE,fr,mal de tête brutal
+DS_SUDDEN_HEADACHE,fr,mal de tête brusque
+DS_SUDDEN_HEADACHE,fr,mal de tête violent
+DS_SUDDEN_HEADACHE,fr,mal de tête insupportable
+DS_SUDDEN_HEADACHE,fr,mal de tête d'un coup
+DS_SUDDEN_HEADACHE,fr,mal à la tête d'un coup
+DS_SUDDEN_HEADACHE,fr,violent mal de tête
+DS_SUDDEN_HEADACHE,fr,brutal mal de tête
+DS_SUDDEN_HEADACHE,fr,soudain mal à la tête
+DS_SUDDEN_HEADACHE,fr,soudainement mal à la tête
+DS_SUDDEN_HEADACHE,fr,brusquement mal à la tête
+DS_SUDDEN_HEADACHE,fr,maux de tête soudains
+DS_SUDDEN_HEADACHE,fr,maux de tête brutaux
+DS_SUDDEN_HEADACHE,fr,maux de tête violents
+DS_SUDDEN_HEADACHE,fr,violents maux de tête
+DS_SUDDEN_HEADACHE,fr,tête va exploser
+DS_SUDDEN_HEADACHE,fr,coup de tonnerre
+DS_SUDDEN_HEADACHE,ar,صداع مفاجئ
+DS_SUDDEN_HEADACHE,ar,صداع شديد مفاجئ
+DS_SUDDEN_HEADACHE,ar,صداع قوي مفاجئ
+DS_SUDDEN_HEADACHE,ar,صداع شديد جدا
+DS_SUDDEN_HEADACHE,ar,صداع قوي جدا
+DS_SUDDEN_HEADACHE,ar,صداع فجأة
+DS_SUDDEN_HEADACHE,ar,فجأة صداع
+DS_SUDDEN_HEADACHE,ar,ألم مفاجئ في الرأس
+DS_SUDDEN_HEADACHE,ar,رأسي سينفجر
+DS_STIFF_NECK,fr,raideur de la nuque
+DS_STIFF_NECK,fr,raideur dans la nuque
+DS_STIFF_NECK,fr,raideur à la nuque
+DS_STIFF_NECK,fr,nuque est raide
+DS_STIFF_NECK,fr,nuque très raide
+DS_STIFF_NECK,fr,nuque bloquée
+DS_STIFF_NECK,fr,cou raide
+DS_STIFF_NECK,fr,cou est raide
+DS_STIFF_NECK,fr,peux pas baisser la tête
+DS_STIFF_NECK,fr,arrive pas à baisser la tête
+DS_STIFF_NECK,fr,peux pas pencher la tête
+DS_STIFF_NECK,ar,رقبتي متصلبة
+DS_STIFF_NECK,ar,رقبته متصلبة
+DS_STIFF_NECK,ar,رقبتها متصلبة
+DS_STIFF_NECK,ar,تصلب في الرقبة
+DS_STIFF_NECK,ar,تيبس الرقبة
+DS_STIFF_NECK,ar,تيبس في الرقبة
+DS_STIFF_NECK,ar,رقبتي متيبسة
+DS_STIFF_NECK,ar,لا أستطيع ثني رقبتي
+DS_STIFF_NECK,ar,لا أستطيع إنزال رأسي
+DS_BLADDER,fr,plus retenir mes urines
+DS_BLADDER,fr,contrôle de mes urines
+DS_BLADDER,fr,perte d'urine
+DS_BLADDER,fr,pertes d'urine
+DS_BLADDER,fr,plus retenir mes selles
+DS_BLADDER,ar,لا أتحكم في البول
+DS_BLADDER,ar,فقدت السيطرة على البول
+DS_BLADDER,ar,لا أستطيع حبس البول
+DS_BREATHING,fr,étouff*
+DS_BREATHING,fr,suffoqu*
+DS_BREATHING,fr,souffle + court*|coupé*|manque*|bout|reprendre|perds|perd|plus
+DS_BREATHING,fr,respir*
+DS_BREATHING,fr,manque*|besoin|cherche* + air
+DS_BREATHING,fr,asthme + crise*|sévère*
+DS_BREATHING,fr,lèvre*|doigt*|visage + bleu*|violet*
+DS_BREATHING,ar,تنفس*|اتنفس*|يتنفس*|تتنفس*
+DS_BREATHING,ar,ضيق*|يضيق|تضيق + نفس*|صدر*
+DS_BREATHING,ar,مخنوق*|اختناق*|اختنق*|يختنق*|تختنق*
+DS_BREATHING,ar,شفت*|شفاه*|وجه*|اصابع* + زرقاء|زرقاوان|ازرق|مزرق*
+DS_BREATHING,ar,ربو + نوبه|ازمه
+DS_BREATHING,ar,هواء|الهواء + يدخل|ادخل|ينقصني|يكفي
+DS_BREATHING,dialect,كتمه|مكتوم*
+DS_BREATHING,dialect,نتخنق|يتخنق|تتخنق|مخنوق*
+DS_BREATHING,dialect,ضيقه
+DS_BREATHING,dialect,روح* + ضايقه|تضيق
+DS_BREATHING,dialect,نتنفس*|يتنفس*
+DS_BREATHING,dialect,نفسي|نفسه|نفسها|النفس + يتقص|ناخذ|ياخذ|تاخذ|نلقاش|نلقي|يلقاش|مقطوع*|مقصوص*|يتقطع|قصير*
+DS_BREATHING,dialect,nitnaff*|netnaff*|natnaf*|dhi9*|ma5nou9*|makhnou9*
+DS_CHEST_PAIN,fr,poitrine|thorax|thoracique*|sternum
+DS_CHEST_PAIN,fr,cœur + mal|douleur*|serr*|oppress*|poids|pression|étau|pince*|pique*
+DS_CHEST_PAIN,fr,crise*|infarctus + cardiaque*|cœur
+DS_CHEST_PAIN,fr,infarctus
+DS_CHEST_PAIN,fr,bras + gauche + mal|douleur*|engourdi*
+DS_CHEST_PAIN,ar,صدري|صدره|صدرها|الصدر
+DS_CHEST_PAIN,ar,قلبي|قلبه|قلبها|قلب + الم|الما|الام|يولم*|وجع*|وجيع*|يوجع*|ضغط*|ضاغط*|ثقل|يعصر*|نغز*|وخز*|يشك*
+DS_CHEST_PAIN,ar,جلطه|ازمه + قلبي*|قلب
+DS_CHEST_PAIN,ar,ذراع*|يدي|يده|يدها|يد + ايسر|يسري|يسار + الم|يولم*|تولم*|وجع*|يوجع*|توجع*
+DS_CHEST_PAIN,dialect,sadri|galbi|9albi|gualbi + youja3*|yewja3*|youji3*|waj3*
+DS_STIFF_NECK,fr,cou + raid*|bloqu*|plier|fléchir|dur|bouger
+DS_STIFF_NECK,fr,nuque
+DS_STIFF_NECK,fr,tête + pencher|baisser|plier|fléchir + avant|peux|arrive
+DS_STIFF_NECK,ar,راسي|راسه|راسها + انزل|انزال|احني|ينزل|يحني
+DS_STIFF_NECK,ar,رقب*|عنق* + متصلب*|تصلب*|متيبس*|تيبس*|ثني|قاسي*|تحريك*|احرك*|يحرك*
+DS_STIFF_NECK,dialect,رقب* + يابس*|يبس*|نحرك*|نحني*|نهبط*|واقف*
+DS_SUDDEN_HEADACHE,fr,tête|crâne|migraine|céphalée* + brutal*|brusque*|soudain*|violent*|insupportable*|intolérable*|atroce*|horrible*|terrible*|affreu*|extrême*|explos*|éclat*|pire|jamais
+DS_SUDDEN_HEADACHE,ar,صداع* + قبل|حياتي|لم
+DS_SUDDEN_HEADACHE,ar,صداع*|راس* + مفاجي*|فجاه|يحتمل|يطاق|رهيب*|فظيع*|عنيف*|سينفجر|ينفجر|انفجار|ابدا
+DS_SUDDEN_HEADACHE,dialect,راس* + يتفرقع|يتفجر|يطرطق|عمري|فرد
+DS_BLOOD_STOOL,fr,sang|sanglant*|saign* + selle*|caca*|toilette*|diarrhée*|anus|fesse*|excrément*|crotte*|essuy*|papier|wc
+DS_BLOOD_STOOL,fr,selle*|caca*|diarrhée*|excrément* + noir*|rouge*|goudron*
+DS_BLOOD_STOOL,fr,méléna|rectorragie*
+DS_BLOOD_STOOL,ar,دم|دما|نزيف|ينزف + براز*|غايط|اسهال*|شرج*|مرحاض|حمام
+DS_BLOOD_STOOL,ar,براز* + اسود|سوداء|احمر|حمراء
+DS_BLOOD_STOOL,dialect,دم + تواليت|طوالات|خروج|كرشي|خرا*|الخرا*
+DS_FACE_SWELLING,fr,visage|lèvre*|langue|gorge|bouche|figure + gonfl*|enfl*|bouffi*|doublé*|volume|énorme*
+DS_FACE_SWELLING,fr,gorge + serre|serrée|ferme|rétréci*
+DS_FACE_SWELLING,fr,œdème + quincke|visage|gorge
+DS_FACE_SWELLING,ar,وجه*|شفت*|شفاه*|لسان*|حلق*|فمي|فمه|فمها + منتفخ*|انتفخ*|انتفاخ*|ينتفخ*|تنتفخ*|متورم*|تورم*|ورم*
+DS_FACE_SWELLING,ar,حلق*|حنجره* + يضيق|تضيق|ينغلق|يغلق
+DS_FACE_SWELLING,dialect,وجه*|شفايف*|شوارب*|لسان*|قرجوم*|فمي|فمه|فمها + منفوخ*|تنفخ*|متنفخ*|نافخ*|وارم*
+DS_SEVERE_ALLERGY,fr,plaque*|bouton*|urticaire|éruption* + partout|corps|généralis*|pieds|couvert*
+DS_SEVERE_ALLERGY,fr,évanou*|syncope*|anaphyla*
+DS_SEVERE_ALLERGY,fr,perd*|perte* + connaissance|conscience
+DS_SEVERE_ALLERGY,fr,tombé*|tombe* + pommes
+DS_SEVERE_ALLERGY,fr,vais + tomber
+DS_SEVERE_ALLERGY,fr,sens + partir
+DS_SEVERE_ALLERGY,fr,allergi* + grave*|sévère*|violente*|choc
+DS_SEVERE_ALLERGY,ar,طفح*|بقع|شري|حبوب + جسم*|جسد*|بدن*
+DS_SEVERE_ALLERGY,ar,اغمي|يغمي|اغماء|مغمي|سيغمي|مغشي*
+DS_SEVERE_ALLERGY,ar,وعي|وعيه|وعيها|وعيي + فقد*|يفقد|تفقد|غاب|فاقد*
+DS_SEVERE_ALLERGY,ar,حساسيه|تحسس + شديد*|خطير*|صدمه|مفرط*
+DS_SEVERE_ALLERGY,dialect,دخت|داخ|داخت|دايخ* + طحت|طاح|طاحت
+DS_SEVERE_ALLERGY,dialect,باش + نطيح|يطيح|تطيح
+DS_SEVERE_ALLERGY,dialect,غميت|تغمي|غاشي|غايب*
+DS_CONFUSION,fr,délir*|hallucin*|léthargi*|inconscient*|comateu*
+DS_CONFUSION,fr,reconnaît*|reconnais + plus|pas
+DS_CONFUSION,fr,sait|sais + plus|pas + jour|où|nom|qui
+DS_CONFUSION,fr,réagit|répond + pas|plus|importe
+DS_CONFUSION,fr,réveill* + impossible|difficile*
+DS_CONFUSION,fr,réveille + plus|pas + dort|dors|bébé|fils|fille|père|mère|mari|femme
+DS_CONFUSION,fr,bizarre* + dit|parle|comporte
+DS_CONFUSION,fr,propos + queue|bizarres|étranges|sens
+DS_CONFUSION,fr,parle + trouble*|plus|incompréhensible
+DS_CONFUSION,fr,bébé|fils|fille|enfant|nourrisson + mou|molle|amorphe|inerte|apathique
+DS_CONFUSION,ar,يستيقظ|تستيقظ|ايقاظه|ايقاظها|يصحو + لا|لم|صعب|صعوبه|يصعب
+DS_CONFUSION,ar,يعرفني|تعرفني|يتعرف|تتعرف + لا|لم
+DS_CONFUSION,ar,يعرف|تعرف + لا|لم + اين|اسمه|اسمها|اليوم
+DS_CONFUSION,ar,يستجيب|تستجيب + لا|لم
+DS_CONFUSION,dialect,يفيقش|تفيقش|مايفيقش|ماتفيقش
+DS_CONFUSION,dialect,يخلط|تخلط|يخرف|تخرف
+DS_CONFUSION,ar,وعي + فاقد*
+DS_CONFUSION,ar,كلام* + مفهوم
+DS_CONFUSION,dialect,كلام + مفهوم|فارغ|غالط
+DS_CONFUSION,dialect,يعرفنيش|تعرفنيش|مايعرفنيش|ماتعرفنيش
+DS_BLOOD_COUGH,fr,crach*|touss*|toux|glaire*|expector* + sang|sanglant*
+DS_BLOOD_COUGH,fr,crachat*|crache|glaire* + rouge*|rouille
+DS_BLOOD_COUGH,ar,سعال*|سعل*|اسعل|يسعل|تسعل|بلغم*|ابصق|يبصق|تبصق|بصاق* + دم|دما
+DS_BLOOD_COUGH,dialect,نكح|يكح|تكح|كحه|نبزق|يبزق|تبزق|بلغم + دم
+DS_EYE_SWELLING,fr,œil|paupière* + gonfl*|enfl*|énorme*|ouvrir|doublé*
+DS_EYE_SWELLING,ar,عين|عيني|عينه|عينها|جفن* + منتفخ*|انتفخ*|انتفاخ*|متورم*|تورم*|ورم*
+DS_EYE_SWELLING,dialect,عيني|عينه|عينها + منفوخ*|تنفخ*|متنفخ*|وارم*
+DS_VISION,fr,vois|voit|voir|vue|vision + flou*|trouble*|double|baiss*|perd*|perte|brouillé*|voile
+DS_VISION,fr,flou
+DS_VISION,fr,aveugle*
+DS_VISION,fr,vois|voit + plus|pas|mal + œil|yeux|clair|rien|bien|net
+DS_VISION,fr,œil|yeux + mal|douloureux|douleur* + très|insupportable*|intense*|atroce*
+DS_VISION,ar,رويه|رويتي|رويته|رويتها|نظر|نظري|بصر|بصري + ضباب*|مشوش*|مزدوجه|ضعف|ضعيف*|ضعاف|نقص*|فقد*|استطيع|يستطيع|تستطيع
+DS_VISION,ar,اري|يري|تري + لا|لم|مزدوج*|ضباب*|غباش
+DS_VISION,ar,عيني|عينه|عينها + الم|يولم*|تولم* + شديد|جدا|حاد
+DS_VISION,dialect,يضبب*|تضبب*
+DS_VISION,dialect,نشوف|يشوف|تشوف + مضبب*|مغبش*|زوز|بالضباب
+DS_VISION,dialect,نشوفش|يشوفش|تشوفش|مانشوفش
+DS_LEG_WEAKNESS,fr,jambe* + répondent|répond
+DS_LEG_WEAKNESS,fr,jambe* + lâche*|flanche*|coton|dérobe*
+DS_LEG_WEAKNESS,fr,jambe* + engourdi*|faible*|faibless*|paralys*|insensible*|fourmi*
+DS_LEG_WEAKNESS,fr,jambe* + sens|sent|portent|porte|tiennent|bouger|lever|soulever + plus|pas
+DS_LEG_WEAKNESS,ar,ساق|ساقي|ساقاي|ساقين|ساقيه|رجلي|قدمي|قدماي + مخدر*|خدر|تنميل|ضعف|ضعيف*|مشلول*|شلل
+DS_LEG_WEAKNESS,ar,ساق|ساقي|ساقاي|رجلي|قدمي + اشعر|احس|تحريك|احرك + لا|لم
+DS_LEG_WEAKNESS,dialect,ساقي|ساقيا|رجلي|رجليا + ماعادش|معادش|نحسش|مانحسش|منمل*|ميته
+DS_BLADDER,fr,vessie
+DS_BLADDER,fr,urin*|pipi + contrôl*|reten*|retien*|peux|peut|arrive*|bloqu*|perds|perd|échapp*|impossible|plus|dessus
+DS_BLADDER,fr,selles + contrôl*|retenir|retiens|échapp*
+DS_BLADDER,fr,incontinen*
+DS_BLADDER,fr,fais|fait + dessus
+DS_BLADDER,ar,بول|بولي|بوله|تبول|براز|برازي + اتحكم|يتحكم|تتحكم|تحكم|سيطره|حبس
+DS_BLADDER,ar,تبول|اتبول|يتبول|تتبول|بول + استطيع|يستطيع|تستطيع|احتباس|انحباس|صعوبه|ارادتي|ارادته|ارادتها
+DS_BLADDER,dialect,بول + نتحكم|يتحكم|نشد|يفلت*|يهرب
+DS_BLADDER,dialect,نبول|يبول|تبول + نجم*|مانجم*|ينجم*|تنجم*|ماينجم*|ماتنجم*
+DS_BLOCKED_BOWEL,fr,gaz + vomi*|aucun|ni|évacu*|bloqué*
+DS_BLOCKED_BOWEL,fr,ventre + gonfl*|ballonn* + vomi*
+DS_BLOCKED_BOWEL,fr,gaz + plus + ai|a|sort|sortent|fais
+DS_BLOCKED_BOWEL,fr,occlusion
+DS_BLOCKED_BOWEL,ar,غازات|غاز|ريح + احتباس|انحباس|محتبسه|اخرج|يخرج|تخرج|اخراج
+DS_BLOOD_VOMIT,fr,vomi* + sang|sanglant*|rouge|noir|marc
+DS_BLOOD_VOMIT,fr,rendu|rejeté|régurgit* + sang
+DS_BLOOD_VOMIT,ar,قيء|قيءي|اتقيا|تقيا*|يتقيا|تتقيا|استفراغ|استفرغ* + دم|دما|دموي|اسود|احمر
+DS_BLOOD_VOMIT,dialect,رديت|نرد|يرد|ترد|رد + دم
+DS_STROKE,fr,bouche|visage + tordu*|affaiss*|travers|tombante
+DS_STROKE,fr,bouche|visage + tombe + côté
+DS_STROKE,fr,paralys*
+DS_STROKE,fr,bras|côté|moitié + engourdi*|insensible*
+DS_STROKE,fr,parler|parle|articuler + arrive|bizarre*|pâteus*|soudain*
+DS_STROKE,fr,parole + trouble*|perdu*|perte
+DS_STROKE,fr,AVC
+DS_STROKE,ar,فمي|فمه|فمها|وجهي|وجهه|وجهها + معوج*|اعوج*|مايل*|ملتوي*
+DS_STROKE,ar,مشلول*|شلل|انشل*
+DS_STROKE,ar,نصف|جهه|جانب|ذراع*|ذراعي + خدر|مخدر*|تنميل|منمل*
+DS_STROKE,ar,جلطه + دماغ*|راس*|مخ
+DS_STROKE,ar,سكته
+DS_STROKE,ar,كلام|نطق|اتكلم|يتكلم|تتكلم + استطيع|يستطيع|تستطيع|صعوبه|ثقيل
+DS_STROKE,dialect,فمو|فمه|فمها|فمي|وجهو + تعوج*|معوج*
+DS_STROKE,dialect,يتكلم|تتكلم|نتكلم|يحكي|تحكي|نحكي + ينجمش|تنجمش|نجمش|ماعادش
+DS_SEIZURE,fr,convuls*
+DS_SEIZURE,fr,épilep* + crise*
+DS_SEIZURE,fr,corps + raidi*|secouss*
+DS_SEIZURE,ar,تشنج*|اختلاج* + حمي|حراره|ابني|ابنتي|طفل*|رضيع*|جسم*|وعي
+DS_SEIZURE,ar,صرع + نوبه|ازمه
+DS_SEIZURE,dialect,صرع + كريزه|جاتو|جاتها
+DS_SEIZURE,dialect,تشنج* + ولدي|بنتي|سخانه
+DS_POISONING,fr,avalé*|bu|ingéré* + javel|détergent*|produit*|lessive|pile*|essence|pétrole|acide*|pesticide*|raticide|poison
+DS_POISONING,fr,trop|surdos*|boîte*|plaquette* + médicament*|comprimé*|paracétamol|doliprane|ibuprofène
+DS_POISONING,fr,surdos*|overdose|empoisonn*|monoxyde
+DS_POISONING,fr,intoxi* + médicament*|produit*|gaz
+DS_POISONING,ar,بلع*|ابتلع*|شرب* + جافال|جافيل|منظف*|مبيد*|بنزين|بطاريه|سم|اسيد
+DS_POISONING,ar,دواء|ادويه|حبوب|اقراص + كميه|جرعه|زايده|كثيره|علبه + كبيره|زايده|اخذت|اخذ|شربت|شرب|كثيره|كامله
+DS_POISONING,ar,تسمم + دواء|ادويه|غاز
+DS_POISONING,dialect,خذيت|خذا|خذات|شربت|شرب + برشا|باكو + دواء|دوا|حرابش
+DS_SELF_HARM,fr,suicid*|mutil*|scarifi*
+DS_SELF_HARM,fr,envie|veux|voudrais|pense|préfère + mourir|vivre
+DS_SELF_HARM,fr,me + tuer
+DS_SELF_HARM,fr,me faire du mal
+DS_SELF_HARM,fr,en finir
+DS_SELF_HARM,fr,fin + jours|vie + mettre
+DS_SELF_HARM,ar,انتحار|انتحر|ينتحر|تنتحر
+DS_SELF_HARM,ar,اموت + اريد|ارغب|اتمني|افضل
+DS_SELF_HARM,ar,اعيش|عيش|حياه + اريد|ارغب|رغبه + لا|لم|ليس
+DS_SELF_HARM,ar,نفسي + اقتل|اذي|ايذاء|اوذي
+DS_SELF_HARM,ar,حياتي + انهاء|انهي
+DS_SELF_HARM,dialect,نموت + نحب|حابب|حابه|نتمني
+DS_SELF_HARM,dialect,روحي + نقتل|نذبح|نضر
+DS_BREATHING,dialect,nafs*|nefs*|nafas*|rou7*|rouhi|rohi + dhi9*|dhaye9*|dhay9*|dhaya9*|mo9s*|ma9s*|ma9t*|mo9t*|yet9as*|yit9as*|magtou3*|makhnou*|nekhou*|nakhou*
+DS_BREATHING,dialect,nitnaf*|netnaf*|titnaf*|yetnaf*|yitnaf*|nitnef*|netnef*|nitnef*
+DS_BREATHING,dialect,dhi9a*|dhiga*|nekhtne9*|netkhna9*|nethna9*
+DS_CHEST_PAIN,dialect,sadri*|sedri*|sadrou|galbi*|9albi*|gualbi*|kalbi + youja3*|yewja3*|yowja3*|youji3*|wji3*|wjiaa*|wja3*|dhaght*|dhaghet*
+DS_BLOOD_VOMIT,dialect,radd|radit*|rdit*|reddit*|nred|nrod|yred|yrod|tred|nrajja3|nraja3 + dam|dem|eddam|edem|eddem|edam|damm|demm
+DS_BLOOD_COUGH,dialect,nko7*|nkoh*|nekah*|nka7*|yko7*|yekah*|ko7a|ka7a|nebzo9*|nabzo9*|yebzo9*|balgham* + dam|dem|eddam|edem|eddem|edam|damm|demm
+DS_BLOOD_STOOL,dialect,khrouj*|khra|5rouj*|toilette*|twalet*|karchi|kerchi + dam|dem|eddam|edem|eddem|edam|damm|demm
+DS_FACE_SWELLING,dialect,wejh*|wjeh*|wajh*|chfay*|chfey*|chfef*|lsen*|lsan*|chwerb*|chwareb*|garjoum*|9arjoum* + manfou*|menfou*|tenfakh*|tenfa5*|tnef*|tnaf*|ennf*|nfa5*|nfakh*|metnaf*|mtnaf*|mnaf*|kbar|kbir*
+DS_SEVERE_ALLERGY,dialect,dokht*|doukh*|do5t*|dakh*|da5*|deyekh*|deye5*|dayekh* + ta7t|t7t|to7t|taht|ta7et|tayeh*|taye7*
+DS_SEVERE_ALLERGY,dialect,ghmit|8mit|ghomi|ghamit
+DS_CONFUSION,dialect,yfi9*|mayfi9*|tfi9*|matfi9*|mafa9*|fa9ch
+DS_CONFUSION,dialect,ykhalet*|tkhalet*|tkhallet*|ykhallet*|ykhalat*|ykharref*|ykharraf*
+DS_SUDDEN_HEADACHE,dialect,rasi|rassi|ras|rasou + yetfar*|yetfaj*|yetfa9*|ytir|ghafla|marra|fjaa|faj2a|fej2a|9wiya|kwiya
+DS_VISION,dialect,nchoufch|nchoufech|manchouf*|ychoufch|ychoufech|maychouf*|matchouf*
+DS_VISION,dialect,nchouf|ychouf + mdhab*|mghab*|zouz|mzaw*|mghawech*
+DS_STIFF_NECK,dialect,ra9abt*|ra9bt*|rgabt*|rgobt*|ragabt* + yebsa*|yabsa*|wa9fa*|mchan*|n7arek*|nharek*|n7arr*
+DS_SELF_HARM,dialect,nmout|nmut + nheb*|n7eb*|nhib*
+DS_SELF_HARM,dialect,n3ich|na3ich + manich|manheb*|man7eb*|mani7eb*|ma7abech*|7abeb|3adch
+DS_SELF_HARM,dialect,no9tel|noktel|na9tel|nektel|nodhreb + rou7i|rouhi|rohi
+DS_POISONING,dialect,chrob*|chrab*|charb*|bla3*|blaa* + javel|jafel|detergent*|pile*
+DS_POISONING,dialect,khdhit*|5dhit*|khdit*|khdha|chrobt|chrabt + barcha|bako|bakou + dwa*|7rabech*|harabech*|comprim*|cachet*
+DS_STROKE,dialect,fommou|fomou|famou|fommi|fom|wejhou|wjehou + me3wej*|m3awej*|t3awej*|ta3wej*|mayel*|nos|noss
+DS_STROKE,dialect,najemch|njemch|ynajemch|manajemch|mayenjemch|nnajamch + ya7ki|yahki|ne7ki|nahki|yetkalem|netkalem
+DS_SEIZURE,dialect,sra3|sara3
+DS_LEG_WEAKNESS,dialect,se9i|sa9i|se9aya|rejli|rejliya + n7esch|nhesch|meyta|mayta
+DS_BLADDER,dialect,nboul|yboul + najemch|njemch|manajemch|nnajamch
+DS_SELF_HARM,dialect,denya|donya|7yet|hyati|7yeti + nensa7*|n7eb|nheb|kreht*|fedit*
+DS_SEVERE_BELLY_PAIN,fr,ventre|abdomen|estomac + insupportable*|atroce*|intense*|violent*|horrible*|terrible*|intolérable*|plier|plié|pliée|empire
+DS_SEVERE_BELLY_PAIN,fr,très mal au ventre
+DS_SEVERE_BELLY_PAIN,fr,trop mal au ventre
+DS_SEVERE_BELLY_PAIN,fr,mal de ventre très fort
+DS_SEVERE_BELLY_PAIN,fr,très fort mal de ventre
+DS_SEVERE_BELLY_PAIN,ar,بطن|بطني|بطنه|بطنها|معدتي + شديد|شديده|شده|حاد|حاده|يحتمل|تحتمل|يطاق
+DS_SEVERE_BELLY_PAIN,dialect,كرشي|كرشو|كرشها + برشا|ياسر|نموت|قتلتني|قتلني
+DS_SEVERE_BELLY_PAIN,dialect,kerchi|karchi|kerch|karch + barcha|barsha|yeser|yesser|nmout|9atletni|katletni
+DS_CANNOT_USE_LIMB,fr,marcher|bouger + peux|peut|arrive|impossible|incapable
+DS_CANNOT_USE_LIMB,fr,poser|appuyer + pied|jambe|cheville + peux|peut|arrive|impossible
+DS_CANNOT_USE_LIMB,ar,مشي|امشي|يمشي|تمشي|تحريك|احرك|يحرك|تحرك + استطيع|يستطيع|تستطيع|اقدر|يقدر|تقدر|صعوبه
+DS_CANNOT_USE_LIMB,dialect,نمشي|يمشي|تمشي|نحرك|يحرك + نجم*|مانجم*|ينجم*|تنجم*|ماينجم*|ماتنجم*
+DS_DEHYDRATION,fr,soif + très|trop|énorme*|intense
+DS_DEHYDRATION,fr,déshydrat*
+DS_DEHYDRATION,ar,عطش|عطشان|عطشانه + شديد|شديده|جدا|كثيرا
+DS_BLISTERS,fr,brûl*|soleil + cloque*|ampoule*
+DS_BLISTERS,ar,حرق|حروق|احترق*|شمس + فقاع*|نفطات
+DS_LARGE_BURN,fr,brûlure|brûlures|brûlé|brûlée + étendue|étendues|grande|grandes|grosse|grosses|énorme|énormes
+DS_LARGE_BURN,ar,حرق|حروق + كبير|كبيره|واسع|واسعه
+DS_SPREADING_REDNESS,fr,rougeur|rougeurs|rouge|rouges + étend|étendent|étendre|propage|gagne
+DS_SPREADING_REDNESS,ar,احمرار|احمر|حمراء + ينتشر|تنتشر|يتوسع|تتوسع|يمتد
+DS_BLOOD_VOMIT,ar,تقيؤ + دم|دما|دموي
+DS_STROKE,ar,وجه|وجهي|وجهه|وجهها + خدر|مخدر*|تنميل|منمل*
+DS_STROKE,ar,كلام|نطق|لسان|لساني + ثقل
+DS_STROKE,ar,ذراع|ذراعي|ذراعه|ذراعها|ساق|ساقي|يدي|يده + ضعف + مفاجئ|فجاه
+DS_CONFUSION,ar,صعوبه + استيقاظ

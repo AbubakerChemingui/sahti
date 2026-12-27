@@ -1,12 +1,14 @@
 """Profile validation (SRS FR-08 – FR-12, FR-44, §8.5) and conversion to the rules engine's view."""
 from __future__ import annotations
 
+import math
 import re
 from datetime import date
 
 from app.clinical import Snapshot
 from app.engine.consultation import ConsultationError, age_in_months
 from app.engine.rules import asks_pregnancy
+from app.terms import recognise
 
 _NAME = re.compile(r"^[A-Za-zÀ-ÿ؀-ۿ' -]{2,80}$")
 LIST_KINDS = {"allergies": "ALLERGY", "conditions": "CONDITION", "medications": "MEDICATION"}
@@ -37,11 +39,12 @@ def _is_adult(relation: str, years: int) -> bool:
 
 
 def check_weight(weight: float, adult: bool) -> float:
-    """§8.5: CHILD 8–150 kg, adult 30–300 kg (defaults, OQ-14), else E-VAL-002."""
+    """§8.5: CHILD 8–150 kg, adult 30–300 kg (defaults, OQ-14), else E-VAL-002. Kept to 100 g, as the dose bands are
+    (14.9, then 15 kg), and rounded down, so that no weight falls between two bands and none gets a larger dose."""
     low, high = (30, 300) if adult else (8, 150)
     if not low <= weight <= high:
         raise _bad("weightKg", f"must be {low}–{high} kg", "E-VAL-002")
-    return float(weight)
+    return math.floor(round(weight * 10, 6)) / 10
 
 
 def _substance_use(value) -> list | None:
@@ -106,8 +109,9 @@ def _height(body: dict, adult: bool) -> float | None:
     return height
 
 
-def _list_item(field: str, kind: str, item: dict | None, snap: Snapshot) -> dict:
-    """One allergy, condition or medicine: a code of the right kind from the active data, or free text (FR-10)."""
+def _list_item(field: str, kind: str, item: dict | None, snap: Snapshot) -> list:
+    """One entry of the form: a code of the right kind from the active data, or a typed text, which becomes the terms
+    it names; what is not recognised stays free text (FR-10, I11-Q1)."""
     code, text = (item or {}).get("termCode"), str((item or {}).get("freeText") or "").strip()
     if bool(code) == bool(text):
         raise _bad(field, "each item needs exactly one of termCode or freeText")
@@ -115,10 +119,15 @@ def _list_item(field: str, kind: str, item: dict | None, snap: Snapshot) -> dict
         term = snap.terms.get(code)
         if term is None or term.kind != kind:
             raise _bad(field, f"unknown {kind.lower()} code {code}")
-        return {"termCode": code}
+        return [{"termCode": code}]
     if len(text) > 100:
         raise _bad(field, "free text must be 1–100 characters")
-    return {"freeText": text}
+    return recognise(snap.names, kind, text)
+
+
+def _unique(items: list) -> list:
+    """The items without repeats, in their order: "Doliprane" typed next to a ticked paracetamol is one item."""
+    return [item for i, item in enumerate(items) if item not in items[:i]]
 
 
 def _health_list(body: dict, field: str, kind: str, snap: Snapshot) -> tuple[list, bool]:
@@ -127,13 +136,32 @@ def _health_list(body: dict, field: str, kind: str, snap: Snapshot) -> tuple[lis
     items = body.get(field) or []
     if not isinstance(items, list) or len(items) > 30:
         raise _bad(field, "must be a list of at most 30 items")
-    cleaned = [_list_item(field, kind, item, snap) for item in items]
+    cleaned = _unique([found for item in items for found in _list_item(field, kind, item, snap)])
+    if len(cleaned) > 30:   # one typed text can name several
+        raise _bad(field, "must be a list of at most 30 items")
     none_flag = bool(body.get(field + "None", False))
     if none_flag and cleaned:
         raise _bad(field + "None", "cannot be true when items are listed")
     if not none_flag and not cleaned:
         raise _bad(field, f"list the items, or set {field}None to true")
     return cleaned, none_flag
+
+
+def recognised(profile: dict, snap: Snapshot) -> dict:
+    """A saved profile read with today's lists: a text typed before a name was added to them is recognised now."""
+    lists = {field: _unique([found for item in profile.get(field, [])
+                             for found in (recognise(snap.names, kind, item["freeText"]) if item.get("freeText") else [item])])
+             for field, kind in LIST_KINDS.items()}
+    return {**profile, **lists}
+
+
+def with_labels(profile: dict, snap: Snapshot, language: str) -> dict:
+    """The profile for the edit form (API-13): each coded item with its label, and whether a pharmacist has checked it.
+    A code that the active data no longer has gets no label."""
+    def shown(item: dict) -> dict:
+        term = snap.terms.get(item.get("termCode") or "")
+        return {**item, "label": term.label[language], "checked": term.checked} if term else item
+    return {**profile, **{field: [shown(item) for item in profile.get(field, [])] for field in LIST_KINDS}}
 
 
 def validate(body: dict, snap: Snapshot, saved: dict | None = None) -> dict:
@@ -178,12 +206,13 @@ def missing_answers(profile: dict) -> list:
     return missing
 
 
-def for_engine(profile: dict) -> dict:
+def for_engine(profile: dict, snap: Snapshot) -> dict:
     """The rules engine's view: coded facts only, no name.
 
     TODO(abubaker): FR-44 — pass substanceUse once SUBSTANCE contraindication rules exist (OQ-17). Then
     PREFER_NOT_TO_SAY, and a question left unanswered, must match every SUBSTANCE rule (treated as possible use).
     """
+    profile = recognised(profile, snap)
     items = [{"kind": kind, **item} for field, kind in LIST_KINDS.items() for item in profile.get(field, [])]
     return {
         "dateOfBirth": profile["dateOfBirth"], "sex": profile["sex"], "weightKg": profile["weightKg"],
@@ -200,6 +229,7 @@ def for_engine(profile: dict) -> dict:
 def summary(profile_id: str, profile: dict, snap: Snapshot) -> dict:
     """Card view for the home screen."""
     months = age_in_months(profile["dateOfBirth"])
+    profile = recognised(profile, snap)
     return {"profileId": profile_id, "relation": profile["relation"], "fullName": profile["fullName"],
             "ageYears": months // 12, "ageMonths": months, "sex": profile["sex"],
             "eligible": months >= 24,

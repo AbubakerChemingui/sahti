@@ -22,6 +22,8 @@ The app is in **French** or **Modern Standard Arabic** (right-to-left). The scre
 |---|---|
 | ![Landing page](images/user-guide/01_landing.jpg) | ![Sign-up form](images/user-guide/02_signup.jpg) |
 
+*On a phone,* "Add to Home Screen" in the browser's menu gives Sahti its own icon.
+
 *Demo:* no email is sent, so any address works (for example `you@example.tn`). Next time, press **Se connecter** (Log in).
 
 ## 2. Your profile and your children's
@@ -30,9 +32,10 @@ Sahti checks every medicine against the profile of the person who is ill, so fil
 
 - **Your own profile:** date of birth, sex, weight, and, for a woman aged 12–55, pregnancy and breastfeeding.
 - **Lifestyle:** smoking and alcohol use.
-- **Health lists:** allergies, chronic illnesses and the medicines you take now. Choose from the list when you can.
-  - You can type an item that is not in the list; it is kept. But Sahti **will not suggest any medicine** while it is there, because it cannot check medicines against that item. Remedies are still shown.
+- **Health lists:** allergies, chronic illnesses and the medicines you take now. Tick a common one, or type a name, a brand or an abbreviation ("Doliprane", "HTA", "السكري") and tap the right suggestion. You can type several, separated by commas.
+  - An item that Sahti does not recognise is kept, and the form says so. Sahti **will not suggest any medicine** while it is there, because it cannot check medicines against it. The same goes for an item that it recognises but that *"a pharmacist must still check"*. Most remedies are still shown.
   - Tick **"None"** when you have none.
+- **To delete one profile:** press **Modifier** (Edit), then **Supprimer ce profil** (Delete this profile) at the bottom, and confirm. Its consultations are deleted with it.
 - **A child (2–17):** press **Ajouter un enfant** (Add a child). The child's **weight is required**, because it chooses the dose.
   - The app asks *"Are you sure of this weight?"*. If you are not sure, Sahti uses the dose for a lighter child, so the dose can never be too high.
 - **A baby under 2** can be saved, but Sahti always says to see a doctor: babies are too fragile for self-care advice.
@@ -45,9 +48,9 @@ The home screen asks **"Qui ne se sent pas bien ?"** (Who is not feeling well?).
 
 1. On the home screen, press **Je me sens malade** under the person who is ill.
 2. **Before we start.** Sahti re-checks anything that may have changed, such as pregnancy or weight. Answer honestly; *"Je ne sais pas"* (I don't know) is treated as "yes" for safety.
-3. **Describe how you feel, in your own words** (optional). Write a sentence such as *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »*. Don't write names, addresses or phone numbers; Sahti removes them anyway. Or press **Passer — posez-moi des questions** (Skip — ask me questions).
+3. **Describe how you feel, in your own words** (optional). Write a sentence such as *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »*. Don't write names, addresses or phone numbers; Sahti removes them anyway. An illness, an allergy or a medicine that you write (*« je suis diabétique »*) counts for this result, and so does a temperature (*« 39,5 »*). Or press **Passer — posez-moi des questions** (Skip — ask me questions).
 4. **Check what Sahti understood.** Untick anything that is wrong. Only the answers you leave ticked are used.
-5. **Answer the questions**, one at a time: **Oui / Non / Je ne sais pas**, or a number such as days. The first questions check for **danger signs**. You can go back one question at any time.
+5. **Answer the questions**, one at a time: **Oui / Non / Je ne sais pas**, or a number such as days. The first questions check for **danger signs**. A question that your answers already settle is not asked. You can go back one question at any time.
 6. Sahti stops when it is confident enough, and shows the result.
 
 | Before we start | Your own words | "Did we understand?" | A question |
@@ -58,12 +61,12 @@ If you lose the connection, your answers are saved: tap **Reprendre** (Resume) o
 
 ## 4. Danger notices
 
-If an answer shows a danger sign, a notice appears at once:
+If an answer shows a danger sign, a notice appears at once. It says which sign was found:
 
 - **URGENT — "Consultez un médecin"** (see a doctor soon).
 - **EMERGENCY — "Cette situation est dangereuse"** with two call buttons: **190 (SAMU)** and **198 (Civil protection)**.
 
-**Some signs can be fatal:** trouble breathing, chest pain on effort, a stiff neck, a sudden very strong headache, confusion, a swollen face or tongue, a rash all over the body or fainting, coughing up or vomiting blood. If you answer *yes* or *I don't know* to one of these, **the consultation ends there**: call 190 or 198, or go to the emergency department. Sahti gives no remedy and no medicine.
+**Some signs can be fatal:** trouble breathing, chest pain on effort, a stiff neck, a sudden very strong headache, confusion, a swollen face or tongue, a rash all over the body or fainting, coughing up or vomiting blood. If your own words mention them, Sahti also asks about signs of a stroke, convulsions, a dangerous product or too much medicine, and thoughts of dying or self-harm. If you answer *yes* or *I don't know* to one of these, **the consultation ends there**: call 190 or 198, or go to the emergency department. Sahti gives no remedy and no medicine.
 
 After any other sign, press **Je continue** (I continue) to go on. The notice **stays at the top of every screen and on the result**; going back does not remove it. Sahti still shows advice, but **the notice comes first: see a doctor.**
 
@@ -75,7 +78,9 @@ After any other sign, press **Je continue** (I continue) to go on. The notice **
 
 From top to bottom:
 
-1. **Cause probable** (likely cause), **Sahti's confidence level** (for example 85 %) and **Pourquoi** (why): the answers that weighed most.
+1. **Cause probable** (likely cause), **Sahti's confidence level** (for example 85 %) and **Pourquoi** (why): the answers that weighed most. Two notes can follow:
+   - *« Vous avez aussi écrit : Diabète »*: what Sahti read in your words and used for this result. Add it to the profile if it is right.
+   - *« Ce résultat n'explique pas : Selles liquides »*: a symptom that does not belong to this illness. If it bothers you, start another consultation or ask a doctor.
 2. **Natural remedies, to try first** (rest, drinking, honey and lemon…). A remedy that is not safe for this person is not shown, for example steam for a young child.
 3. **Over-the-counter medicines.** Each one shows:
    - the **exact dose** (for example "2 comprimés");
@@ -106,6 +111,7 @@ Press **Historique** under a person to see their past consultations, newest firs
 Open the **gear icon** at the top.
 
 - **Langue** (language): Français or العربية. In Arabic the whole app is right-to-left; numbers stay as 0–9.
+- **Accord pour vos données de santé** (consent): says whether you gave it. To take it back, delete the account.
 - **Supprimer mon compte** (delete my account): enter your password to confirm. Your account, every profile and every consultation are deleted for good.
 
 | Settings | Home in Arabic |

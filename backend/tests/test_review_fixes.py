@@ -3,6 +3,7 @@
 The safety part was written before the fixes (NFR-16)."""
 import threading
 import uuid
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -94,9 +95,17 @@ def codes(result):
     ("j'ai du sang dans mes selles", "DS_BLOOD_STOOL"), ("il y a du sang dans ses selles", "DS_BLOOD_STOOL"),
     ("je n'arrive plus à respirer", "DS_BREATHING"), ("j'arrive pas à respirer", "DS_BREATHING"),
     ("je ne peux plus respirer", "DS_BREATHING"), ("عندي ضيق تنفس", "DS_BREATHING"), ("ضيقة في النفس", "DS_BREATHING"),
-    ("عندي ألم بصدري", "DS_CHEST_PAIN"), ("صدري يوجعني", "DS_CHEST_PAIN")])
+    ("عندي ألم بصدري", "DS_CHEST_PAIN"), ("صدري يوجعني", "DS_CHEST_PAIN"),
+    ("J'ai mal à la gorge et de la fièvre depuis 2 jours, et je suis confus", "DS_CONFUSION"),
+    ("mon père a de la fièvre et il ne sait plus où il est", "DS_CONFUSION"), ("il est très somnolent", "DS_CONFUSION"),
+    ("عندي حمى وأنا مشوش", "DS_CONFUSION"), ("أمي تهذي", "DS_CONFUSION"),
+    ("J'ai un mal de tête soudain et très fort", "DS_SUDDEN_HEADACHE"), ("un mal de tête brutal", "DS_SUDDEN_HEADACHE"),
+    ("j'ai eu mal à la tête d'un coup", "DS_SUDDEN_HEADACHE"), ("عندي صداع مفاجئ وقوي", "DS_SUDDEN_HEADACHE"),
+    ("j'ai de la fièvre et la nuque est raide", "DS_STIFF_NECK"), ("une raideur de la nuque", "DS_STIFF_NECK"),
+    ("je ne peux pas baisser la tête", "DS_STIFF_NECK"), ("رقبتي متصلبة", "DS_STIFF_NECK"),
+    ("mal au dos et je ne peux plus retenir mes urines", "DS_BLADDER"), ("لا أتحكم في البول", "DS_BLADDER")])
 def test_fr42_a_danger_sign_in_free_text_is_confirmed_first(text, sign):
-    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), "fr")
     reply = cons.describe(SNAP, state, text, [])
     assert state["pendingStep"] == "DANGER_CONFIRMATION"
     assert sign in [d["dangerSignCode"] for d in reply["dangerConfirmations"]]
@@ -112,9 +121,10 @@ def test_fr42_ordinary_words_still_raise_no_danger_question(text):
 # ------------------------------------------------------------------ I10-Q6: a sign that can be fatal ends the consultation
 FATAL = {"DS_BREATHING", "DS_CHEST_PAIN", "DS_STIFF_NECK", "DS_SUDDEN_HEADACHE", "DS_CONFUSION", "DS_FACE_SWELLING",
          "DS_SEVERE_ALLERGY", "DS_BLOOD_COUGH", "DS_BLOOD_VOMIT"}   # the owner's list
+FATAL |= {"DS_STROKE", "DS_SEIZURE", "DS_POISONING", "DS_SELF_HARM"}   # added with the wider own-words scan (I11-Q6)
 
 
-def test_i10q6_the_signs_that_stop_are_the_owners_list():
+def test_i10q6_the_signs_that_stop_are_the_owners_list_and_the_four_of_i11q6():
     assert {d.code for d in SNAP.danger_signs if d.stops} == FATAL
     assert all(d.level == "EMERGENCY" for d in SNAP.danger_signs if d.stops)
 
@@ -127,7 +137,7 @@ def sign(code):
 @pytest.mark.parametrize("value", ["YES", "UNSURE"])
 @pytest.mark.parametrize("code", sorted(FATAL))
 def test_i10q6_a_fatal_sign_ends_it_with_no_illness_no_medicine_no_remedy(code, value, language):
-    state = cons.start(SNAP, profiles.for_engine(ADULT), language)
+    state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), language)
     state["answers"] = {"Q_SORE_THROAT": "YES", "Q_FEVER": "YES", "Q_PAIN_SWALLOWING": "YES"}
     state["currentQuestion"] = sign(code).question
     step = cons.answer(SNAP, state, sign(code).question, value)
@@ -140,16 +150,23 @@ def test_i10q6_a_fatal_sign_ends_it_with_no_illness_no_medicine_no_remedy(code, 
         cons.undo(SNAP, state)
 
 
+def test_i11q4_every_sign_that_ends_the_consultation_is_recognised_in_free_text_in_both_languages():
+    """A sign that can be fatal must not wait for its question: someone may only write it (FR-42)."""
+    listed = {(code, language) for code, language, _ in SNAP.danger_terms}
+    fatal = [s.code for s in SNAP.danger_signs if s.stops]
+    assert len(fatal) == 13 and [c for c in fatal if not {(c, "fr"), (c, "ar")} <= listed] == []
+
+
 @pytest.mark.parametrize("code", sorted({d.code for d in SNAP.danger_signs} - FATAL))
 def test_i10q6_every_other_sign_keeps_the_notice_and_continues(code):
-    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), "fr")
     state["currentQuestion"] = sign(code).question
     step = cons.answer(SNAP, state, sign(code).question, 30 if sign(code).operator == "GT" else "YES")
     assert step["type"] == "QUESTION" and step["dangerNotice"]["signCodes"] == [code]
 
 
 def test_i10q6_a_no_continues():
-    state = cons.start(SNAP, profiles.for_engine(ADULT), "fr")
+    state = cons.start(SNAP, profiles.for_engine(ADULT, SNAP), "fr")
     assert cons.answer(SNAP, state, "Q_BREATHING_DIFFICULTY", "NO")["type"] == "QUESTION"
 
 
@@ -232,7 +249,7 @@ def test_i10q3_an_outdated_form_cannot_erase_an_allergy(client):
     laptop = client.put(url, json={**ADULT, "weightKg": 63, "version": 1}, headers=headers)
     assert laptop.status_code == 409 and laptop.json()["error"]["code"] == "E-CONS-007"
     now = client.get(url, headers=headers).json()
-    assert now["allergies"] == [{"termCode": "ALG_NSAID"}] and now["weightKg"] == 62 and now["version"] == 2
+    assert [a["termCode"] for a in now["allergies"]] == ["ALG_NSAID"] and now["weightKg"] == 62 and now["version"] == 2
 
 
 def test_i10q3_an_update_must_say_which_version_it_read(client):
@@ -263,7 +280,7 @@ def test_i10q3_two_saves_at_the_same_moment_keep_only_one(client):
 # ------------------------------------------------------------------ S4, I10-Q4: a girl who turns 12 (FR-12)
 @pytest.mark.parametrize("years", [12, 18, 55])
 def test_fr12_a_missing_pregnancy_answer_counts_as_not_sure(years):
-    prof = {**profiles.for_engine({**ADULT, "weightKg": 60}), "pregnancy": None, "breastfeeding": None}
+    prof = {**profiles.for_engine({**ADULT, "weightKg": 60}, SNAP), "pregnancy": None, "breastfeeding": None}
     alone = [r for r in SNAP.contraindications if r.target_type in ("PREGNANT", "BREASTFEEDING")]
     facts = rules._profile_facts(prof, SNAP)
     assert alone and all(rules._rule_blocks(r, facts, prof, years * 12) for r in alone)
@@ -271,7 +288,7 @@ def test_fr12_a_missing_pregnancy_answer_counts_as_not_sure(years):
 
 @pytest.mark.parametrize("sex, months", [("M", 360), ("F", 143), ("F", 56 * 12)])
 def test_fr12_the_rule_does_not_touch_the_profiles_that_are_never_asked(sex, months):
-    prof = {**profiles.for_engine(ADULT), "sex": sex, "pregnancy": None, "breastfeeding": None}
+    prof = {**profiles.for_engine(ADULT, SNAP), "sex": sex, "pregnancy": None, "breastfeeding": None}
     facts = rules._profile_facts(prof, SNAP)
     assert not any(rules._rule_blocks(r, facts, prof, months) for r in SNAP.contraindications)
 
@@ -440,3 +457,86 @@ def test_fr41_durations_in_weeks_months_and_words(text, days):
                                   "j'ai pris un médicament", "un jour sur deux", "عمره 18 شهرا"])
 def test_fr41_an_age_is_not_a_duration(text):
     assert reader.read_numbers(text) == {}
+
+
+# ------------------------------------------------------------------ numbers in Arabic (NFR-12)
+@pytest.mark.parametrize("quantity, unit, text", [
+    (0.5, "TABLET", "0.5 قرص"), (1, "TABLET", "1 قرص"), (2, "TABLET", "قرصان (2)"), (3, "TABLET", "3 أقراص"),
+    (2, "ML", "2 مل"), (7.5, "ML", "7.5 مل"), (15, "ML", "15 مل"), (2, "SPRAY", "بختان (2) في كل فتحة أنف"),
+    (11, "SACHET", "11 كيسًا")])
+def test_an_arabic_dose_is_well_written_and_always_shows_its_digit(quantity, unit, text):
+    band = replace(SNAP.dose_rules[0], quantity=quantity, unit=unit)
+    assert rules.render_dose(band, "ar")["dose"] == text
+
+
+@pytest.mark.parametrize("times, hours, days, schedule, limits", [
+    (1, 24, 1, "مرة واحدة في اليوم", "24 ساعة على الأقل بين جرعتين · يوم واحد كحد أقصى"),
+    (2, 12, 2, "مرتين في اليوم", "12 ساعة على الأقل بين جرعتين · يومان كحد أقصى"),
+    (3, 6, 14, "3 مرات في اليوم", "6 ساعات على الأقل بين جرعتين · 14 يومًا كحد أقصى")])
+def test_the_arabic_schedule_follows_the_number(times, hours, days, schedule, limits):
+    out = rules.render_dose(replace(SNAP.dose_rules[0], times_per_day=times, min_hours_between=hours, max_days=days), "ar")
+    assert out["schedule"].startswith(schedule + ": ") and out["limits"] == limits
+
+
+def test_one_day_is_singular_in_french():
+    assert rules.render_dose(replace(SNAP.dose_rules[0], max_days=1), "fr")["limits"].endswith("1 jour maximum")
+
+
+# ------------------------------------------------------------------ own words of ordinary patients (FR-41, I11-Q5)
+@pytest.mark.parametrize("text, code, value", [
+    ("je suis enrhumé", "Q_RUNNY_NOSE", "YES"), ("أنا مزكوم", "Q_RUNNY_NOSE", "YES"), ("j'ai des selles très liquides", "Q_LOOSE_STOOLS", "YES"),
+    ("كرشي جارية", "Q_LOOSE_STOOLS", "YES"),
+    ("mes yeux pleurent et piquent", "Q_RED_WATERY_EYES", "YES"), ("je n'arrive pas à aller à la selle", "Q_FEWER_STOOLS", "YES"),
+    ("je me suis tordu la cheville", "Q_LOCAL_PAIN", "YES"), ("ظهري يوجع فيا", "Q_LOCAL_PAIN", "YES"),
+    ("نحب نرد في الكرهبة", "Q_NAUSEA", "YES"), ("عندي قرحة صغيرة في الفم", "Q_MOUTH_SORE", "YES"),
+    ("une abeille m'a piqué", "Q_INSECT", "YES"), ("une mycose au pied", "Q_TOE_ITCH", "YES"),
+    ("des peaux blanches dans les cheveux", "Q_FLAKES", "YES"),
+    ("عندي حبوب في وجهي", "Q_PIMPLES", "YES"),   # « و » is the first letter of « وجهي », not "and"
+    ("je ne suis pas enrhumé", "Q_RUNNY_NOSE", "NO"),
+    ("عندي سعال وحمى", "Q_FEVER", "YES"), ("عندي سعال وليس عندي حمى", "Q_FEVER", "NO")])
+def test_i11q5_common_ways_of_saying_a_symptom_are_read(text, code, value):
+    assert {i["questionCode"]: i["value"] for i in reader.convert(SNAP, text)}.get(code) == value
+
+
+def test_i11q5_mal_au_coeur_is_checked_first():
+    """In French it means nausea, but someone can write it for the heart: the chest question comes first (FR-42)."""
+    assert danger.scan_text(SNAP, "j'ai mal au cœur en voiture") == ["DS_CHEST_PAIN"]
+    assert danger.scan_text(SNAP, "j'ai mal au coeur") == ["DS_CHEST_PAIN"]
+
+
+@pytest.mark.parametrize("text", [
+    "je crois que j'ai la grippe",                       # an illness name is not a symptom: nothing is guessed from it
+    "mes crachats sont très liquides", "je suis vacciné contre la fièvre jaune", "j'avais de la fièvre hier mais plus maintenant",
+    "il a eu de la fièvre le mois dernier", "j'ai eu de la fièvre il y a trois mois", "كان عندي حمى الشهر الماضي", "أخذت لقاح الحمى"])
+def test_i11q5_nothing_is_proposed_from_the_past_a_vaccine_or_an_illness_name(text):
+    assert [i for i in reader.convert(SNAP, text) if i["questionCode"] != "Q_DURATION_DAYS"] == []
+
+
+# ------------------------------------------------------------------ numbers in the own words (FR-41 step 3b)
+@pytest.mark.parametrize("text, days", [
+    ("je tousse depuis plus d'une semaine", 8), ("depuis plus de 7 jours", 8), ("depuis plus de deux semaines", 15), ("منذ أكثر من أسبوع", 8),
+    ("depuis 24h", 1), ("depuis 48 heures", 2), ("depuis 6 heures", 0), ("depuis ce matin", 0), ("منذ 48 ساعة", 2), ("منذ الصباح", 0),
+    ("من نهارين", 2), ("ليا جمعة", 7), ("هاذي جمعتين", 14), ("depuis douze jours", 12)])
+def test_fr41_more_than_hours_and_tunisian_durations(text, days):
+    assert reader.read_numbers(text) == {"Q_DURATION_DAYS": days}
+
+
+@pytest.mark.parametrize("text, fever, high", [
+    ("j'ai 40 de fièvre", "YES", "YES"), ("39,5 de fièvre", "YES", "YES"), ("température à 38.7", "YES", "NO"), ("39° ce matin", "YES", "NO"),
+    ("fièvre hier 40, aujourd'hui 38", "YES", "YES"), ("حرارتي ٤٠", "YES", "YES"), ("حرارة 38٫5", "YES", "NO"), ("عندي 39 سخانة", "YES", "NO"),
+    ("37,2 de température", None, None), ("fièvre, j'ai 40 ans", "YES", None), ("fièvre depuis 36 heures", "YES", None),
+    ("j'ai de la fièvre et je pèse 41 kg", "YES", None)])
+def test_fr41_a_temperature_is_read_with_the_limits_of_the_data(text, fever, high):
+    read = {i["questionCode"]: i["value"] for i in reader.convert(SNAP, text)}
+    assert (read.get("Q_FEVER"), read.get("Q_HIGH_FEVER")) == (fever, high)
+
+
+def test_fr41_a_version_without_the_two_limits_reads_no_temperature():
+    old = clinical.load_bundle("demo_v1")
+    assert reader.read_temperature(old, "40 de fièvre") == {} and reader.convert(old, "40 de fièvre")
+
+
+@pytest.mark.parametrize("answer, blocked", [("NO", False), ("YES", True), ("NOT_SURE", True), ("UNSURE", True), ("", True)])
+def test_fr12_only_a_plain_no_opens_a_medicine_that_pregnancy_forbids(answer, blocked):
+    assert rules._maybe({"sex": "F", "pregnancy": answer}, "pregnancy", 30 * 12) is blocked
+

@@ -564,12 +564,20 @@
             },
             "title": "Signcodes",
             "type": "array"
+          },
+          "signMessages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Signmessages",
+            "type": "array"
           }
         },
         "required": [
           "level",
           "message",
           "signCodes",
+          "signMessages",
           "newSigns"
         ],
         "title": "DangerNotice",
@@ -2397,6 +2405,20 @@
             "title": "Medicines",
             "type": "array"
           },
+          "mentioned": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentioned"
+          },
           "message": {
             "anyOf": [
               {
@@ -2529,6 +2551,20 @@
               }
             ],
             "title": "Uncheckedprofileitems"
+          },
+          "unexplained": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unexplained"
           },
           "weightUncertainUsed": {
             "anyOf": [
@@ -2724,6 +2760,10 @@
       "Term": {
         "additionalProperties": false,
         "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -2731,11 +2771,29 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match"
+          },
+          "quick": {
+            "title": "Quick",
+            "type": "boolean"
           }
         },
         "required": [
           "code",
-          "label"
+          "label",
+          "checked",
+          "quick",
+          "match"
         ],
         "title": "Term",
         "type": "object"
@@ -2773,8 +2831,19 @@
       },
       "TermItemOut": {
         "additionalProperties": false,
-        "description": "Exactly one of the two.",
+        "description": "Exactly one of termCode and freeText. label and checked come with a code that the active data has.",
         "properties": {
+          "checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
           "freeText": {
             "anyOf": [
               {
@@ -2785,6 +2854,17 @@
               }
             ],
             "title": "Freetext"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
           },
           "termCode": {
             "anyOf": [
@@ -2799,6 +2879,70 @@
           }
         },
         "title": "TermItemOut",
+        "type": "object"
+      },
+      "TermSearchIn": {
+        "additionalProperties": false,
+        "description": "API-30. In a body and not in the address: it can name an illness, and addresses end up in logs (NFR-09).",
+        "properties": {
+          "kind": {
+            "enum": [
+              "ALLERGY",
+              "CONDITION",
+              "MEDICATION"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "q": {
+            "maxLength": 100,
+            "title": "Q",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "q"
+        ],
+        "title": "TermSearchIn",
+        "type": "object"
+      },
+      "TermSearchOut": {
+        "additionalProperties": false,
+        "properties": {
+          "close": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "title": "Close",
+            "type": "array"
+          },
+          "dataVersion": {
+            "title": "Dataversion",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "recognised": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "title": "Recognised",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataVersion",
+          "items",
+          "recognised",
+          "close"
+        ],
+        "title": "TermSearchOut",
         "type": "object"
       },
       "TermsOut": {
@@ -3122,7 +3266,7 @@
     },
     "/api/v1/auth/login": {
       "post": {
-        "description": "API-02. SEC-02: 5 failed logins for an email within 15 min lock it for 15 min (429 E-SYS-002).",
+        "description": "API-02, with the lockout of SEC-02.",
         "operationId": "login_api_v1_auth_login_post",
         "requestBody": {
           "content": {
@@ -4203,7 +4347,7 @@
     },
     "/api/v1/reference/terms": {
       "get": {
-        "description": "API-10: at most 50 items, labels in the user's language.",
+        "description": "API-10: at most 50 items, the common ones first, labels in the user's language.",
         "operationId": "terms_api_v1_reference_terms_get",
         "parameters": [
           {
@@ -4217,17 +4361,6 @@
                 "MEDICATION"
               ],
               "title": "Kind",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "default": "",
-              "maxLength": 100,
-              "title": "Q",
               "type": "string"
             }
           }
@@ -4260,6 +4393,50 @@
           }
         ],
         "summary": "Terms"
+      }
+    },
+    "/api/v1/reference/terms/search": {
+      "post": {
+        "description": "API-30: the terms a typed text can name. `items` contain it; `recognised` is what the profile would save for\nit as it is typed; `close` is what the user may have meant, when nothing else is found.",
+        "operationId": "search_terms_api_v1_reference_terms_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermSearchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "An error, always with this body (SRS §9.1, codes in §14): 400, 401, 403, 404, 409, 429 (with Retry-After), 500 or 503."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search Terms"
       }
     }
   }
