@@ -6,6 +6,10 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Whole app checked again (2026-12-27)
+
+- **Fixed:** a decimal dose is written with a comma, « 7,5 ml », as on French and Tunisian leaflets. It was « 7.5 ml ».
+
 ### UML diagrams that match the code (2026-12-27, [#46](https://github.com/AbubakerChemingui/sahti/issues/46))
 
 - **Three diagrams drawn from the code** by `scripts/uml_from_code.py`: components, classes and database ([index](diagrams/README.md)). A test fails when they are out of date.
