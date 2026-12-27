@@ -609,7 +609,7 @@ erDiagram
   MEDICINE ||--o{ CONTRAINDICATION_RULE : "blocked by"
   USER {
     uuid id PK
-    string email
+    string email "encrypted"
     enum language
     enum role
   }
@@ -674,6 +674,7 @@ flowchart LR
   s2 -- "I already have an account" --> s3["SCR-03 Login"]
   s5a --> s4["SCR-04 Home<br/>(+ expired-consultation message)"]
   s3 --> s4
+  s3 -- "Forgot password" --> s3r["SCR-03 Email, then code<br/>and new password"] --> s3
   s4 --> s5["SCR-05 Add / edit profile"]
   s4 --> s15["SCR-15 Before we start<br/>pregnancy · child weight + 'sure?' ·<br/>new medicines?"]
   s15 -- "new medicines: yes" --> s5
@@ -701,7 +702,7 @@ UI design rules applied everywhere: one decision per screen; large buttons; Arab
 - **Public API:** 29 REST endpoints, SRS §9 (API-01 – API-29).
 - **Internal AI contracts:** `TextConverter.convert()` (fine-tuned model) and `IllnessClassifier.predict()` (trained classifier; the rule-based baseline implements the same interface), with the de-identified request of SRS §10.3. Both the fine-tuned model and the baseline implement it.
 - **Clinical data import:** CSV bundle, SRS §8.7.
-- **External:** phone dialer (`tel:190`), free email service for password reset (OQ-13), model runtime (local).
+- **External:** phone dialer (`tel:190`), any mailbox with SMTP over TLS for the password reset (`I11-Q13`), model runtime (local).
 
 ---
 
@@ -1032,7 +1033,7 @@ Mermaid sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered fr
 | SDD skeleton (Sections 1–2) | §1 – §2 (full SDD delivered) |
 
 ### 9.3 Open design decisions
-OQ-07 base model to fine-tune (method: [[Model Selection — Text Reader]]) · OQ-08 hosting · OQ-13 remainder (free email service) · **Decided:** photos in v2 (F-06, `I5-Q8`); still-likely 90 % (`I5-Q9`). **Decided 2026-11-03:** D-1 → ADR-03 (a); D-2 → ADR-04 (fine-tuned converter + trained classifier); model on own server (ADR-05); Flutter (ADR-10). Still open: OQ-07 (which base model to fine-tune for reading text).
+OQ-07 base model to fine-tune (method: [[Model Selection — Text Reader]]) · OQ-08 hosting · ~~OQ-13 remainder~~ resolved: any mailbox (`I11-Q13`) · **Decided:** photos in v2 (F-06, `I5-Q8`); still-likely 90 % (`I5-Q9`). **Decided 2026-11-03:** D-1 → ADR-03 (a); D-2 → ADR-04 (fine-tuned converter + trained classifier); model on own server (ADR-05); Flutter (ADR-10). Still open: OQ-07 (which base model to fine-tune for reading text).
 
 ---
 

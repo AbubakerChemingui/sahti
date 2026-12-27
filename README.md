@@ -96,6 +96,7 @@ python3 -m venv .venv
 ### Optional
 
 - **Settings:** copy `.env.example` to `.env` and change the values (`copy .env.example .env` on Windows). Your `.env` is never committed.
+- **Real emails for "forgotten password":** fill in the `SAHTI_SMTP_*` lines of your `.env`; the comments there say how with Gmail. Without them, the message is written to the folder `outbox/`.
 - **Live reload while coding:** add `--reload` to the uvicorn command.
 - **Git hooks for contributors:** run `./scripts/setup.sh` from Git Bash.
 - **API health check:** http://127.0.0.1:8001/api/v1/health
@@ -108,17 +109,19 @@ python3 -m venv .venv
 
 ### Demo credentials
 
-No account is seeded and no password is stored in the repo. Create a user account in the app with **any email** (for example `demo@example.tn`) and a password of 8 characters or more; no email is sent. For the administrator, see *Administration* below. The secrets in `.env.example` are demo values, refused by a public deployment.
+No account is seeded and no password is stored in the repo. Create a user account in the app with **any email** (for example `demo@example.tn`) and a password of 8 characters or more. For the administrator, see *Administration* below. The keys are made at the first start, on your computer.
 
 ### Try it (2 minutes)
 
-1. Open http://127.0.0.1:8001/ and create an account. Any email works, because nothing is sent.
+1. Open http://127.0.0.1:8001/ and create an account. Any email works: none is sent unless you set a mailbox.
 2. Create your profile, then click **I feel sick**.
 3. Type, for example, *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »*. Confirm what the app understood, then answer the questions. The result is a sore throat with a "may need a prescription" message.
 4. To see the emergency ending, answer **Yes** to "Do you have difficulty breathing right now?".
 5. Switch to العربية at the bottom of the sign-up screen, or in Settings, to use the app in Arabic.
 
-Data is stored in `sahti.db` in the repo folder. Delete that file to start again.
+6. Log out, press **Mot de passe oublié ?** and ask for a code. Open the newest file of the folder `outbox/` to read it.
+
+Data is stored in `sahti.db` in the repo folder, sealed with the key in `sahti.key`. Delete both files to start again. On a phone, through your Wi-Fi, the page is not encrypted on its way: use an invented account.
 
 ### Administration (clinical data)
 
@@ -138,8 +141,8 @@ python -m app.admin_cli import backend/clinical_data/demo_v2
 #    cases, for a question bank the models don't fit, or for any failing safety case.
 python -m app.admin_cli activate <importId>
 # 5. Read the audit log. Actions: CLINICAL_DATA_IMPORT, CLINICAL_DATA_ACTIVATE, CLINICAL_DATA_ACTIVATE_REFUSED,
-#    ADMIN_ROLE_GRANTED, REGISTER, CONSENT_GRANTED, CONSENT_WITHDRAWN, DISCLAIMER_ACK, DELETE_ACCOUNT, DANGER_NOTICE
-#    (ADR 0007). No event holds personal data.
+#    ADMIN_ROLE_GRANTED, REGISTER, PASSWORD_CHANGED, CONSENT_GRANTED, CONSENT_WITHDRAWN, DISCLAIMER_ACK,
+#    DELETE_ACCOUNT, DANGER_NOTICE (ADR 0007). No event holds personal data.
 python -m app.admin_cli audit --action CLINICAL_DATA_ACTIVATE
 ```
 
@@ -147,14 +150,16 @@ New consultations use the activated version. Consultations already in progress k
 
 ### Security settings
 
-These are on by default ([ADR 0006](docs/decisions/0006-api-hardening.md)):
+These are on by default ([ADR 0006](docs/decisions/0006-api-hardening.md), [ADR 0014](docs/decisions/0014-data-in-a-stolen-database-and-password-reset.md)):
 
 - **Sign-in:** a 15-minute access token and a 30-day refresh token, which is replaced at each use (SRS SEC-01). The web client renews the access token without asking. Logging out ends the sign-in at once.
 - **Wrong passwords:** after 5 failed logins for one email within 15 minutes, that email must wait 15 minutes (SEC-02).
-- **Rate limits:** 60 requests a minute per user; 10 a minute per IP address on sign-up, login and token renewal; 10 consultations an hour per user (§9.1). Change them with the `SAHTI_*` variables in `.env.example`.
+- **Stored data:** emails, profiles and consultations are encrypted, passwords are hashed, and nothing in a copy of the database can be guessed without the key. What is deleted is overwritten.
+- **Forgotten password:** a code of 8 digits by email, valid 15 minutes, for one use and 5 tries. Every device is then signed out. The answers do not tell whether an email has an account.
+- **Rate limits:** 60 requests a minute per user; 10 a minute per IP address on sign-up, login, token renewal and password reset; 3 reset codes an hour per email; 10 consultations an hour per user (§9.1). Change them with the `SAHTI_*` variables in `.env.example`.
 - **Request size:** at most 1 MB per request, or 10 MB for a clinical data upload (SEC-09).
 
-For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true` and your own `SAHTI_JWT_SECRET` and `SAHTI_FIELD_ENCRYPTION_KEY`. The server refuses to start with the demo values. Every reply then carries an HSTS header, so browsers use only HTTPS for the site (SEC-06). The host must end TLS and refuse or redirect plain HTTP (NFR-07). Behind a reverse proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, so that the per-IP limit sees each user's address instead of the proxy's.
+For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true`, your own `SAHTI_JWT_SECRET` and `SAHTI_FIELD_ENCRYPTION_KEY` (32 random characters or more) and a mailbox (`SAHTI_SMTP_HOST`, `SAHTI_MAIL_FROM`). The server refuses to start without them, or with a key that does not open its database. Every reply then carries an HSTS header, so browsers use only HTTPS for the site (SEC-06). The host must end TLS and refuse or redirect plain HTTP (NFR-07). Behind a reverse proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, so that the per-IP limit sees each user's address instead of the proxy's.
 
 ## Project structure
 
@@ -208,6 +213,7 @@ docs/reference
 docs/setup-report.md
 docs/setup.md
 docs/submission
+docs/traceability.md
 docs/user-guide.md
 e2e
 e2e/README.md

@@ -6,6 +6,24 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### User data and forgotten passwords (2026-12-27, [#40](https://github.com/AbubakerChemingui/sahti/issues/40), [#41](https://github.com/AbubakerChemingui/sahti/issues/41), [ADR 0014](decisions/0014-data-in-a-stolen-database-and-password-reset.md))
+
+A copy of the database was attacked without its key. It gave every email, the type of each result, the illness of a person when combined with the log, and 10 of 10 medical answers. It now gives none of them.
+
+- **Emails are encrypted**, and an account is found by a hash that needs the key. So are the type of a result and everything that can be guessed by trying.
+- A record opens only in its own place: copied to another account, it gives an error.
+- **Deleted data is overwritten** in the file (FR-04), and only the computer account that runs the server can open it.
+- **Each installation makes its own keys** at its first start (`sahti.key`). Before, one without a `.env` used the key written in the public code. An older database is sealed again at the first start; the server refuses a key that does not open its data.
+- **Forgotten password** (API-04, API-31, `I11-Q13`): a code by email, then a new password, from the login screen or the settings, in French and Arabic. The answers do not tell whether an email has an account. Real emails need the `SAHTI_SMTP_*` settings; without them the message goes to the folder `outbox/`.
+- Passwords that everyone tries first are refused (`E-VAL-004`), and older password hashes are made stronger at the next login.
+- The sign-up form points out a slip in the email (« gmial.com »): that mailbox would receive the codes.
+
+**Fixed**
+- A wrong password on the Arabic login screen gave its message in French.
+- « J'ai déjà un compte » and a change of language at the bottom of the form went back to the top of the page and lost the email.
+
+**To do once after this update:** everyone logs in again. A public deployment needs keys of 32 characters or more and a mailbox.
+
 ### Tests of what the patient reads (2026-12-27, [#39](https://github.com/AbubakerChemingui/sahti/issues/39))
 
 - **Ibuprofen is spaced by 6 hours, not 8** (`I11-Q12`): "morning, midday, evening" with 8 hours between two doses cannot be followed, and the official leaflet says 6. DRAFT, for the pharmacist to confirm. A test now refuses a schedule that nobody can follow.

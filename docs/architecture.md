@@ -136,7 +136,7 @@ erDiagram
   MEDICINE ||--o{ CONTRAINDICATION_RULE : "blocked by"
   USER {
     uuid id PK
-    string email
+    string email "encrypted"
     enum language
     enum role
   }
