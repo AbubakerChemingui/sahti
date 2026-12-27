@@ -14,7 +14,6 @@ In order inside each milestone. **Priority** is MoSCoW. **Size:** S = 1 day or l
 |------|----------------------------------------|-----------|--------|----------------------|
 | | **[M4 Final submission](https://github.com/AbubakerChemingui/sahti/milestone/1)** | | | |
 | [#46](https://github.com/AbubakerChemingui/sahti/issues/46) | Check the UML diagrams against the code | Must | S | — |
-| [#42](https://github.com/AbubakerChemingui/sahti/issues/42) | Measure speed, data use and 100 consultations at once | Should | S | NFR-01 – NFR-03, NFR-05 |
 | [#43](https://github.com/AbubakerChemingui/sahti/issues/43) | Measure fairness: French and Arabic, age bands, women and men | Should | S | AI-11 |
 | [#44](https://github.com/AbubakerChemingui/sahti/issues/44) | Model card, data sheet and responsible AI checklist | Should | S | AI-17 |
 | [#45](https://github.com/AbubakerChemingui/sahti/issues/45) | Split `main.py` into one module per group of endpoints | Should | M | — |

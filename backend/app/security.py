@@ -10,6 +10,7 @@ Choices (ADR 0004, ADR 0006, ADR 0014):
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -17,27 +18,44 @@ import json
 import os
 import re
 import secrets
+import threading
 import unicodedata
 from itertools import pairwise
 from pathlib import Path
 
 _SCRYPT_N = int(os.getenv("SAHTI_SCRYPT_N", str(2 ** 17)))  # tests lower it to stay fast
 _SCRYPT_R, _SCRYPT_P = 8, 1
+# One hash takes 128 MB, on purpose: it makes an attack on a stolen database expensive. So only a few may run at once.
+# More than there are processors would not be faster either.
+_SLOTS = threading.BoundedSemaphore(min(4, os.cpu_count() or 1))
+
+
+async def password_slot():
+    """A dependency of each endpoint that hashes a password: wait for a turn. Without it, 100 people who logged in at the
+    same moment took 5 GB. They wait here and not in the endpoint, where each would hold one of the 40 threads that answer
+    everybody else: the others then waited 9 seconds for their next question (scripts/perf/load_test.py --logins 100)."""
+    while not _SLOTS.acquire(blocking=False):
+        await asyncio.sleep(0.05)
+    try:
+        yield
+    finally:
+        _SLOTS.release()
+
+
+def _scrypt(password: str, salt: bytes, n: int) -> bytes:
+    return hashlib.scrypt(password.encode(), salt=salt, n=n, r=_SCRYPT_R, p=_SCRYPT_P, maxmem=256 * 1024 * 1024, dklen=32)
 
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode(), salt=salt, n=_SCRYPT_N, r=_SCRYPT_R, p=_SCRYPT_P,
-                            maxmem=256 * 1024 * 1024, dklen=32)
+    digest = _scrypt(password, salt, _SCRYPT_N)
     return f"scrypt${_SCRYPT_N}${base64.b64encode(salt).decode()}${base64.b64encode(digest).decode()}"
 
 
 def verify_password(password: str, stored: str) -> bool:
     try:
         _, n, salt, digest = stored.split("$")
-        check = hashlib.scrypt(password.encode(), salt=base64.b64decode(salt), n=int(n), r=_SCRYPT_R,
-                               p=_SCRYPT_P, maxmem=256 * 1024 * 1024, dklen=32)
-        return hmac.compare_digest(check, base64.b64decode(digest))
+        return hmac.compare_digest(_scrypt(password, base64.b64decode(salt), int(n)), base64.b64decode(digest))
     except (ValueError, TypeError):
         return False
 

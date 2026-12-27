@@ -81,6 +81,7 @@ Environment variables are listed in [`.env.example`](../.env.example). The defau
 | `coverage run --branch -m pytest && coverage report --include='backend/app/*'` | Coverage (about 95 %) |
 | `cd e2e && npm ci && npx playwright test` | Browser tests of the web client in Chromium against a live server ([e2e/README.md](../e2e/README.md)) |
 | `python scripts/perf/bench_classifier.py` · `python scripts/perf/bench_api.py` | Performance benchmarks ([report](refactor-optimization-report.md)) |
+| `python scripts/perf/load_test.py` · `node scripts/perf/slow_network.js` | 100 people for 10 minutes; waits and data on 3G ([report §8](refactor-optimization-report.md#8-speed-on-a-slow-network-and-under-load-27-december-2026)) |
 
 Rules:
 - **Safety code is written test-first:** danger signs, the rules engine, dose bands and the screening gate.
