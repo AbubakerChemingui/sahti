@@ -258,6 +258,7 @@ def rendered(out: dict) -> str:
         ["Average error of the confidence (ECE)", *both(lambda p: f"{p['calibration']['ece']:.3f}"), "0.10 (AI-07) " + met(lambda p: p["calibration"]["ece"] <= 0.1)],
         ["**Illness outside the list: sent to a doctor**", *both(lambda p: f"{p['outOfScope']['referred']} %"),
          "90 % (FR-19) " + met(lambda p: p["outOfScope"]["referred"] >= 90)],
+        ["Illness outside the list: a medicine is shown", *both(lambda p: f"{p['outOfScope']['medicine']} %"), "—"],
         ["Questions asked: mean, and 95 % ask fewer than", *both(lambda p: f"{p['all']['questionsMean']}, {p['all']['questionsP95']}"), "—"]])
     weakest = sorted(good["byIllness"], key=lambda i: good["byIllness"][i]["right"])[:4]
     illnesses = table(["The four hardest illnesses", "Right", "Not sure", "See a doctor", "Another illness"], [
@@ -312,7 +313,8 @@ def main() -> None:
             "byIllness": {i: summary([r for r in part if r["illness"] == i]) for i in SNAP.illnesses},
             "outOfScope": {"people": len([r for r in outside if r["wrong"] == wrong]),
                            "referred": share([r for r in outside if r["wrong"] == wrong], lambda r: r["kind"] == "REFERRED"),
-                           "uncertain": share([r for r in outside if r["wrong"] == wrong], lambda r: r["kind"] == "UNCERTAIN")}}
+                           "uncertain": share([r for r in outside if r["wrong"] == wrong], lambda r: r["kind"] == "UNCERTAIN"),
+                           "medicine": share([r for r in outside if r["wrong"] == wrong], lambda r: r["medicine"])}}
     out["illnessesOfEveryAge"], out["byLanguage"], out["fingerprint"] = sorted(every_age), by_language(), fingerprint()
     text = json.dumps(out, ensure_ascii=False, indent=1)
     if args.quick:

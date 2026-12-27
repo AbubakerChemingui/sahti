@@ -34,37 +34,38 @@ What the AI of Sahti may do, how good it is, on whom it was tried, what is still
 <!-- RESULTS:START (written by ml/evaluation/run.py) -->
 |  | Symptoms as the data expects | Estimates wrong | Target |
 | --- | --- | --- | --- |
-| Right illness | 85.0 % | 78.3 % | — |
-| **Macro-F1** (95 % interval) | 0.885 (0.881 – 0.889) | 0.827 (0.821 – 0.833) | 0.80 (AI-05) ✅ |
-| Macro-F1 of a simple rule, for comparison | 0.848 | 0.790 | to report (AI-06) |
-| « Not sure »: advice that is safe for every likely illness | 4.6 % | 5.8 % | — |
-| « See a doctor » | 3.4 % | 5.3 % | — |
-| Another of the twenty illnesses | 7.0 % | 10.6 % | — |
-| Average error of the confidence (ECE) | 0.029 | 0.018 | 0.10 (AI-07) ✅ |
-| **Illness outside the list: sent to a doctor** | 70.6 % | 62.8 % | 90 % (FR-19) ❌ |
-| Questions asked: mean, and 95 % ask fewer than | 12.8, 22 | 13.3, 23 | — |
+| Right illness | 83.3 % | 76.0 % | — |
+| **Macro-F1** (95 % interval) | 0.883 (0.879 – 0.887) | 0.826 (0.821 – 0.831) | 0.80 (AI-05) ✅ |
+| Macro-F1 of a simple rule, for comparison | 0.870 | 0.812 | to report (AI-06) |
+| « Not sure »: advice that is safe for every likely illness | 5.5 % | 6.9 % | — |
+| « See a doctor » | 5.9 % | 9.3 % | — |
+| Another of the twenty illnesses | 5.3 % | 7.7 % | — |
+| Average error of the confidence (ECE) | 0.057 | 0.033 | 0.10 (AI-07) ✅ |
+| **Illness outside the list: sent to a doctor** | 83.4 % | 80.9 % | 90 % (FR-19) ❌ |
+| Illness outside the list: a medicine is shown | 7.6 % | 8.2 % | — |
+| Questions asked: mean, and 95 % ask fewer than | 13.5, 22 | 14.1, 23 | — |
 
 | The four hardest illnesses | Right | Not sure | See a doctor | Another illness |
 | --- | --- | --- | --- | --- |
-| Cold | 46.8 % | 19.7 % | 5.3 % | 28.2 % |
-| Sinusitis | 76.2 % | 11.0 % | 2.6 % | 10.3 % |
-| Cough | 76.4 % | 10.5 % | 4.5 % | 8.6 % |
-| Flu | 77.7 % | 6.8 % | 5.2 % | 10.3 % |
+| Cold | 43.7 % | 21.0 % | 6.5 % | 28.8 % |
+| Cough | 70.2 % | 13.0 % | 7.9 % | 8.9 % |
+| Sinusitis | 73.7 % | 12.1 % | 5.0 % | 9.2 % |
+| Flu | 77.3 % | 7.5 % | 8.0 % | 7.2 % |
 
 | Group | People | Right illness | Macro-F1 | Macro-F1, estimates wrong | Got some advice |
 | --- | --- | --- | --- | --- | --- |
-| Women and girls, 12 and over | 7500 | 84.9 % | 0.882 | 0.819 | 95.8 % |
-| Men and boys, 12 and over | 7500 | 85.2 % | 0.882 | 0.827 | 96.1 % |
-| **Gap, women and men** |  | 0.3 points | 0.0 points | 0.8 points | 0.3 points |
-| 2–11 years | 2600 | 84.2 % | 0.881 | 0.835 | 93.6 % |
-| 12–17 years | 2600 | 85.2 % | 0.889 | 0.830 | 96.1 % |
-| 18–39 years | 2600 | 84.1 % | 0.880 | 0.825 | 95.8 % |
-| 40–64 years | 2600 | 84.3 % | 0.880 | 0.825 | 96.4 % |
-| 65–85 years | 2600 | 84.1 % | 0.882 | 0.829 | 96.3 % |
-| **Gap, ages** |  | 1.1 points | 0.9 points | 1.0 points | 2.8 points |
-| Described in French | 130 | 76.9 % | 0.858 | 0.860 | 94.6 % |
-| Described in Arabic | 130 | 76.2 % | 0.853 | 0.864 | 94.6 % |
-| **Gap, languages** |  | 0.7 points | 0.5 points | 0.4 points | 0.0 points |
+| Women and girls, 12 and over | 7500 | 83.1 % | 0.880 | 0.816 | 92.8 % |
+| Men and boys, 12 and over | 7500 | 83.9 % | 0.882 | 0.826 | 93.4 % |
+| **Gap, women and men** |  | 0.8 points | 0.2 points | 1.0 points | 0.6 points |
+| 2–11 years | 2600 | 81.9 % | 0.872 | 0.830 | 91.4 % |
+| 12–17 years | 2600 | 83.3 % | 0.882 | 0.822 | 94.0 % |
+| 18–39 years | 2600 | 82.7 % | 0.876 | 0.812 | 93.8 % |
+| 40–64 years | 2600 | 82.3 % | 0.874 | 0.822 | 93.7 % |
+| 65–85 years | 2600 | 82.0 % | 0.873 | 0.821 | 93.6 % |
+| **Gap, ages** |  | 1.4 points | 1.0 points | 1.8 points | 2.6 points |
+| Described in French | 130 | 72.3 % | 0.832 | 0.854 | 90.8 % |
+| Described in Arabic | 130 | 72.3 % | 0.832 | 0.859 | 90.8 % |
+| **Gap, languages** |  | 0.0 points | 0.0 points | 0.5 points | 0.0 points |
 
 | Text reader | Texts | What it proposes is right | Share of what was written that it finds |
 | --- | --- | --- | --- |
@@ -74,10 +75,11 @@ What the AI of Sahti may do, how good it is, on whom it was tried, what is still
 
 **What this says**
 
-- **Fair on what was measured.** Women and men, five age groups, French and Arabic: the largest gap in macro-F1 is about 1 point (limit for the languages: 5). This is expected, because the classifier does not weigh sex or age. It does not prove that the app is fair: real symptoms change with age, and everybody has the same ones here.
+- **Fair on what was measured.** Women and men, five age groups, French and Arabic: the largest gap in macro-F1 is 2 points (limit for the languages: 5). This is expected, because the classifier does not weigh sex or age. It does not prove that the app is fair: real symptoms change with age, and everybody has the same ones here.
 - **Arabic texts give the reader less.** It finds 5 % fewer of the answers in them, so an Arabic speaker presses a few more buttons. Tunisian dialect is not understood at all.
 - **A cold is the weak point.** It looks like an allergy, a sinusitis or a cough. Fewer than half of the simulated colds are recognised.
-- **The most serious limit: an illness that is not among the twenty.** One person out of four is told one of the twenty instead of "see a doctor", and one out of nine sees a medicine. The danger signs, the "see a doctor after … days" of each illness and the pharmacist limit the harm. They do not remove it. A trained classifier must reach 90 % before any pilot.
+- **The confidence is careful.** When it says 75 %, the result is right 87 times out of 100.
+- **The most serious limit: an illness that is not among the twenty.** One person out of seven is told one of the twenty instead of "see a doctor". It was one out of four before the settings were changed (`I11-Q14`), at the price of 2 points on the illnesses that the app knows. The danger signs, the "see a doctor after … days" of each illness and the pharmacist limit the harm. They do not remove it. A trained classifier must reach 90 % before any pilot.
 
 To make the numbers again: `python -m ml.evaluation.run` (one minute). A test fails when the clinical data has changed since.
 

@@ -6,6 +6,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Safer when the illness is not in the list (2026-12-27, `I11-Q14`, waits for the owner)
+
+- **83 % of the simulated people with another illness are now sent to a doctor** (71 % before, target 90 %), and a third fewer see a medicine. Two settings of `demo_v2` changed: `outOfScopePrior` 0.30 (0.10 before) and `outOfScopeStop` 90 (70 before).
+- **The price:** the known illnesses are named 2 points less often (83.3 % and 85.0 %); these people get "see a doctor". Eyes that itch without being red are sent to a doctor.
+- Everything was measured again ([responsible AI](responsible-ai.md#2-measurements)).
+
 ### Whole app checked again (2026-12-27)
 
 - **Fixed:** a decimal dose is written with a comma, « 7,5 ml », as on French and Tunisian leaflets. It was « 7.5 ml ».

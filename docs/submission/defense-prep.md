@@ -73,6 +73,6 @@
 - **Where is health data, and who can read it?**
   Health fields are encrypted per field (AES-256-GCM). Logs hold only hashed ids and codes, never names, emails or answers. No text goes to an outside AI. A user can delete everything.
 - **How good is the AI, and is it fair?**
-  On 18,000 simulated people it finds the right illness 85 times out of 100 (macro-F1 0.885, target 0.80), better than a simple rule (0.848). French and Arabic, women and men, and five age groups differ by about 1 point. These are not patients: the people are drawn from the same estimates that the classifier uses, so this is its best case. Its weakest point is an illness outside the twenty: 7 out of 10 are sent to a doctor, and the target is 9 ([responsible AI §2](../responsible-ai.md#2-measurements)).
+  On 18,000 simulated people it finds the right illness 83 times out of 100 (macro-F1 0.883, target 0.80), better than a simple rule (0.870). French and Arabic, women and men, and five age groups differ by 2 points at most. These are not patients: the people are drawn from the same estimates that the classifier uses, so this is its best case. Its weakest point is an illness outside the twenty: 8 out of 10 are sent to a doctor, and the target is 9 ([responsible AI §2](../responsible-ai.md#2-measurements)).
 - **Is Sahti a medical device?**
   It is described everywhere as an information tool that does not replace a doctor (NFR-21). Before a real launch, the legal status with Tunisia's Ministry of Health has to be settled; that's in the ethics reflection §5.

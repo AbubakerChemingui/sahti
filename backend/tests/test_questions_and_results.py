@@ -25,11 +25,12 @@ def visit(*yes, sex="M", days=2):
     ("COLD", [NOSE, "Q_RUNNY_NOSE"]), ("SORE_THROAT", [NOSE, "Q_SORE_THROAT"]), ("COUGH", [NOSE, "Q_COUGH"]),
     ("SINUSITIS", [NOSE, "Q_FACE_PRESSURE"]), ("TENSION_HEADACHE", ["Q_HEADACHE"]), ("DIARRHOEA", [BELLY, "Q_LOOSE_STOOLS"]),
     ("HEARTBURN", [BELLY, "Q_BURNING_AFTER_MEALS"]), ("CONSTIPATION", [BELLY, "Q_HARD_STOOLS"]), ("MUSCLE_PAIN", ["Q_LOCAL_PAIN"]),
-    ("ALLERGIC_EYES", ["Q_ITCHY_EYES"]), ("MOTION_SICKNESS", ["Q_NAUSEA", "Q_DURING_TRAVEL"]), ("MOUTH_ULCER", ["Q_MOUTH_SORE"]),
+    ("ALLERGIC_EYES", ["Q_ITCHY_EYES", "Q_RED_WATERY_EYES"]), ("MOTION_SICKNESS", ["Q_NAUSEA", "Q_DURING_TRAVEL"]), ("MOUTH_ULCER", ["Q_MOUTH_SORE"]),
     ("INSECT_BITE", [SKIN, "Q_INSECT"]), ("SUNBURN", [SKIN, "Q_SUN_OR_HEAT", "Q_RED_HOT_SKIN"]), ("SKIN_FUNGUS", [SKIN, "Q_TOE_ITCH"]),
     ("ACNE", [SKIN, "Q_PIMPLES"]), ("DANDRUFF", [SKIN, "Q_FLAKES"])])
 def test_i11q7_the_main_symptom_alone_is_enough(illness, yes):
-    """Before, a runny nose or a sore throat with nothing else took over 20 questions, to end with "see a doctor"."""
+    """Before, a runny nose or a sore throat with nothing else took over 20 questions, to end with "see a doctor".
+    An eye allergy needs both of its usual signs: eyes that itch without being red are sent to a doctor (I11-Q14)."""
     state, asked = visit(*yes)
     assert state["result"]["resultType"] in ("ILLNESS", "UNCERTAIN") and illness in state["result"]["group"]
     assert len(asked) <= 26
