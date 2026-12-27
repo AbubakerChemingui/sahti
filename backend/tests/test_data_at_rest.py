@@ -124,6 +124,16 @@ def test_a_record_copied_to_another_account_does_not_open(client):
         assert reply.status_code == 500 and "Victime" not in reply.text and "Diarrh" not in reply.text, path
 
 
+def test_a_record_of_an_older_copy_does_not_open_in_todays_database(client):
+    """The first format does not know its place: it is read once, when the database is converted, and never again."""
+    headers, _ = register(client)
+    profile = new_profile(client, headers)
+    client.app.state.api.db.execute("UPDATE profiles SET data_enc = ? WHERE id = ?",
+                                    (old_seal({**ADULT, "fullName": "Venue D'ailleurs"}, KEY), profile))
+    reply = client.get(f"/api/v1/profiles/{profile}", headers=headers)
+    assert reply.status_code == 500 and "ailleurs" not in reply.text
+
+
 # ------------------------------------------------------------------ deleted means gone (FR-04)
 def test_a_deleted_account_is_gone_from_the_file_too(client, tmp_path):
     headers, account = register(client)
@@ -180,7 +190,8 @@ def test_the_first_start_makes_its_own_keys_and_the_next_ones_use_them(tmp_path,
     second = Settings.from_env()
     assert (second.encryption_secret, second.jwt_secret) == (first.encryption_secret, first.jwt_secret)
     monkeypatch.setenv("SAHTI_PUBLIC_DEPLOYMENT", "true")   # a public server brings its own: nothing is made up for it
-    with pytest.raises(RuntimeError, match="SAHTI_"):
+    assert "change-me" in Settings.from_env().encryption_secret
+    with pytest.raises(RuntimeError, match="SAHTI_JWT_SECRET"):
         create_app(Settings.from_env())
 
 
@@ -234,13 +245,19 @@ def make_old_database(tmp_path, client, secret=config.DEMO_ENCRYPTION_KEY):
                  old_seal(api.open_consultation(done_row), secret)))
     con.execute("INSERT INTO idempotency_keys VALUES (?, 'k', 'h', ?, ?)", (done, old_seal({"a": 1}, secret), user["created_at"]))
     con.commit()
+    con.execute("PRAGMA secure_delete = OFF")   # an account deleted in those days: its email stayed in the file
+    con.execute("INSERT INTO users VALUES ('gone', 'deleted-long-ago@example.tn', 'h', 'fr', NULL, NULL, 'k', 'x', 'USER', 'd-1')")
+    con.commit()
+    con.execute("DELETE FROM users WHERE id = 'gone'")
+    con.commit()
     con.close()
     return account, profile, done
 
 
 def test_an_older_database_is_sealed_at_the_next_start_and_nothing_is_lost(client, tmp_path):
     account, profile, done = make_old_database(tmp_path, client)
-    assert account["email"].encode() in (tmp_path / "old.db").read_bytes()
+    before = (tmp_path / "old.db").read_bytes()
+    assert account["email"].encode() in before and b"deleted-long-ago" in before
     for _start in range(2):   # the second start finds nothing left to do
         now = TestClient(app_on(tmp_path / "old.db"))
         tokens = now.post("/api/v1/auth/login", json={"email": account["email"], "password": account["password"]}).json()
@@ -250,8 +267,12 @@ def test_an_older_database_is_sealed_at_the_next_start_and_nothing_is_lost(clien
         past = now.get(f"/api/v1/profiles/{profile}/consultations", headers=headers).json()["items"]
         assert [(i["consultationId"], i["status"], i["resultType"]) for i in past] == [(done, "COMPLETED", "ILLNESS")]
         assert now.get(f"/api/v1/consultations/{done}/result", headers=headers).json()["illness"]["code"] == "DIARRHOEA"
+        db = now.app.state.api.db
+        assert [r["status"] for r in db.all("SELECT status FROM consultations")] == ["DONE"]   # not how it ended
+        assert db.all("SELECT * FROM idempotency_keys") == []   # their hashes gave the answers away
     data = b"".join(p.read_bytes() for p in tmp_path.glob("old.db*"))
-    assert account["email"].encode() not in data and b"ILLNESS" not in data   # not even in the free pages
+    for text in (account["email"].encode(), b"ILLNESS", b"deleted-long-ago"):   # not even in the free pages
+        assert text not in data, text
 
 
 def test_an_older_database_with_an_unknown_key_is_refused_and_left_as_it_was(client, tmp_path):
@@ -302,7 +323,3 @@ def test_an_error_before_the_sign_in_is_in_the_language_of_the_screen(client, la
     reply = client.post("/api/v1/auth/login", json={"email": "nobody@example.tn", "password": "correct-horse-1"},
                         headers={"Accept-Language": language})
     assert reply.json()["error"]["message"] == message
-
-
-def test_the_profile_of_this_test_is_an_adult():
-    assert ADULT["relation"] == "SELF"
