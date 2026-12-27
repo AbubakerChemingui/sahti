@@ -29,8 +29,5 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Security", "fastapi.Query"
 [lint.per-file-ignores]
 # A pytest fixture imported from another test module comes back as a parameter of the same name.
 "backend/tests/*" = ["F811"]
-# create_app() holds every route as a closure, and ruff counts them all as one function (178).
-# TODO(abubaker): split the routes into APIRouter modules (auth, profiles, consultations, admin): report §5.
-"backend/app/main.py" = ["C901"]
 # A one-off generator of the pharmacist review pack (docs/clinical-review), not part of the app.
 "scripts/build_review_pack.py" = ["C901"]

@@ -24,7 +24,11 @@ Everything a developer needs to work on Sahti's backend and web client: architec
 
 | File | Layer | Responsibility |
 |---|---|---|
-| `backend/app/main.py` | API | Routes, auth checks, rate limits, idempotency, the error body of SRS §14 |
+| `backend/app/main.py` | API | Puts the application together: settings, middleware, error replies, routes |
+| `backend/app/routes/` | API | The endpoints: `account.py`, `profiles.py`, `consultations.py`, `admin.py`, and `web.py` for the web client |
+| `backend/app/gates.py`, `errors.py`, `middleware.py` | API | Who may call and how often; the codes and the error body of SRS §14; the size limit, headers and log line of every request |
+| `backend/app/state.py`, `store.py` | Application | What the server holds while it runs; profiles and consultations read with their owner and saved with their version, idempotency |
+| `backend/app/audit.py`, `events.py` | Application | Audit events (SEC-14); consultation events for logs and metrics |
 | `backend/app/schemas.py`, `responses.py` | API | Request and reply models (they generate the OpenAPI contract) |
 | `backend/app/security.py`, `limits.py`, `config.py` | Infrastructure | Passwords (scrypt), JWT, field encryption (AES-256-GCM), rate limits, settings |
 | `backend/app/db.py` | Infrastructure | Data access layer, portable SQL |
@@ -86,7 +90,7 @@ Environment variables are listed in [`.env.example`](../.env.example). The defau
 Rules:
 - **Safety code is written test-first:** danger signs, the rules engine, dose bands and the screening gate.
 - Every rule and every dose-band edge in the data gets a generated case (`test_safety_per_item.py`), so new data is tested without new code.
-- A refactor of safety code must show that nothing changed, not only that the tests pass. Compare it with the old code on random inputs (report §2; `test_classifier_speedup.py` is an example).
+- A refactor of safety code must show that nothing changed, not only that the tests pass. Compare it with the old code on random inputs (report §2; `test_classifier_speedup.py` is an example), or replay random visits on both versions: `python scripts/compare_versions.py ../before .`
 
 ## 5. CI pipeline
 
@@ -108,7 +112,7 @@ The OpenAPI contract has its own test: `test_openapi_contract.py` fails while `d
 ## 6. Common tasks
 
 - **Change an endpoint:**
-  1. edit `main.py`, and `schemas.py` / `responses.py` if needed;
+  1. edit its module in `backend/app/routes/`, and `schemas.py` / `responses.py` if needed;
   2. run `python scripts/export_openapi.py`;
   3. add tests;
   4. update `docs/CHANGELOG.md`.

@@ -9,7 +9,7 @@ production, on probabilities the test chooses. Safety then does not depend on th
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app.main import create_app
 from app.clinical import OUT_OF_SCOPE, Snapshot
 from app.config import Settings
 from app.engine import classifier, consultation as cons, danger, rules
@@ -239,7 +239,7 @@ def test_tc_safe_fail_clin_the_clinical_data_fails_mid_consultation(monkeypatch)
 def test_tc_safe_fail_api19_result_assembly_fails(tmp_path, monkeypatch):
     """API-19: a result that cannot be assembled is shown as the failure guidance (200), never as an error screen,
     and keeps the danger notice found before (NFR-17)."""
-    client = TestClient(main.create_app(Settings(database_url=f"sqlite:///{tmp_path}/t.db", public_deployment=False,
+    client = TestClient(create_app(Settings(database_url=f"sqlite:///{tmp_path}/t.db", public_deployment=False,
                                                  encryption_secret="test-only-key", clinical_bundle="demo_v1")))
     headers, _ = register(client)
     start = client.post("/api/v1/consultations", json={"profileId": new_profile(client, headers),

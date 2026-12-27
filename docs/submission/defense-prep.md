@@ -64,7 +64,7 @@
   - Each PR passes CI, and I tried it in a real browser. That browser run-through caught a real bug: the keyword reader read "je ne tousse pas" as "cough: yes".
   - Everything is in the [AI usage log](../ai-usage-log.md).
 - **What's your biggest technical debt?**
-  `main.py`: all the routes are closures in one `create_app`. The plan is to split them into APIRouter modules, with the generated OpenAPI file as the safety net (report §5).
+  It was `main.py`: 1,312 lines, with every endpoint inside one function. It is now 15 modules (report §9). The generated OpenAPI file stayed identical byte for byte, and 401 random visits (14,317 requests) gave the same replies before and after. What is left is `clinical.py`: about 700 lines that hold the whole bundle format (report §5).
 - **What did the optimization actually gain?**
   Question selection is 2× faster at v1 size (20 illnesses × 80 questions), with bit-for-bit identical results. End to end, a request takes about 13 ms against an 800 ms budget, so the gain is about headroom for v1. I'm not claiming the demo was slow. Under load, 100 people for 10 minutes gave no error, and the test found a real problem: 100 logins at once took 5 GB of memory and made everybody else wait 12 seconds. Now it is 0.3 GB and 0.1 second (report §8).
 

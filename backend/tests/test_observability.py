@@ -11,7 +11,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, observability
+from app import observability
+from app.engine import danger
+from app.main import create_app
 from app.config import Settings
 from tests.test_api import PUBLIC, keyed, new_profile, register
 
@@ -21,7 +23,7 @@ FIFTEEN_ONE = {"traceId", "consultationHash", "dataVersion", "modelVersion"}
 
 @pytest.fixture()
 def client(tmp_path):
-    return TestClient(main.create_app(Settings(
+    return TestClient(create_app(Settings(
         database_url=f"sqlite:///{tmp_path}/test.db", public_deployment=False, encryption_secret="test-only-key",
         clinical_bundle="demo_v1", user_requests_per_minute=10_000, auth_requests_per_minute=1_000,
         consultations_per_hour=1_000)))
@@ -259,7 +261,7 @@ def test_a_failed_danger_check_is_not_counted_as_a_denied_danger_word(client, ca
                       headers=headers).json()["consultationId"]
     pending = client.post(f"/api/v1/consultations/{cid}/description", json={"text": "J'ai du mal à respirer"},
                           headers=headers).json()
-    monkeypatch.setattr(main.cons.danger, "check_answers", lambda *a: (_ for _ in ()).throw(RuntimeError("down")))
+    monkeypatch.setattr(danger, "check_answers", lambda *a: (_ for _ in ()).throw(RuntimeError("down")))
     reply = answer(client, headers, cid, pending["dangerConfirmations"][0]["question"]["code"], "YES")
     assert reply.json()["status"] == "AWAITING_ACK"
     last = events(caplog, "consultation.step")[-1]

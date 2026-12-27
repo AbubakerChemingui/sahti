@@ -118,12 +118,7 @@ Not enabled, with the reason: E501 (line length) and formatting. The project cho
 
 ## 5. What is left (technical debt, in priority order)
 
-1. **`main.create_app`** (1 111-line module, ruff complexity 178). Every route is a closure inside one factory, so it is excepted from C901. Plan:
-   - move the routes into `APIRouter` modules (`auth`, `profiles`, `consultations`, `admin`, `web`), matching the module table of `architecture.md` §3;
-   - hold the shared helpers in a context object;
-   - use the generated `docs/api/openapi.json` as the safety net: it must stay byte-identical.
-
-   It was not done in this phase. It touches every endpoint, and the time before the defense was better spent proving the five refactors above.
+1. ~~**`main.create_app`**: every endpoint inside one function~~: done on 27 December, [section 9](#9-one-function-of-1000-lines-becomes-15-modules-27-december-2026).
 2. **`safety_suite._contra_cases`** (26, D). It generates test cases for every contraindication rule. It is readable as a table of cases, but it should be split per target type.
 3. **`clinical.py` maintainability index** (radon MI 11, rank B). The module is long (≈ 700 lines) because it holds the whole bundle schema. Splitting it into `clinical/schema.py`, `clinical/loader.py` and `clinical/checks.py` would raise the MI. The MI of the touched modules fell by 2–4 points, because radon's MI counts the added functions and docstrings as volume. Complexity, the measure this report targets, went down everywhere.
 
@@ -147,6 +142,7 @@ radon cc backend/app -a -s -n C                       # no E or F block
 coverage run --branch -m pytest && coverage report --include='backend/app/*'
 python scripts/perf/bench_classifier.py               # next_step at demo and v1 size
 python scripts/perf/bench_api.py --runs 50            # per-endpoint p50/p95 and peak memory
+python scripts/compare_versions.py ../before .        # section 9: the same random visits on two versions
 python scripts/perf/load_test.py                      # section 8: 100 people for 10 minutes; --logins 100
 node scripts/perf/slow_network.js 30                  # section 8: waits and data on 3G (see its first lines)
 ```
@@ -186,3 +182,23 @@ Now as many passwords are hashed at once as there are processors, four at most, 
 One login alone still takes half a second: that is the price of the protection, not a fault. Ten at once take 0.9 s in the median.
 
 Small versions of these tests run in CI: `test_many_at_once.py` (20 people at once get the same results as one after the other), `test_hardening.py` (no password is hashed without a turn) and `slow-network.spec.js` (one consultation on 3G).
+
+## 9. One function of 1,000 lines becomes 15 modules (27 December 2026)
+
+`main.py` had grown to 1,312 lines, and its function `create_app` held every endpoint, check and helper as an inner function ([#45](https://github.com/AbubakerChemingui/sahti/issues/45)). Nothing could be read, tested or changed alone, and the complexity rule had an exception for it.
+
+| | Before | After |
+|---|---|---|
+| Longest file with endpoints | `main.py`, 1,312 lines | `routes/account.py`, 302 lines |
+| Complexity of `create_app` (ruff) | 209 | **2** |
+| Highest complexity in `backend/app` (ruff, limit 15) | 209, by exception | **14**, no exception left |
+| Maintainability of `main.py` (radon, 100 = best) | 26 | **89**; the 14 new modules: 40 to 100 |
+| Highest complexity by radon | 30 (`terms.mentioned`) | 27 (`safety_suite._contra_cases`) |
+
+- **Each module has one job.** `routes/` holds the endpoints by group. `gates.py` decides who may call. `store.py` reads a record with its owner checked and saves it with its version checked. `errors.py` turns errors into replies. `state.py` holds what the server needs while it runs, and an endpoint receives it as a parameter. The [developer guide](developer-guide.md#1-architecture-in-one-page) lists them.
+- **Nothing changed for a user, and this was proved:**
+  - the generated API contract is the same file, byte for byte;
+  - all 1,836 tests pass. Tests that replaced a function of `main.py` now replace it in its new module; no expected result changed;
+  - `scripts/compare_versions.py` replayed the same 401 random visits on both versions: 14,317 requests to every endpoint, with mistakes, retries, expired sign-ins and the administrator. Every status, header and reply was the same. Changes planted on purpose in the new version were noticed.
+- **Cost:** at most 1 ms more for an answer (19 to 20 ms before and after, with memory tracing on; limit: 800 ms) and 0.4 MB of memory.
+- `terms.mentioned`, which finds the medicines and illnesses named in a sentence, was cut in two as well. Old and new gave the same result on 40,000 random sentences.

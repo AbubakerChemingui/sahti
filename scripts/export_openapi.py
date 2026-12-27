@@ -3,7 +3,7 @@
 Usage:  python scripts/export_openapi.py          # rewrite docs/api/openapi.json
         python scripts/export_openapi.py --check  # exit 1 if docs/api/openapi.json is out of date (used by the tests)
 
-The file is generated, never edited by hand. To change the contract, change the code (the endpoints in app/main.py,
+The file is generated, never edited by hand. To change the contract, change the code (the endpoints in app/routes/,
 the request bodies in app/schemas.py, the replies in app/responses.py), run this script and commit the file with
 the code. Keys are sorted, so the same code always gives the same file.
 """

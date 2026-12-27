@@ -24,7 +24,8 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from app import clinical
+from app import clinical, clock
+from app.audit import write_audit
 from app.clinical import BundleError, Snapshot
 from app.db import Database
 from app.engine import model_registry, safety_suite
@@ -44,26 +45,9 @@ class UnknownImport(Exception):
     pass
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
 def _publishable(review_status: str, public_deployment: bool) -> bool:
     """FR-39 check 1 / NFR-23: only VALIDATED data in a public deployment (an empty or unknown status included)."""
     return review_status == "VALIDATED" or not public_deployment
-
-
-def write_audit(tx, actor_type: str, actor_hash: str | None, action: str, entity_type: str | None = None,
-                entity_ref: str | None = None, summary: dict | None = None,
-                created_at: str | None = None) -> None:
-    """FR-40 / SEC-14: one AuditEvent. Called inside the caller's transaction, so a failure here rolls the action
-    back. The summary holds codes, counts and hashes only — never personal data (P1, §8.8). `created_at` lets the
-    API pass its own clock."""
-    tx.execute("INSERT INTO audit_events (actor_type, actor_hash, action, entity_type, entity_ref, summary, created_at) "
-               "VALUES (?, ?, ?, ?, ?, ?, ?)",
-               (actor_type, actor_hash, action, entity_type, entity_ref,
-                json.dumps(summary, ensure_ascii=False, sort_keys=True) if summary is not None else None,
-                created_at or _now()))
 
 
 def diff_summary(old: dict, new: dict) -> dict:
@@ -165,7 +149,7 @@ class ClinicalDataService:
                 (version, import_id, status, (manifest.get("reviewStatus") or "").strip() or None,
                  (manifest.get("reviewerName") or "").strip() or None, clinical.content_hash(files),
                  snap.bank_hash if snap else None, json.dumps(errors, ensure_ascii=False), json.dumps(diff),
-                 actor_hash, _now()))
+                 actor_hash, clock.iso(clock.now())))
             for name, content in files.items():
                 tx.execute("INSERT INTO clinical_files (version, name, content) VALUES (?, ?, ?)",
                            (version, name, content))
@@ -227,7 +211,7 @@ class ClinicalDataService:
                 diff = diff_summary(self.files_of(previous), self.files_of(name))
             except Exception:
                 diff = {}
-            activated_at = _now()
+            activated_at = clock.iso(clock.now())
             with self.db.transaction() as tx:
                 tx.execute("UPDATE clinical_versions SET status = 'RETIRED' WHERE status = 'ACTIVE'")
                 tx.execute("UPDATE clinical_versions SET status = 'ACTIVE', activated_at = ? WHERE version = ?",

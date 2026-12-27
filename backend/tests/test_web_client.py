@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from app import main
+from app.routes import web
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -16,17 +16,17 @@ def test_critical_css_is_in_sync_with_styles():
 
 def test_source_client_is_served_by_default(monkeypatch):
     monkeypatch.delenv("SAHTI_WEB_DIST", raising=False)
-    assert main._web_dir() == main.WEB_SRC
+    assert web._web_dir() == web.WEB_SRC
 
 
 def test_missing_build_falls_back_to_source(monkeypatch, tmp_path):
     monkeypatch.setenv("SAHTI_WEB_DIST", "1")
-    monkeypatch.setattr(main, "WEB_SRC", tmp_path)
-    assert main._web_dir() == tmp_path
+    monkeypatch.setattr(web, "WEB_SRC", tmp_path)
+    assert web._web_dir() == tmp_path
 
 
 def test_hero_is_in_the_html_without_javascript():
-    html = (main.WEB_SRC / "index.html").read_text(encoding="utf-8")
+    html = (web.WEB_SRC / "index.html").read_text(encoding="utf-8")
     assert 'class="chapter hero2" data-ssr' in html and "<h1 id=\"hero-title\">" in html
     critical = html.split('<style id="critical">')[1].split("</style>")[0]
     # No rule that styles the hero text (the LCP candidates) may hide it before scripts run.

@@ -14,7 +14,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-import app.main as main
+from app import audit
 from app.config import Settings
 from app.db import Database
 from app.main import create_app
@@ -92,7 +92,7 @@ def test_consent_given_later_is_recorded_under_the_consent_id_returned(client):
 
 def test_a_consent_text_version_that_is_not_the_current_one_is_logged_as_unknown(client):
     """Only a known version reaches the audit log, so no text a caller made up is stored there. Such a consent is
-    accepted for now: the SRS does not say whether it should be refused (TODO(abubaker) in main.py)."""
+    accepted for now: the SRS does not say whether it should be refused (TODO(abubaker) in app/audit.py)."""
     headers, _ = register(client, consent=False)
     response = client.post("/api/v1/me/consent", json={"textVersion": "made-up <b>", "granted": True}, headers=headers)
     assert response.status_code == 201, response.text
@@ -125,13 +125,13 @@ def test_if_an_event_cannot_be_written_the_deletion_is_rolled_back(tmp_path, mon
     """FR-04: a failure mid-way rolls everything back (500 E-SYS-001); the events are part of the transaction."""
     client = make_client(tmp_path, raise_server_exceptions=False)
     headers, body = register(client)
-    original = main.write_audit
+    original = audit.write_audit
 
     def failing(tx, actor_type, actor_hash, action, *args, **kwargs):
         if action == "DELETE_ACCOUNT":
             raise sqlite3.OperationalError("disk full")
         return original(tx, actor_type, actor_hash, action, *args, **kwargs)
-    monkeypatch.setattr(main, "write_audit", failing)
+    monkeypatch.setattr(audit, "write_audit", failing)
     response = delete_account(client, headers, body["password"])
     assert response.status_code == 500 and response.json()["error"]["code"] == "E-SYS-001"
     assert client.get("/api/v1/me", headers=headers).status_code == 200
@@ -215,7 +215,7 @@ def test_a_new_disclaimer_version_blocks_until_it_is_acknowledged(client, monkey
     GET /me and API-08 stay open, so the app can show the new text and send the acknowledgement."""
     headers, _ = register(client)
     assert client.get("/api/v1/profiles", headers=headers).status_code == 200
-    monkeypatch.setattr(main, "DISCLAIMER_VERSION", "d-2")
+    monkeypatch.setattr(audit, "DISCLAIMER_VERSION", "d-2")
     blocked = client.get("/api/v1/profiles", headers=headers)
     assert blocked.status_code == 403 and blocked.json()["error"]["code"] == "E-CONS-002"
     me = client.get("/api/v1/me", headers=headers)
