@@ -45,7 +45,7 @@ A **deterministic rules engine**, never the AI, chooses every medicine and dose,
 ## 2. Users and stakeholders
 
 | Stakeholder | Role | Interest |
-|---|---|---|
+|------------------------|--------------------|----------------------------------------------|
 | Adult user (18+, emphasis 40+) | Primary user | Safe self-care advice for minor illnesses, in French or Arabic |
 | Parent | Primary user, for a child aged 2–17 | The right dose for the child's weight; a clear "see a doctor" |
 | Administrator | Secondary user | Updates the clinical data without a code change |
@@ -84,7 +84,7 @@ A **deterministic rules engine**, never the AI, chooses every medicine and dose,
 Priorities use **MoSCoW**. The acceptance criteria are Given / When / Then. Each story traces to SRS requirements, and to tests in the [backlog](../backlog.md).
 
 | ID | User story | Acceptance criteria | MoSCoW |
-|---|---|---|---|
+|----------------|----------------------------|------------------------------------------|-------------|
 | US-01 Account | As an adult user, I want to create an account, so that my family's health information is kept for next time. | Given I confirm I am 18+, accept the consent and acknowledge the disclaimer, then my account is created. Given I say I am under 18, then registration is refused. | Must |
 | US-02 My profile | As a patient, I want to record my allergies, chronic illnesses and current medicines, so that I am never advised something unsafe for me. | Given I enter a penicillin allergy and save, when I open my profile, then the allergy is shown. Given my allergy is not in the list, when I type it as free text, then it is saved. | Must |
 | US-03 Child profile | As a parent, I want to add my child with their age and weight, so that advice is adapted to them. | Given a child aged 5 without a weight, when I save, then the app asks for the weight. Given a child aged 1, when I start a consultation, then the app says it cannot advise under 2 years and suggests a doctor. | Must |
@@ -101,7 +101,7 @@ Priorities use **MoSCoW**. The acceptance criteria are Given / When / Then. Each
 ## 5. Main non-functional requirements
 
 | ID | Requirement | MoSCoW |
-|---|---|---|
+|------------------|------------------------------------------------------------|-------------|
 | NFR-01 / 02 | Next question within 3 s, result within 5 s, for 95 % of requests on 3G. Server time ≤ 800 ms (NFR-02a). | Must |
 | NFR-07 / 09 / 10 | Health data encrypted in transit and at rest; no personal data in logs; nothing identifying sent to an external AI service. | Must |
 | NFR-13 / 14 | Text ≥ 18 sp, contrast ≥ 4.5:1, touch targets ≥ 48 dp; Arabic fully right-to-left with digits 0–9. | Must |
@@ -120,7 +120,7 @@ All 24 NFRs are in [RE §7](../reference/RE.md), and how each is tested in [SRS 
 **Choice: Kanban, with milestones set by the course deadlines.**
 
 | Factor | Sahti | What it points to |
-|---|---|---|
+|----------------|----------------------------------|--------------------------------------------|
 | **Team size** | One person, product owner and developer | Scrum's roles (PO, Scrum Master, team), sprint planning and the daily stand-up assume 3–9 people. Alone, they are ceremony without a purpose |
 | **Deadlines** | Fixed course dates: labs due 2026-11-04, then Phase 1 and the final submission | Kanban has no fixed sprint length; work is pulled toward each deadline as a milestone |
 | **Changing priorities** | Reviews keep changing the plan: the independent AI evaluation (round 6), the owner review (round 7), the pharmacist review | Kanban lets a new top item enter at once, without waiting for a sprint to end |
@@ -130,7 +130,7 @@ All 24 NFRs are in [RE §7](../reference/RE.md), and how each is tested in [SRS 
 
 **How it was applied:**
 
-- **The board:** the [backlog](../backlog.md) is the list of items; GitHub PRs are the work in progress.
+- **The board:** the [backlog](../backlog.md) is the ordered list. Since 2026-12-27 each remaining item is a [GitHub issue](https://github.com/AbubakerChemingui/sahti/issues), grouped in [milestones](https://github.com/AbubakerChemingui/sahti/milestones). Before that, the backlog page and the pull requests played that part; no card was added afterwards for past work.
 - **Columns:** Backlog → In progress → In review (PR open, CI running) → Done (merged, documented).
 - **Definition of done:**
   - tests written (test-first for safety code) and CI green: lint, safety suite, coverage gates, browser tests;
@@ -139,32 +139,32 @@ All 24 NFRs are in [RE §7](../reference/RE.md), and how each is tested in [SRS 
 - **Milestones:**
 
 | Milestone | Dates | Delivered (merged PRs) |
-|---|---|---|
+|--------------------------|------------------|--------------------------------------------------|
 | M1 Requirements and design (Labs 3–5) | → 2026-11-03 | RE, SRS, SDD, 32 design decisions, UML; repo set up (PRs #1 – #3) |
 | M2 Course demo MVP | 2026-11-03 → 11-06 | Runnable web MVP, web redesign, performance (PRs #4 – #12) |
 | M3 Phase 1: data and hardening | 2026-12-12 → 12-13 | Clinical data import and activation, review pack, API hardening, audit, safety suite at SRS minimums, logs and metrics (PRs #14 – #17) |
-| M4 Final submission | 2026-12-20 → | UML sources and use-case diagram, refactor & optimization, documentation, submission package (PRs #18 – #21) |
+| M4 Final submission | 2026-12-20 → | UML sources and use-case diagram, refactoring and optimization, documentation, submission package (PRs #18 – #21); the 20 illnesses (#22); full review and safety fixes (#23, #38). What is left: [milestone 1](https://github.com/AbubakerChemingui/sahti/milestone/1) |
 
 ## 7. Remaining backlog and estimates
 
-T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL** > 2 weeks.
+T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL** > 2 weeks. The full list, in order, is in the [backlog](../backlog.md); these are the items that decide the dates.
 
 > ✍️ *Sizes proposed by AI; Abubaker validates them (the course asks that a human checks estimates).*
 
-| Item | Priority | Size | Depends on |
-|---|---|---|---|
-| Pharmacist review of the 20-illness data (OQ-02 – OQ-05) | Must | L | Reviewer's availability |
-| Train the illness classifier on the reviewed case set (SRS §10) | Must | L | Reviewed data |
-| Fine-tune the text reader on ≥ 1,000 descriptions (bake-off done; mmBERT-base proposed, ADR 0012) | Must | XL | Training data, free GPU |
-| Flutter Android app (screens SCR-02 – SCR-15) | Must | XL | Stable API (done) |
-| Split `main.py` into route modules (refactor report §5) | Should | M | — |
-| Usability test with 5 users aged 40+ (NFR-11) | Should | M | Flutter app |
-| Hosting, log retention and alerting (OQ-08) | Should | M | Host choice |
+| Milestone | Item | Priority | Size | Depends on |
+|--------------|----------------------------------------|-----------|--------|--------------------------|
+| M5 | Pharmacist review of the 20-illness data ([#51](https://github.com/AbubakerChemingui/sahti/issues/51)) | Must | L | Reviewer's availability |
+| M6 | 1,000 reviewed descriptions ([#54](https://github.com/AbubakerChemingui/sahti/issues/54)) | Must | XL | People who write and check them |
+| M6 | Fine-tune the text reader ([#55](https://github.com/AbubakerChemingui/sahti/issues/55)) | Must | L | The descriptions, a free GPU |
+| M6 | Train the illness classifier ([#56](https://github.com/AbubakerChemingui/sahti/issues/56)) | Must | L | Reviewed data |
+| M7 | Flutter Android app ([#57](https://github.com/AbubakerChemingui/sahti/issues/57)) | Must | XL | Stable API (done) |
+| M7 | Usability test with 5 users aged 40+ ([#58](https://github.com/AbubakerChemingui/sahti/issues/58)) | Should | M | The app on a phone |
+| M7 | Hosting, log retention and alerting ([#59](https://github.com/AbubakerChemingui/sahti/issues/59)) | Should | M | Host choice |
 
 ## 8. Main risks
 
 | Risk | Mitigation |
-|---|---|
+|----------------------------------------|------------------------------------------------------|
 | Clinical data not validated in time | DRAFT label everywhere; DRAFT is refused in a public deployment; review pack ready |
 | A model is too weak or too large for free hosting | Stand-ins with the same interfaces; base model compared in a bake-off (ADR 0012); size budget of 2 GB (ADR AR-2) |
 | A danger sign under a continued consultation (R-17, owner decision `I7-Q4`) | The signs that can be fatal end the consultation (`I10-Q6`); persistent notice for the others; results under a notice are counted in the metrics; to be reviewed with the pharmacist |
@@ -174,8 +174,8 @@ T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL*
 
 The requirements were elicited in an **AI-as-business-analyst interview**:
 
-- Claude asked questions in rounds (7 rounds, `I1-Q1` … `I7-Q7`);
+- Claude asked questions in rounds: seven before the design was frozen (`I1-Q1` … `I7-Q7`), then four during the reviews of the app (`I8-Q1` … `I11-Q12`);
 - it turned vague answers into measurable requirements and flagged conflicts;
 - an independent AI review then checked the design against the requirements.
 
-Every answer is in the [interview log](../reference/interview-log.md), and every requirement cites the answer it comes from. The product owner made every decision; the AI never filled a gap by itself (`AI_CONTEXT.md` §5: "Don't invent requirements"). The course's prompt template ("Act as a product analyst… produce user stories, NFRs, MoSCoW") is the same pattern, done interactively instead of in one shot. The process is described in the [AI usage log](../ai-usage-log.md).
+Every answer is in the [interview log](../reference/interview-log.md), and every requirement cites the answer it comes from. In the first seven rounds the product owner made every decision (`AI_CONTEXT.md` §5: "Don't invent requirements"). From round 8 on, some answers are choices of the AI, taken on the safe side while the owner was away; the log marks each one and whether the owner has accepted it. This is the course's prompt template ("Act as a product analyst…"), done as a conversation; see the [AI usage log](../ai-usage-log.md).

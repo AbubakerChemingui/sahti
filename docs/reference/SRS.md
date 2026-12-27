@@ -1652,7 +1652,7 @@ API ↔ database for every endpoint; CMP-CONS ↔ CMP-TRIAGE contract (§10.3) w
 End-to-end on an Android emulator for each use case UC-01 – UC-07, in French and in Arabic, including network loss mid-consultation (TC-FR-23).
 
 ### 16.6 Acceptance testing
-Each FR has a test group `TC-FR-nn` verifying its acceptance criterion in §17; user stories US-01 – US-10 are executed as Given/When/Then scenarios on the emulator.
+Each FR has a test group `TC-FR-nn` verifying its acceptance criterion in §17; [Requirements and their tests](../traceability.md) names the automated tests of each group. User stories US-01 – US-12 are executed as Given/When/Then scenarios: in a browser for the web client (ADR 0004), on the emulator once the Android app exists.
 
 ### 16.7 Security testing (TC-SEC-*)
 TC-SEC-01 password storage and policy; TC-SEC-02 TLS only; TC-SEC-03 P3 fields unreadable in a raw database dump; TC-SEC-04 ownership (IDOR) on every `{profileId}` / `{consultationId}` endpoint; TC-SEC-05 log scan with seeded marker values (zero hits); TC-SEC-06 outbound payload inspection; TC-SEC-07 rate limits and brute-force lockout; TC-SEC-08 admin endpoints reject USER tokens; TC-SEC-09 schema validation rejects unknown fields and oversized bodies.

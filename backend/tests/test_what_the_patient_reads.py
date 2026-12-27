@@ -67,6 +67,24 @@ def test_fr29_a_schedule_can_be_followed(band):
     assert at[-1] - at[0] >= band.min_hours_between * (band.times_per_day - 1)
 
 
+MOMENTS = {"fr": {"MORNING": "matin", "MIDDAY": "midi", "EVENING": "soir", "NIGHT": "nuit"},
+           "ar": {"MORNING": "صباحًا", "MIDDAY": "ظهرًا", "EVENING": "مساءً", "NIGHT": "ليلًا"}}
+MEALS = {"fr": {"BEFORE_MEAL": "avant le repas", "AFTER_MEAL": "après le repas", "WITH_MEAL": "pendant le repas", "ANY": ""},
+         "ar": {"BEFORE_MEAL": "قبل الأكل", "AFTER_MEAL": "بعد الأكل", "WITH_MEAL": "مع الأكل", "ANY": ""}}
+
+
+@pytest.mark.parametrize("language", ["fr", "ar"])
+@pytest.mark.parametrize("meal", ["BEFORE_MEAL", "AFTER_MEAL", "WITH_MEAL", "ANY"])
+@pytest.mark.parametrize("moment", ["MORNING", "MIDDAY", "EVENING", "NIGHT"])
+def test_fr29_each_moment_and_each_meal_has_its_words(moment, meal, language):
+    """SRS §16.1: every moment with every relation to a meal, in both languages, with the digits 0–9 only (NFR-14)."""
+    shown = rules.render_dose(replace(SNAP.dose_rules[0], moments=(moment,), meal=meal), language)
+    after_colon = shown["schedule"].split(":")[1].strip()
+    expected = MOMENTS[language][moment] + (f" — {MEALS[language][meal]}" if MEALS[language][meal] else "")
+    assert after_colon == expected
+    assert not any("\u0660" <= c <= "\u0669" for c in "".join(shown.values()))
+
+
 @pytest.mark.parametrize("language", ["fr", "ar"])
 def test_fr29_every_band_shows_its_own_numbers(language):
     for band in SNAP.dose_rules:

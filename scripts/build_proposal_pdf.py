@@ -23,10 +23,10 @@ CSS = """
 body { font-family: 'IBM Plex Sans', 'DejaVu Sans', Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #111; }
 h1 { font-size: 20pt; margin: 0 0 4pt; } h2 { font-size: 13.5pt; margin-top: 16pt; border-bottom: 1.5px solid #0a7d3b;
 padding-bottom: 2pt; } h1, h2, h3 { color: #0d1f17; page-break-after: avoid; }
-table { border-collapse: collapse; width: 100%; margin: 6pt 0; font-size: 9.2pt; page-break-inside: auto; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; margin: 6pt 0; font-size: 9.2pt; page-break-inside: auto; }
 th, td { border: 1px solid #bbb; padding: 3pt 5pt; vertical-align: top; text-align: left; } th { background: #eef5f0; }
 tr { page-break-inside: avoid; } blockquote { margin: 6pt 0; padding: 4pt 10pt; background: #f4f6f5; border-left: 3px solid #0a7d3b; }
-code { font-size: 9pt; background: #f1f1f1; padding: 0 2pt; } a { color: #0a5e2e; text-decoration: none; }
+code { font-size: 8.6pt; background: #f1f1f1; padding: 0 2pt; overflow-wrap: anywhere; } a { color: #0a5e2e; text-decoration: none; }
 header#title-block-header { display: none; } .appendix { page-break-before: always; }
 """
 

@@ -271,7 +271,7 @@ def test_sec09_searching_the_lists_does_not_use_up_the_requests_of_the_app(clien
     assert client.get("/api/v1/me", headers=headers).status_code == 200
 
 
-def test_fr10_a_typed_text_is_saved_as_the_terms_it_names(client, headers):
+def test_fr11_a_typed_text_is_saved_as_the_terms_it_names(client, headers):
     body = {**BODY, "conditions": [{"freeText": "diabète et hta"}, {"termCode": "CND_DIABETES"}], "conditionsNone": False,
             "medications": [{"freeText": "Glucophage 850"}, {"freeText": "un sirop"}], "medicationsNone": False}
     created = client.post("/api/v1/profiles", json=body, headers=headers).json()
@@ -282,7 +282,7 @@ def test_fr10_a_typed_text_is_saved_as_the_terms_it_names(client, headers):
     assert saved["medications"][0]["termCode"] == "MDT_METFORMINE" and saved["medications"][1] == {"freeText": "un sirop"}
 
 
-def test_fr10_a_text_that_names_too_many_items_is_refused(client, headers):
+def test_fr11_a_text_that_names_too_many_items_is_refused(client, headers):
     allergies = [{"freeText": "chat, lait, œuf, kiwi, riz, ail, soja"}]
     many = [{"freeText": f"produit {i} a, produit {i} b"} for i in range(16)]
     ok = client.post("/api/v1/profiles", json={**BODY, "allergies": allergies, "allergiesNone": False}, headers=headers)
