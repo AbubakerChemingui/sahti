@@ -14,6 +14,8 @@ teammates (and your grader) will thank you.
 | [refactor-optimization-report.md](refactor-optimization-report.md) | Before/after metrics of the refactors | a refactor is measured |
 | [ai-usage-log.md](ai-usage-log.md) | What the AI did, what the human decided, prompts | each phase |
 | [ethics-ai-reflection.md](ethics-ai-reflection.md) | Ethics, risks, licences | before submission |
+| [responsible-ai.md](responsible-ai.md) | Model card, measurements (accuracy, fairness, calibration), data sheet, checklist, questions of law | each change of the data or of a model |
+| [third-party-licences.md](third-party-licences.md) | Libraries, fonts and lists with their licences | each new library |
 | [submission/](submission/README.md) | Course submission: rubric index, proposal, honesty statement | before submission |
 | [CHANGELOG.md](CHANGELOG.md) | Human-readable history of what changed | behavior changes |
 

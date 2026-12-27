@@ -15,7 +15,7 @@ I, the undersigned, declare that:
    - the "AI assistance used" section of each pull request.
    Text the course asked for "in my own words" that was written by AI is marked ✍️.
 3. **Review and understanding.** I reviewed the AI-generated code and documents that I submit. I can explain them, and I accept responsibility for them, including at the oral defense.
-4. **No copying.** I did not copy another student's work or any source without credit. Third-party libraries, fonts and their licences are listed in `docs/ethics-ai-reflection.md` §3.
+4. **No copying.** I did not copy another student's work or any source without credit. Third-party libraries, fonts and their licences are listed in `docs/third-party-licences.md`.
 5. **Honest results.** Test results, coverage figures, benchmarks and screenshots come from real runs of the submitted code. Nothing was invented or edited to look better. The clinical data is demo data, labelled DRAFT, and is not presented as validated.
 6. **Personal reflection.** The ethics & AI reflection (`docs/ethics-ai-reflection.md`) states my own views in my own words.
 

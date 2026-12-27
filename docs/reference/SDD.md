@@ -699,7 +699,7 @@ flowchart LR
 UI design rules applied everywhere: one decision per screen; large buttons; Arabic fully right-to-left; doses always in digits 0–9; remedies above medicines (FR-45); red referral screens that cannot be skipped (FR-14, FR-19, FR-46); a danger notice (FR-18) that stays as a red banner on every later screen and on the result, with 190 and 198 for emergencies (ADR-31).
 
 ### 5.2 API / integration points
-- **Public API:** 29 REST endpoints, SRS §9 (API-01 – API-29).
+- **Public API:** 32 REST operations, SRS §9 (API-01 – API-31).
 - **Internal AI contracts:** `TextConverter.convert()` (fine-tuned model) and `IllnessClassifier.predict()` (trained classifier; the rule-based baseline implements the same interface), with the de-identified request of SRS §10.3. Both the fine-tuned model and the baseline implement it.
 - **Clinical data import:** CSV bundle, SRS §8.7.
 - **External:** phone dialer (`tel:190`), any mailbox with SMTP over TLS for the password reset (`I11-Q13`), model runtime (local).

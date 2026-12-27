@@ -14,8 +14,6 @@ In order inside each milestone. **Priority** is MoSCoW. **Size:** S = 1 day or l
 |------|----------------------------------------|-----------|--------|----------------------|
 | | **[M4 Final submission](https://github.com/AbubakerChemingui/sahti/milestone/1)** | | | |
 | [#46](https://github.com/AbubakerChemingui/sahti/issues/46) | Check the UML diagrams against the code | Must | S | — |
-| [#43](https://github.com/AbubakerChemingui/sahti/issues/43) | Measure fairness: French and Arabic, age bands, women and men | Should | S | AI-11 |
-| [#44](https://github.com/AbubakerChemingui/sahti/issues/44) | Model card, data sheet and responsible AI checklist | Should | S | AI-17 |
 | [#47](https://github.com/AbubakerChemingui/sahti/issues/47) | 👤 Slides: new numbers, then export to PDF | Must | S | — |
 | [#48](https://github.com/AbubakerChemingui/sahti/issues/48) | 👤 Ethics reflection, proposal and honesty statement in my own words | Must | S | — |
 | [#49](https://github.com/AbubakerChemingui/sahti/issues/49) | 👤 Try the app on a real phone; Arabic read by a native speaker | Must | S | NFR-13, FR-38 |
@@ -27,7 +25,7 @@ In order inside each milestone. **Priority** is MoSCoW. **Size:** S = 1 day or l
 | | **[M6 Trained models](https://github.com/AbubakerChemingui/sahti/milestone/3)** | | | |
 | [#54](https://github.com/AbubakerChemingui/sahti/issues/54) | Collect 1,000 reviewed descriptions in French and Arabic | Must | XL | AI-12, AI-20 |
 | [#55](https://github.com/AbubakerChemingui/sahti/issues/55) | Fine-tune the text reader | Must | L | AI-19, AI-20 |
-| [#56](https://github.com/AbubakerChemingui/sahti/issues/56) | Train and calibrate the illness classifier | Must | L | AI-05 – AI-07 |
+| [#56](https://github.com/AbubakerChemingui/sahti/issues/56) | Train and calibrate the illness classifier; send 9 out of 10 other illnesses to a doctor (7 today) | Must | L | AI-05 – AI-07, AI-11, FR-19 |
 | | **[M7 Android pilot](https://github.com/AbubakerChemingui/sahti/milestone/4)** | | | |
 | [#57](https://github.com/AbubakerChemingui/sahti/issues/57) | Flutter app for Android | Must | XL | NFR-20 |
 | [#61](https://github.com/AbubakerChemingui/sahti/issues/61) | 👤 Legal check before any public release | Must | M | NFR-22, OQ-12 |

@@ -51,7 +51,7 @@ The deterministic domain core (danger signs, rules engine) never calls the AI. E
 | Requirements | [Proposal](docs/submission/proposal.md) · [Backlog](docs/backlog.md) · [Requirements and their tests](docs/traceability.md) · [RE](docs/reference/RE.md) · [SRS](docs/reference/SRS.md) · [Interview log](docs/reference/interview-log.md) |
 | Design | [Architecture](docs/architecture.md) · [SDD](docs/reference/SDD.md) · [UML diagrams](docs/diagrams/README.md) · [ADRs](docs/decisions/) |
 | Quality | [Refactor & optimization report](docs/refactor-optimization-report.md) · [CHANGELOG](docs/CHANGELOG.md) |
-| AI and ethics | [AI usage log](docs/ai-usage-log.md) · [Ethics & AI reflection](docs/ethics-ai-reflection.md) |
+| AI and ethics | [Responsible AI: model card, measurements, data sheet, checklist](docs/responsible-ai.md) · [Ethics & AI reflection](docs/ethics-ai-reflection.md) · [AI usage log](docs/ai-usage-log.md) · [Licences](docs/third-party-licences.md) |
 | Course submission | [Submission index](docs/submission/README.md) — every rubric item and where it is |
 
 ## Getting started
