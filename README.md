@@ -210,9 +210,11 @@ docs/ethics-ai-reflection.md
 docs/images
 docs/refactor-optimization-report.md
 docs/reference
+docs/responsible-ai.md
 docs/setup-report.md
 docs/setup.md
 docs/submission
+docs/third-party-licences.md
 docs/traceability.md
 docs/user-guide.md
 e2e
@@ -224,6 +226,7 @@ e2e/serve.py
 e2e/tests
 ml
 ml/__init__.py
+ml/evaluation
 ml/text_reader
 mobile
 mobile/README.md

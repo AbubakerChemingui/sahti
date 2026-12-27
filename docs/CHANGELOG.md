@@ -6,6 +6,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### UML diagrams that match the code (2026-12-27, [#46](https://github.com/AbubakerChemingui/sahti/issues/46))
+
+- **Three diagrams drawn from the code** by `scripts/uml_from_code.py`: components, classes and database ([index](diagrams/README.md)). A test fails when they are out of date.
+- [Design and code](diagrams/README.md#design-and-code): where each class of the design ended up, and the three differences. The table of [architecture §3](architecture.md#3-key-modules) names the real files.
+- The use-case diagram has the forgotten password.
+
 ### Responsible AI, measured (2026-12-27, [#43](https://github.com/AbubakerChemingui/sahti/issues/43), [#44](https://github.com/AbubakerChemingui/sahti/issues/44))
 
 - **[Responsible AI](responsible-ai.md):** model card, measurements, data sheet, the checklist of the course lecture and the questions of law. [Licences](third-party-licences.md) of every library, font and list.

@@ -1,0 +1,104 @@
+%% Component diagram of the code as built. Written by scripts/uml_from_code.py, not by hand.
+%% An arrow means "imports". Most arrows that a longer path already implies are left out.
+flowchart TB
+  browser["Web client<br/>backend/web: app.js · index.html · styles.css"]
+  tool["Administrator's command line<br/>admin_cli.py"]
+  subgraph g0["API"]
+    m_main["main.py"]
+    m_routes_account["routes/account.py"]
+    m_routes_profiles["routes/profiles.py"]
+    m_routes_consultations["routes/consultations.py"]
+    m_routes_admin["routes/admin.py"]
+    m_routes_web["routes/web.py"]
+    m_gates["gates.py"]
+    m_middleware["middleware.py"]
+    m_errors["errors.py"]
+    m_schemas["schemas.py"]
+    m_responses["responses.py"]
+  end
+  subgraph g1["Application"]
+    m_state["state.py"]
+    m_store["store.py"]
+    m_profiles["profiles.py"]
+    m_clinical_service["clinical_service.py"]
+    m_audit["audit.py"]
+    m_events["events.py"]
+  end
+  subgraph g2["Domain core: no AI"]
+    m_engine_consultation["engine/consultation.py"]
+    m_engine_danger["engine/danger.py"]
+    m_engine_rules["engine/rules.py"]
+    m_engine_safety_suite["engine/safety_suite.py"]
+    m_clinical["clinical.py"]
+  end
+  subgraph g3["AI: reads text, estimates illnesses"]
+    m_engine_reader["engine/reader.py"]
+    m_engine_classifier["engine/classifier.py"]
+    m_engine_model_registry["engine/model_registry.py"]
+    m_terms["terms.py"]
+  end
+  subgraph g4["Infrastructure"]
+    m_db["db.py"]
+    m_vault["vault.py"]
+    m_security["security.py"]
+    m_limits["limits.py"]
+    m_mailer["mailer.py"]
+    m_config["config.py"]
+    m_clock["clock.py"]
+    m_observability["observability.py"]
+  end
+  database[("sahti.db<br/>SQLite")]
+  data[("clinical_data/*.csv<br/>DRAFT")]
+  mail[["Email server, or the folder outbox/"]]
+  m_clinical --> m_engine_danger
+  m_clinical --> m_terms
+  m_clinical_service --> m_audit
+  m_clinical_service --> m_db
+  m_clinical_service --> m_engine_model_registry
+  m_clinical_service --> m_engine_safety_suite
+  m_config --> m_db
+  m_engine_classifier --> m_clinical
+  m_engine_consultation --> m_engine_classifier
+  m_engine_consultation --> m_engine_danger
+  m_engine_consultation --> m_engine_reader
+  m_engine_consultation --> m_engine_rules
+  m_engine_reader --> m_clinical
+  m_engine_rules --> m_clinical
+  m_engine_safety_suite --> m_engine_consultation
+  m_events --> m_observability
+  m_events --> m_state
+  m_gates --> m_limits
+  m_gates --> m_state
+  m_mailer --> m_config
+  m_main --> m_routes_account
+  m_main --> m_routes_admin
+  m_main --> m_routes_consultations
+  m_main --> m_routes_profiles
+  m_main --> m_routes_web
+  m_middleware --> m_observability
+  m_middleware --> m_state
+  m_profiles --> m_engine_consultation
+  m_routes_account --> m_gates
+  m_routes_admin --> m_gates
+  m_routes_admin --> m_middleware
+  m_routes_consultations --> m_gates
+  m_routes_consultations --> m_profiles
+  m_routes_consultations --> m_store
+  m_routes_profiles --> m_gates
+  m_routes_profiles --> m_profiles
+  m_routes_profiles --> m_store
+  m_routes_web --> m_state
+  m_state --> m_clinical_service
+  m_state --> m_mailer
+  m_state --> m_security
+  m_state --> m_vault
+  m_store --> m_events
+  m_vault --> m_db
+  browser -- "JSON /api/v1" --> m_main
+  tool -- "JSON /api/v1/admin" --> m_main
+  m_db --> database
+  m_clinical --> data
+  m_mailer --> mail
+  note["Used nearly everywhere, arrows left out:<br/>clock.py · errors.py · responses.py · schemas.py"]
+  classDef quiet fill:#fff,stroke:#999,stroke-dasharray:4 3
+  class note quiet
