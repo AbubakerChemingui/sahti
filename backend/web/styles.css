@@ -494,6 +494,13 @@ body.is-landing .topbar { background: var(--paper); border-bottom-color: transpa
 .join-form { border: 1.5px solid var(--ink); background: var(--box); padding: 28px; scroll-margin-top: 16px; }
 .join-form .form-title { font-family: var(--display); font-stretch: 72%; font-weight: 800; font-size: 1.8rem; text-transform: uppercase; margin: 0 0 6px; }
 [dir=rtl] .join-form .form-title { font-family: var(--font); text-transform: none; }
+.join-form .form-title + p { margin-top: 10px; }
+.join-form > p:not(.error) + .btn { margin-top: 20px; }
+#pw-err:empty, #email-slip:empty { display: none; }
+.btn.inline { min-height: 32px; padding: 2px 6px; font-size: inherit; overflow-wrap: anywhere; }
+.join-form .address { font-weight: 600; margin-bottom: 0; overflow-wrap: anywhere; }
+[dir=rtl] .join-form input[dir=ltr] { text-align: right; }
+.form-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
 .wordmark { margin-top: clamp(96px, 12vw, 160px); border-top: 1.5px solid var(--ink); padding: 24px 0 16px; overflow: hidden; }
 .wordmark .big { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: clamp(5rem, 22vw, 22rem); line-height: .78; text-transform: uppercase; }
 .wordmark .big span:last-child { font-family: var(--font); font-weight: 700; font-size: .42em; line-height: 1; }

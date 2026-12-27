@@ -21,6 +21,8 @@ async function api(method, path, body, token) {
   let page = await ctx.newPage();
   await page.goto(BASE + '/'); await shot(page, '01_landing');
   await page.evaluate(() => document.getElementById('join')?.scrollIntoView()); await shot(page, '02_signup');
+  await page.goto(BASE + '/#/reset'); await page.reload(); await page.fill('#email', 'amel@example.tn'); await page.click('#submit');
+  await page.waitForSelector('#code'); await shot(page, '15_forgot_password');
   await ctx.close();
   // signed in
   const account = await api('POST', '/auth/register', { email: `amel-${Date.now()}@example.tn`, password: 'correct-horse-1', language: 'fr', isAdultConfirmed: true, consent: { granted: true, textVersion: 'c-1' }, disclaimerVersion: 'd-1' });

@@ -1,5 +1,7 @@
 // Helpers shared by the browser tests (e2e/README.md).
 const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
 const { execFileSync } = require("child_process");
 
 const PASSWORD = "correct-horse-1";
@@ -55,10 +57,18 @@ function sql(statement, params = []) {
 }
 
 /** The audit events of one account: actorHash is the HMAC of its id with its own audit key (SEC-14, ADR 0007). */
-function auditEvents(email, action) {
-  const [user] = sql("SELECT id, audit_key FROM users WHERE email = ?", [email]);
+function auditEvents(userId, action) {
+  const [user] = sql("SELECT id, audit_key FROM users WHERE id = ?", [userId]);
   const actor = crypto.createHmac("sha256", user.audit_key).update(user.id).digest("hex");
   return sql("SELECT * FROM audit_events WHERE actor_hash = ? AND action = ?", [actor, action]);
 }
 
-module.exports = { ADULT, PASSWORD, UUID4, api, auditEvents, register, signedIn, sql };
+/** The messages that the server wrote for this email, the newest last (no mailbox is set: app/mailer.py). */
+function messagesTo(email) {
+  const folder = path.join(path.dirname(process.env.SAHTI_E2E_DB), "outbox");
+  const files = fs.readdirSync(folder).map((name) => path.join(folder, name));
+  files.sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
+  return files.map((file) => fs.readFileSync(file, "utf8")).filter((text) => text.split("\n")[0].endsWith(" " + email));
+}
+
+module.exports = { ADULT, PASSWORD, UUID4, api, auditEvents, messagesTo, register, signedIn, sql };

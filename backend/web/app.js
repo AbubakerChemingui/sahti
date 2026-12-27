@@ -62,6 +62,15 @@ const T = {
     listNeeded: "Pour chaque liste, choisissez au moins un élément ou cochez « Aucun(e) » :",
     completeProfile: "Avant de continuer, complétez ce profil :", resumeHint: "Une consultation n'est pas terminée.",
     showMore: "Afficher plus",
+    emailUse: "Vérifiez-le bien : c'est là que vous recevrez un code si vous oubliez votre mot de passe.",
+    forgotPw: "Mot de passe oublié ?", resetTitle: "Nouveau mot de passe",
+    resetLead: "Écrivez l'email de votre compte : vous y recevrez un code.", sendCode: "Recevoir le code",
+    codeSent: "Si un compte existe avec cet email, un code valable {n} minutes vient d'y être envoyé. Regardez aussi dans les indésirables.",
+    codeOutbox: "Version de démonstration : aucun email n'est envoyé. Le message est dans le dossier « outbox », à côté de la base de données, sur l'ordinateur où tourne Sahti.",
+    code: "Code reçu", codeHelp: "8 chiffres, par exemple 1234 5678.", newPw: "Nouveau mot de passe (8 caractères minimum)", changePw: "Changer le mot de passe",
+    resendCode: "Recevoir un autre code", backToLogin: "Retour à la connexion",
+    pwChangedTitle: "Mot de passe changé", pwChanged: "Tous les appareils ont été déconnectés. Connectez-vous avec le nouveau mot de passe.",
+    pwPanel: "Pour le changer, vous recevrez un code par email. Tous les appareils seront déconnectés.",
   },
   ar: {
     draft: "بيانات تجريبية (مسودة) — لا تُستعمل للعلاج الحقيقي",
@@ -122,6 +131,15 @@ const T = {
     listNeeded: "في كل قائمة، اختر عنصرًا واحدًا على الأقل أو ضع علامة على «لا شيء»:",
     completeProfile: "قبل المتابعة، أكمل هذا الملف:", resumeHint: "توجد استشارة لم تكتمل.",
     showMore: "عرض المزيد",
+    emailUse: "تحقق منه جيدًا: هناك سيصلك رمز إذا نسيت كلمة المرور.",
+    forgotPw: "نسيت كلمة المرور؟", resetTitle: "كلمة مرور جديدة",
+    resetLead: "اكتب البريد الإلكتروني لحسابك، وسيصلك رمز عليه.", sendCode: "إرسال الرمز",
+    codeSent: "إذا كان هناك حساب بهذا البريد، فقد أُرسل إليه الآن رمز صالح لمدة {n} دقيقة. انظر أيضًا في الرسائل غير المرغوب فيها.",
+    codeOutbox: "نسخة تجريبية: لا يُرسل أي بريد. الرسالة موجودة في مجلد «outbox» بجانب قاعدة البيانات، على الحاسوب الذي يعمل عليه صحتي.",
+    code: "الرمز الذي وصلك", codeHelp: "8 أرقام، مثل 12345678.", newPw: "كلمة المرور الجديدة (8 أحرف على الأقل)", changePw: "تغيير كلمة المرور",
+    resendCode: "الحصول على رمز آخر", backToLogin: "الرجوع إلى تسجيل الدخول",
+    pwChangedTitle: "تم تغيير كلمة المرور", pwChanged: "تم تسجيل الخروج من كل الأجهزة. سجّل الدخول بكلمة المرور الجديدة.",
+    pwPanel: "لتغييرها، سيصلك رمز عبر البريد الإلكتروني. سيتم تسجيل الخروج من كل الأجهزة.",
   },
 };
 
@@ -285,7 +303,7 @@ async function api(method, path, body, key, retried) {
 }
 
 async function send(method, path, body, key, retried) {
-  const headers = { "Content-Type": "application/json" };
+  const headers = { "Content-Type": "application/json", "Accept-Language": S.lang };   // errors in the screen's language, also before the sign-in
   if (S.token) headers.Authorization = "Bearer " + S.token;
   if (key) headers["Idempotency-Key"] = key;
   const init = { method, headers, body: body === undefined ? undefined : JSON.stringify(body) };
@@ -400,6 +418,7 @@ async function applyPath(path) {
   const [, a, b, c] = path.split("/");
   NAV.applying = true;
   try {
+    if (a === "reset") return reset();
     if (!S.token) return a === "login" ? login() : signup();
     if (!S.me) await loadMe();
     if (S.me.disclaimerVersionAcknowledged !== S.me.currentDisclaimerVersion) return disclaimerGate(() => applyPath(path));
@@ -441,7 +460,7 @@ window.addEventListener("popstate", (e) => {
    server's detail and issues are technical English, so they are never shown. A field the user does not fill in
    (Idempotency-Key, body…) has no name here and is left out. */
 const FIELD_LABEL = {
-  email: "email", password: "password", fullName: "fullName", dateOfBirth: "dob", sex: "sex", weightKg: "weight",
+  email: "email", password: "password", newPassword: "newPw", code: "code", fullName: "fullName", dateOfBirth: "dob", sex: "sex", weightKg: "weight",
   heightCm: "height", weightUncertain: "sureWeight", smokingStatus: "smoking", alcoholUse: "alcohol",
   pregnancyStatus: "pregnancy", pregnancyReconfirmed: "pregnantNow", breastfeedingStatus: "breastfeeding",
   allergies: "allergies", conditions: "conditions", medications: "medications",
@@ -457,7 +476,7 @@ function showError(el, err) {
 /* Buttons show they are working while a request runs (no double submits). */
 /* SCR-05: the problem is written under its field, with what is accepted (§8.5), and the first one gets the focus.
    Returns false when no field of the screen is concerned. */
-const FIELD_INPUT = { password: "pw", dateOfBirth: "dob", weightKg: "weight", heightCm: "height", pregnancyStatus: "pregnancy", breastfeedingStatus: "breastfeeding" };
+const FIELD_INPUT = { password: "pw", newPassword: "pw", dateOfBirth: "dob", weightKg: "weight", heightCm: "height", pregnancyStatus: "pregnancy", breastfeedingStatus: "breastfeeding" };
 function showFieldErrors(fields, help) {
   document.querySelectorAll(".field-error").forEach((e) => e.remove());
   document.querySelectorAll("[aria-invalid]").forEach((e) => { e.removeAttribute("aria-invalid"); });
@@ -490,13 +509,17 @@ function logout() {
     if (S.token) headers.Authorization = "Bearer " + S.token;
     fetch("/api/v1/auth/logout", { method: "POST", headers, body: JSON.stringify({ refreshToken: S.refresh }) }).catch(() => {});
   }
+  endSession();
+  ROUTES.login();
+}
+
+function endSession() {
   signIns++;
   closeModal();
   NAV.applying = false;   // a screen may have been opening: it will not finish
   S.token = null; S.refresh = null; S.me = null;
   store.set("sahti.token", null); store.set("sahti.refresh", null);
   hideDanger();
-  ROUTES.login();
 }
 
 function hideDanger() { document.getElementById("danger-banner").hidden = true; }
@@ -549,11 +572,12 @@ function langSwitch() {
 
 function bindLang(redraw) {
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", async () => {
+    const inForm = Boolean(b.closest("form"));
     setLang(b.dataset.lang);
     document.documentElement.classList.add("intro-done");   // the page entrance never replays on a language switch
     NAV.kind = "instant";
     if (S.token) { try { await api("PATCH", "/me", { language: S.lang }); } catch (e) { /* shown on next call */ } }
-    redraw();
+    redraw(inForm);
   }));
 }
 
@@ -708,8 +732,11 @@ function restHtml(formHtml) {
   </section>`;
 }
 
-function landing(formHtml, bindForm, isLogin) {
+/* `toForm`: opened from another form or from a link that names it, so the form is shown, not the top of the page. The
+   email already typed follows. */
+function landing(formHtml, bindForm, isLogin, toForm) {
   S.route = isLogin ? "login" : "signup";
+  const typed = (document.getElementById("email") || {}).value || "";
   setPath(isLogin ? "/login" : "/signup", { replace: true });
   /* First load in French: index.html already painted the hero (no JS needed for LCP). Keep that node, only update
      the button labels, and append the other chapters after it, so the browser does not repaint the LCP element. */
@@ -730,7 +757,7 @@ function landing(formHtml, bindForm, isLogin) {
   document.getElementById("nav").innerHTML = `<div class="nav-lang" role="group" aria-label="Langue / اللغة">
     <button type="button" data-lang="fr" lang="fr" aria-pressed="${S.lang === "fr"}">FR</button><button type="button" data-lang="ar" lang="ar" aria-pressed="${S.lang === "ar"}">عربي</button></div>
     <button type="button" class="nav-login" id="nav-other">${esc(t(isLogin ? "noAccount" : "heroLogin"))}</button>`;
-  bindLang(isLogin ? login : signup);
+  bindLang((inForm) => (isLogin ? login : signup)(inForm));
   const scrollToEl = (el, then) => {
     if (L.lenis) L.lenis.scrollTo(el, { duration: 1.4, onComplete: then }); else { el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth" }); if (then) setTimeout(then, reduceMotion() ? 0 : 900); }
   };
@@ -741,8 +768,14 @@ function landing(formHtml, bindForm, isLogin) {
   };
   document.getElementById("go-join").onclick = () => scrollToEl(joinTarget(), () => document.getElementById("email").focus({ preventScroll: true }));
   document.getElementById("go-notice").onclick = () => scrollToEl(document.getElementById("notice"));
-  document.getElementById("nav-other").onclick = isLogin ? signup : login;
+  document.getElementById("nav-other").onclick = () => (isLogin ? signup : login)(true);
   bindForm();
+  const email = document.getElementById("email");
+  if (typed) email.value = typed;
+  if (toForm) {
+    joinTarget().scrollIntoView({ behavior: "auto" });
+    (email.value ? document.getElementById("pw") : email).focus({ preventScroll: true });
+  }
   startLandingMotion();
 }
 
@@ -853,21 +886,44 @@ document.addEventListener("click", (e) => {
 function signupForm() {
   return `<form id="f" class="panel join-form" novalidate>
     <h3 class="form-title">${esc(t("signupTitle"))}</h3>
-    <div class="field"><label for="email">${esc(t("email"))}</label><input id="email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="email">${esc(t("email"))}</label><input id="email" type="email" autocomplete="email" required aria-describedby="email-use">
+      <p class="hint" id="email-use">${esc(t("emailUse"))}</p><p class="hint" id="email-slip" role="status"></p></div>
     ${passwordField("password", "new-password")}
     <label class="check"><input type="checkbox" id="adult"> <span>${esc(t("adult"))}</span></label>
     <div class="consent"><p>${esc(t("consentText"))}</p><label class="check"><input type="checkbox" id="consent"> <span>${esc(t("consent"))}</span></label></div>
     <div class="consent"><p>${esc(t("disclaimerText"))}</p><label class="check"><input type="checkbox" id="disc"> <span>${esc(t("disclaimer"))}</span></label></div>
     <p class="error" id="err" role="alert"></p>
     <button class="btn block lg" type="submit" id="submit">${esc(t("create"))}</button>
-    <p style="text-align:center"><button class="btn quiet" type="button" id="to-login">${esc(t("haveAccount"))}</button></p>
+    <p class="form-links"><button class="btn quiet" type="button" id="to-login">${esc(t("haveAccount"))}</button></p>
     ${langSwitch()}
   </form>`;
 }
 
-function signup() {
+/* A mistyped address belongs to someone else, who would then receive the codes of this account. The usual slips (one
+   letter missing, added, changed or swapped in a well-known domain) are pointed out; the person decides. */
+const MAIL_DOMAINS = ["gmail.com", "yahoo.com", "yahoo.fr", "hotmail.com", "hotmail.fr", "outlook.com", "outlook.fr", "live.com", "live.fr", "icloud.com", "topnet.tn", "gnet.tn", "planet.tn"];
+function oneSlipApart(a, b) {
+  let i = 0;
+  while (i < Math.min(a.length, b.length) && a[i] === b[i]) i++;
+  const rest = (n, m) => a.slice(i + n) === b.slice(i + m);
+  return a !== b && (rest(1, 0) || rest(0, 1) || rest(1, 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(2, 2)));
+}
+function likelyEmail(typed) {
+  const [name, domain = ""] = typed.trim().toLowerCase().split("@");
+  const near = name && !MAIL_DOMAINS.includes(domain) && MAIL_DOMAINS.find((d) => oneSlipApart(domain, d));
+  return near ? `${name}@${near}` : "";
+}
+function pointOutSlip(input, box) {
+  const likely = likelyEmail(input.value);
+  box.innerHTML = likely ? `${esc(t("meant"))} <button type="button" class="btn quiet inline"><bdi>${esc(likely)}</bdi></button>` : "";
+  if (likely) box.querySelector("button").onclick = () => { input.value = likely; box.textContent = ""; input.focus(); };
+}
+
+function signup(toForm) {
   landing(signupForm(), () => {
-    document.getElementById("to-login").onclick = login;
+    const email = document.getElementById("email");
+    email.addEventListener("change", () => pointOutSlip(email, document.getElementById("email-slip")));
+    document.getElementById("to-login").onclick = () => login(true);
     document.getElementById("f").onsubmit = (e) => {
       e.preventDefault();
       const err = document.getElementById("err");
@@ -882,23 +938,33 @@ function signup() {
           keepTokens(out);
           await loadMe();
           disclaimerGate(() => profileEditor(null, "SELF"));
-        } catch (ex) { showError(err, ex); showFieldErrors(ex.fields || [], (f) => t(f === "password" ? "passwordHelp" : "emailHelp")); }
+        } catch (ex) { showAccountError(err, ex); }
       });
     };
-  }, false);
+  }, false, toForm);
 }
 
-function login() {
+/* The problem next to its field. A password that is long enough but too easy has its own message (E-VAL-004). */
+function showAccountError(box, ex) {
+  const HELP = { email: "emailHelp", password: "passwordHelp", newPassword: "passwordHelp", code: "codeHelp" };
+  const shown = showFieldErrors(ex.fields || [], (f) => (ex.code === "E-VAL-004" ? ex.message : t(HELP[f] || "genericError")));
+  if (shown && ex.code === "E-VAL-004") box.textContent = "";
+  else showError(box, ex);
+}
+
+function login(toForm) {
   landing(`<form id="f" class="panel join-form">
     <h3 class="form-title">${esc(t("loginTitle"))}</h3>
     <div class="field"><label for="email">${esc(t("email"))}</label><input id="email" type="email" autocomplete="email" required></div>
     ${passwordField("passwordShort", "current-password")}
     <p class="error" id="err" role="alert"></p>
     <button class="btn block lg" type="submit" id="submit">${esc(t("login"))}</button>
-    <p style="text-align:center"><button class="btn quiet" type="button" id="to-signup">${esc(t("noAccount"))}</button></p>
+    <p class="form-links"><button class="btn quiet" type="button" id="to-reset">${esc(t("forgotPw"))}</button>
+      <button class="btn quiet" type="button" id="to-signup">${esc(t("noAccount"))}</button></p>
     ${langSwitch()}
   </form>`, () => {
-    document.getElementById("to-signup").onclick = signup;
+    document.getElementById("to-signup").onclick = () => signup(true);
+    document.getElementById("to-reset").onclick = () => reset(document.getElementById("email").value.trim());
     document.getElementById("f").onsubmit = (e) => {
       e.preventDefault();
       busy(document.getElementById("submit"), async () => {
@@ -910,7 +976,58 @@ function login() {
         } catch (ex) { showError("#err", ex); }
       });
     };
-  }, true);
+  }, true, toForm);
+}
+
+/* SCR-03 "Forgot password" (API-04, API-31): the email, then the code of the message with the new password. Also opened
+   from the settings, to change the password. The email stays in memory only: not in the address, not in the storage. */
+function reset(email = "", sent = null) {
+  S.route = "reset"; setPath("/reset"); hideDanger();
+  if (S.token) mainNav(); else nav([]);
+  render(`<form id="f" class="panel join-form" novalidate>
+    <h1 class="form-title">${esc(t("resetTitle"))}</h1>
+    ${sent ? `<p class="address"><bdi>${esc(email)}</bdi></p><p role="status">${esc(t("codeSent", { n: sent.codeValidMinutes }))}</p>
+      ${sent.delivery === "OUTBOX" ? `<div class="consent"><p>${esc(t("codeOutbox"))}</p></div>` : ""}
+      <input type="hidden" id="email" autocomplete="username" value="${esc(email)}">
+      <div class="field"><label for="code">${esc(t("code"))}</label>
+        <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="20" dir="ltr" required aria-describedby="code-help"><p class="hint" id="code-help">${esc(t("codeHelp"))}</p></div>
+      ${passwordField("newPw", "new-password")}`
+    : `<p class="muted">${esc(t("resetLead"))}</p>
+      <div class="field"><label for="email">${esc(t("email"))}</label><input id="email" type="email" autocomplete="email" required value="${esc(email)}"></div>`}
+    <p class="error" id="err" role="alert"></p>
+    <button class="btn block lg" type="submit" id="submit">${esc(t(sent ? "changePw" : "sendCode"))}</button>
+    <p class="form-links">${sent ? `<button class="btn quiet" type="button" id="again">${esc(t("resendCode"))}</button>` : ""}
+      ${S.token ? "" : `<button class="btn quiet" type="button" id="to-login">${esc(t("backToLogin"))}</button>`}</p>
+    ${langSwitch()}
+  </form>`);
+  bindLang(() => reset(document.getElementById("email").value.trim(), sent));
+  const err = document.getElementById("err");
+  const ask = (address, btn) => busy(btn, async () => {
+    try { reset(address, await api("POST", "/auth/password-reset-requests", { email: address })); } catch (ex) { showAccountError(err, ex); }
+  });
+  if (document.getElementById("to-login")) document.getElementById("to-login").onclick = () => login(true);
+  if (sent) document.getElementById("again").onclick = (e) => ask(email, e.currentTarget);
+  document.getElementById("f").onsubmit = (e) => {
+    e.preventDefault();
+    const submit = document.getElementById("submit");
+    if (!sent) return ask(document.getElementById("email").value.trim(), submit);
+    busy(submit, async () => {
+      try {
+        await api("POST", "/auth/password-resets", { email, code: document.getElementById("code").value, newPassword: document.getElementById("pw").value });
+        endSession();
+        passwordChanged(email);
+      } catch (ex) { showAccountError(err, ex); }
+    });
+  };
+  if (sent) document.getElementById("code").focus({ preventScroll: true });
+}
+
+function passwordChanged(email) {
+  S.route = "reset"; setPath("/login", { replace: true }); nav([]);
+  render(`<div class="panel join-form" role="status"><input type="hidden" id="email" value="${esc(email)}">
+    <h1 class="form-title">${esc(t("pwChangedTitle"))}</h1><p>${esc(t("pwChanged"))}</p>
+    <button class="btn block lg" type="button" id="to-login">${esc(t("login"))}</button></div>`);
+  document.getElementById("to-login").onclick = () => login(true);
 }
 
 async function loadMe() {
@@ -1466,6 +1583,8 @@ function settings() {
   render(`<h1>${esc(t("settings"))}</h1>
     <div class="panel"><span class="label">${esc(t("email"))}</span><p style="margin:0">${esc(S.me && S.me.email)}</p>
       <span class="label" style="margin-top:var(--s4)">${esc(t("language"))}</span>${langSwitch().replace('class="lang-switch"', 'class="lang-switch" style="border:0;margin-top:0;padding-top:0"')}</div>
+    <div class="panel"><h2 class="panel-title">${esc(t("passwordShort"))}</h2><p class="muted">${esc(t("pwPanel"))}</p>
+      <button class="btn secondary" id="change-pw">${esc(t("changePw"))}</button><p class="error" id="pw-err" role="alert"></p></div>
     <div class="panel"><h2 class="panel-title">${esc(t("consentTitle"))}</h2>
       ${S.me && S.me.consentActive ? `<p class="muted" style="margin-bottom:0">${esc(t("consentOn"))}</p>` : `<p class="muted">${esc(t("consentMissing"))}</p><button class="btn" id="consent">${esc(t("giveConsent"))}</button>`}</div>
     <div class="panel"><h2 class="panel-title">${esc(t("deleteAccount"))}</h2><p class="muted">${esc(t("deleteHelp"))}</p>
@@ -1474,6 +1593,10 @@ function settings() {
   bindLang(() => { mainNav(); settings(); });
   const consent = document.getElementById("consent");
   if (consent) consent.onclick = () => busy(consent, async () => { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); settings(); });
+  const change = document.getElementById("change-pw");
+  change.onclick = () => busy(change, async () => {
+    try { reset(S.me.email, await api("POST", "/auth/password-reset-requests", { email: S.me.email })); } catch (ex) { showError("#pw-err", ex); }
+  });
   const del = document.getElementById("del");
   del.onclick = () => busy(del, async () => {
     try { await api("DELETE", "/me", { password: document.getElementById("pw").value }); logout(); signup(); } catch (ex) { showError("#err", ex); }
