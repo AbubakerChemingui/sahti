@@ -61,6 +61,13 @@ def test_fr28_a_decimal_dose_has_a_comma_in_both_languages():
     assert [rules.render_dose(band, language)["dose"] for language in ("fr", "ar")] == ["7,5 ml", "7,5 مل"]
 
 
+@pytest.mark.parametrize("language, unit", [("fr", "jours"), ("ar", "يوم")])
+def test_nfr14_the_unit_of_a_number_is_in_the_language_of_the_question(language, unit):
+    """« jours » stood next to the field of the Arabic question."""
+    state = {"language": language, "pendingStep": "QUESTION"}
+    assert cons._question_view(SNAP, state, "Q_DURATION_DAYS")["unit"] == unit
+
+
 @pytest.mark.parametrize("band", SNAP.dose_rules, ids=lambda b: f"{b.medicine}-{b.min_age_months}-{b.min_weight:g}")
 def test_fr29_a_schedule_can_be_followed(band):
     """One moment per intake, and the spacing fits between the first and the last moment of the day.

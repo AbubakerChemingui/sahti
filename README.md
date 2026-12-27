@@ -250,6 +250,7 @@ scripts/print_review_note.js
 scripts/render_diagrams.sh
 scripts/review_form.html
 scripts/setup.sh
+scripts/uml_from_code.py
 scripts/update-structure.sh
 ```
 <!-- STRUCTURE:END -->

@@ -26,7 +26,7 @@ _MEAL_TEXT = {"AFTER_MEAL": ("après le repas", "بعد الأكل"), "BEFORE_ME
 
 
 def _number(value: float) -> str:
-    """With a comma: French leaflets write « 7,5 ml », and Arabic ones in Tunisia too."""
+    """With a comma, as in French and in the Arabic of Tunisia (locales fr-TN and ar-TN): « 7,5 ml »."""
     return str(int(value)) if float(value).is_integer() else str(value).replace(".", ",")
 
 

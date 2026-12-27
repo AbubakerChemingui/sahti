@@ -48,7 +48,7 @@ class Question:
     answer_type: str  # YES_NO_UNSURE | NUMBER
     min: float | None = None
     max: float | None = None
-    unit: str = ""
+    unit: dict = field(default_factory=lambda: {"fr": "", "ar": ""})
     implies: tuple = ()   # questions that a YES here also answers with YES: a sore throat is a problem of the throat
     only_if: str = ""     # a NO to that question answers this one with NO: no fever, so no fever above 39 °C
 
@@ -491,7 +491,8 @@ def _question(snap: Snapshot, r: dict) -> None:
         raise BundleError(f"question {r['code']}: answerType must be YES_NO_UNSURE or NUMBER", column="answerType")
     snap.questions[r["code"]] = Question(
         r["code"], _fr_ar(r, "text"), _fr_ar(r, "label"), r["answerType"],
-        _float(r, "min") if r["min"] else None, _float(r, "max") if r["max"] else None, r["unit"],
+        _float(r, "min") if r["min"] else None, _float(r, "max") if r["max"] else None,
+        {"fr": r["unit"], "ar": r.get("unitAr") or ""},   # without it, the Arabic question shows no unit
         tuple(c for c in (r.get("implies") or "").split("|") if c), r.get("onlyIf") or "")
 
 

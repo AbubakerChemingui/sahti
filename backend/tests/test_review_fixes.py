@@ -462,8 +462,8 @@ def test_fr41_an_age_is_not_a_duration(text):
 
 # ------------------------------------------------------------------ numbers in Arabic (NFR-12)
 @pytest.mark.parametrize("quantity, unit, text", [
-    (0.5, "TABLET", "0.5 قرص"), (1, "TABLET", "1 قرص"), (2, "TABLET", "قرصان (2)"), (3, "TABLET", "3 أقراص"),
-    (2, "ML", "2 مل"), (7.5, "ML", "7.5 مل"), (15, "ML", "15 مل"), (2, "SPRAY", "بختان (2) في كل فتحة أنف"),
+    (0.5, "TABLET", "0,5 قرص"), (1, "TABLET", "1 قرص"), (2, "TABLET", "قرصان (2)"), (3, "TABLET", "3 أقراص"),
+    (2, "ML", "2 مل"), (7.5, "ML", "7,5 مل"), (15, "ML", "15 مل"), (2, "SPRAY", "بختان (2) في كل فتحة أنف"),
     (11, "SACHET", "11 كيسًا")])
 def test_an_arabic_dose_is_well_written_and_always_shows_its_digit(quantity, unit, text):
     band = replace(SNAP.dose_rules[0], quantity=quantity, unit=unit)
