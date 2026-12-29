@@ -19,7 +19,7 @@ created: 2026-11-03
 >
 > **v0.4 (2026-11-03):** consistency-audit answers applied (*SDD — Consistency Audit 1*, LOG round 5): text reader as a classifier with a deterministic number reader; SQLite for the demo, PostgreSQL from the pilot; command-line admin; tracing removed; multi-worker support deferred to the pilot; per-illness age/sex limits (FR-46). Photo feature: questions only in v1, photos as future F-06 (`I5-Q8`). · v0.3: fine-tuned model reads text only, trained classifier decides (ADR-03/04), own server (ADR-05), Flutter (ADR-10).
 >
-> Every design element below traces to a requirement ID (FR / NFR / AI / BR). Diagrams are written in Mermaid (Obsidian renders them); PNG exports for the submission are in `Sahti/Design/`.
+> Every design element below traces to a requirement ID (FR / NFR / AI / BR). Diagrams are written in Mermaid, which GitHub draws; their sources and PNG files are in [`docs/diagrams/`](../diagrams/README.md).
 
 ---
 
@@ -109,7 +109,7 @@ flowchart LR
     model[("Model runtime + registry<br/>(versions pinned per consultation)")]
   end
   email[["Email service (free tier)"]]
-  dialer[["Phone dialer — 190"]]
+  dialer[["Phone dialer — 190, 198"]]
 
   user --> ui
   admin --> api
@@ -1021,7 +1021,7 @@ Full findings and evidence: *SDD — Design Review 1*.
 ## 9. Appendices
 
 ### 9.1 Diagram files
-Mermaid sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them in [`docs/diagrams/`](../diagrams/) (index: [`docs/diagrams/README.md`](../diagrams/README.md)): `d0_use_cases` (added for the final submission), `d1_components`, `d2_domain`, `d3_services`, `d4_clinical`, `d5_seq_consult`, `d6_seq_ownwords`, `d7_seq_data`, `d8_er`, `d9_screens`, `d10_deployment` (added for the final submission). Render them with `scripts/render_diagrams.sh`. The v1 services diagram before review issues RV-01/RV-02 (`d3_services_v1`) stays in the vault folder `Sahti/Design/` to show the change.
+Sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them in [`docs/diagrams/`](../diagrams/) (index: [`docs/diagrams/README.md`](../diagrams/README.md)): `d0_use_cases` (added for the final submission), `d1_components`, `d2_domain`, `d3_services`, `d4_clinical`, `d5_seq_consult`, `d6_seq_ownwords`, `d7_seq_data`, `d8_er`, `d9_screens`, `d10_deployment` (added for the final submission). Render them with `scripts/render_diagrams.sh`. The v1 services diagram before review issues RV-01/RV-02 (`d3_services_v1`) stays in the vault folder `Sahti/Design/` to show the change.
 
 ### 9.2 Lab 5 checklist
 | Item | Where |

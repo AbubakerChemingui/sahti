@@ -68,7 +68,7 @@ function messagesTo(email) {
   const folder = path.join(path.dirname(process.env.SAHTI_E2E_DB), "outbox");
   const files = fs.readdirSync(folder).map((name) => path.join(folder, name));
   files.sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
-  return files.map((file) => fs.readFileSync(file, "utf8")).filter((text) => text.split("\n")[0].endsWith(" " + email));
+  return files.map((file) => fs.readFileSync(file, "utf8")).filter((text) => text.split(/\r?\n/)[0].endsWith(" " + email));
 }
 
 module.exports = { ADULT, PASSWORD, UUID4, api, auditEvents, messagesTo, register, signedIn, sql };

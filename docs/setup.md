@@ -1,6 +1,6 @@
 # Full Setup Guide
 
-Everything needed to run Sahti's backend from scratch. Tested on Linux (Python 3.10 and 3.13); Windows commands are noted.
+Everything needed to run Sahti's backend from scratch. Tested on Linux (Python 3.10, 3.12 and 3.13) and on Windows (Python 3.13); CI runs the tests on both.
 
 ## Prerequisites
 

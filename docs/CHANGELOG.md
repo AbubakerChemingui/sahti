@@ -6,6 +6,14 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Final check before the submission (2026-12-29)
+
+- **Fixed on Windows:** seven Python tests and three browser tests failed there, never the app. Line endings are now the same on every computer (`.gitattributes`). CI also starts the app with the README's commands and runs every test on Windows.
+- **Fixed on the first page:** on a 1920-pixel screen the title broke into five lines; the round stamp covered a word of the box; its text could not be seen in Arabic; the dots of the Arabic name covered the last line of the page.
+- **Added:** the slides as `docs/submission/slides.pdf`, and `Sahti_submission.pdf`, every document of the course's list in one file (`scripts/build_submission_pdf.py`).
+- **Changed:** the use-case diagram is drawn with PlantUML, in the standard notation. The other design diagrams are twice as sharp.
+- **Corrected in the documents:** the README named 5 illnesses instead of 20, and the defence notes nine fatal signs instead of thirteen. The RE, SRS, SDD and decisions carry their real version and date, and their links open on GitHub.
+
 ### Whole app checked again (2026-12-27)
 
 - **Fixed:** a decimal dose is written with a comma, « 7,5 ml », as on French and Tunisian leaflets. It was « 7.5 ml ».

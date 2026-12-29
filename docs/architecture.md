@@ -55,7 +55,7 @@ flowchart LR
     model[("Model runtime + registry<br/>(versions pinned per consultation)")]
   end
   email[["Email service (free tier)"]]
-  dialer[["Phone dialer — 190"]]
+  dialer[["Phone dialer — 190, 198"]]
 
   user --> ui
   admin --> api
@@ -285,7 +285,7 @@ sequenceDiagram
   O-->>App: step (+ danger notice if dangerLevel ≠ NONE)
 ```
 
-Other diagrams (classes, clinical data, data update, screen flow): PNG files and their Mermaid sources in [`docs/diagrams/`](diagrams/README.md).
+Other diagrams (classes, clinical data, data update, screen flow): PNG files and their sources in [`docs/diagrams/`](diagrams/README.md).
 
 ## 6. The AI-assisted component
 

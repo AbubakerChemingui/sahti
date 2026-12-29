@@ -21,9 +21,10 @@ def test_the_diagrams_as_built_are_drawn_from_the_code_of_today():
 
 
 def test_every_diagram_has_its_source_and_its_picture_and_is_listed():
-    sources, pictures = ({p.stem for p in folder.glob(kind)} for folder, kind in ((DIAGRAMS / "src", "*.mmd"), (DIAGRAMS, "*.png")))
-    assert sources == pictures
-    assert all(f"({name}.png)" in PAGE and f"(src/{name}.mmd)" in PAGE for name in sources)
+    sources = {p.stem: p.name for p in (DIAGRAMS / "src").glob("*.*")}
+    pictures = {p.stem for p in DIAGRAMS.glob("*.png")}
+    assert set(sources) == pictures
+    assert all(f"({name}.png)" in PAGE and f"(src/{file})" in PAGE for name, file in sources.items())
 
 
 def test_what_the_design_and_code_table_names_exists():

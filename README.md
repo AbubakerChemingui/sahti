@@ -173,6 +173,7 @@ For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true`, your own `SAHTI_JWT
 .cursorrules
 .editorconfig
 .env.example
+.gitattributes
 .githooks
 .githooks/pre-push
 .github
