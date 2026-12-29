@@ -1,10 +1,10 @@
 # UML diagrams
 
-Every diagram has its **source text** in [`src/`](src/) (Mermaid, `.mmd`) and a **PNG** rendered from it in this folder. The PNGs are generated, never edited by hand: after changing a source, run `scripts/render_diagrams.sh` (needs Node.js) and commit both files.
+Every diagram has its **source text** in [`src/`](src/) (Mermaid `.mmd`, or PlantUML `.puml` for the use cases) and a **PNG** rendered from it in this folder. The PNGs are generated, never edited by hand: after changing a source, run `scripts/render_diagrams.sh` (needs Node.js, and Java with Graphviz for PlantUML) and commit both files.
 
 | UML diagram (course requirement) | Image | Source | Described in |
 |---|---|---|---|
-| **Use-case diagram** — 4 actors, UC-01 – UC-07 with «include» / «extend» | [d0_use_cases.png](d0_use_cases.png) | [src/d0_use_cases.mmd](src/d0_use_cases.mmd) | [RE §10](../reference/RE.md) |
+| **Use-case diagram** — 4 actors, UC-01 – UC-07 with «include» / «extend» | [d0_use_cases.png](d0_use_cases.png) | [src/d0_use_cases.puml](src/d0_use_cases.puml) | [RE §10](../reference/RE.md) |
 | **Component diagram** — modules of the backend and the client | [d1_components.png](d1_components.png) | [src/d1_components.mmd](src/d1_components.mmd) | [SDD §2.2](../reference/SDD.md), [architecture §2](../architecture.md) |
 | **Deployment view** — course demo (as built) and v1 pilot target | [d10_deployment.png](d10_deployment.png) | [src/d10_deployment.mmd](src/d10_deployment.mmd) | [SDD §2.4](../reference/SDD.md), [architecture §2](../architecture.md) |
 | **Class diagram** — domain model | [d2_domain.png](d2_domain.png) | [src/d2_domain.mmd](src/d2_domain.mmd) | [SDD §3.1](../reference/SDD.md) |
@@ -26,7 +26,7 @@ Every diagram has its **source text** in [`src/`](src/) (Mermaid, `.mmd`) and a 
 
 The same Mermaid text is also embedded in the SDD and in `architecture.md`, so GitHub draws it inline. When you change a diagram, change the `.mmd` file and the embedded copy in the same PR.
 
-Mermaid has no native use-case notation: in `d0_use_cases`, actors are round nodes, use cases are ovals inside the system boundary, and «include» / «extend» are labelled dashed arrows.
+Mermaid has no use-case notation, so `d0_use_cases` is written in PlantUML: actors, system boundary, «include» and «extend» are the standard UML ones.
 
 ## Design and code
 

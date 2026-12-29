@@ -24,7 +24,7 @@
 | Line + branch coverage of `backend/app` | 93.72 % | **93.83 %** | +0.11 pt |
 | Safety-module coverage gate (NFR-16a, ≥ 95 %) | 97 % | **97 %** | kept |
 
-The course asks for ≥ 60 % coverage; the backend stays above 93 %, and CI now enforces 90 % on the whole backend as well as 95 % on the safety modules.
+The course asks for ≥ 60 % coverage; the backend stays above 93 % (95 % today), and CI now enforces 90 % on the whole backend as well as 95 % on the safety modules.
 
 ## 2. Method
 

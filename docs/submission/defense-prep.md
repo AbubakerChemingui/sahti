@@ -5,7 +5,7 @@
 ## Demo script (5 minutes)
 
 **Setup, before the defense:**
-1. Delete `sahti.db` for a clean start.
+1. Delete `sahti.db` and `sahti.key` for a clean start.
 2. Run `python -m uvicorn app.main:app --app-dir backend --port 8001`.
 3. Open http://127.0.0.1:8001/ in a phone-size browser window (DevTools → device toolbar, 412 px wide).
 4. Have the [refactor report](../refactor-optimization-report.md) and a green CI run open in other tabs.
@@ -42,13 +42,13 @@
 **Safety**
 
 - **What happens when there is a danger sign?**
-  Nine signs that can be fatal, such as trouble breathing or vomiting blood, end the consultation: 190 and 198, no medicine (`I10-Q6`). After any other sign, a red notice stays on every screen and the consultation continues (`I7-Q4`), so the person isn't left with nothing.
+  Thirteen signs that can be fatal, such as trouble breathing, vomiting blood or the signs of a stroke, end the consultation: 190 and 198, no medicine (`I10-Q6`, `I11-Q6`). After any other sign, a red notice stays on every screen and the consultation continues (`I7-Q4`), so the person isn't left with nothing.
 - **Why did you change that rule?**
   First I let every consultation continue, against the analyst's advice. Then the code review showed ibuprofen still listed for someone vomiting blood, so I limited "continue" to signs that are not fatal. The list is data, so the pharmacist can change it without code. The remaining risk is recorded (R-17), and the logs count every result shown under a notice.
 - **How do you know a refactor didn't break safety?**
   The tests pass, but I also compared the old and new functions on random inputs. For example, `recommend` was compared on 20 000 random profiles, with identical output (report §2). CI also enforces ≥ 95 % branch coverage on the safety modules.
 - **How can it cover 20 illnesses without a pharmacist?**
-  All 20 are drafts, and every screen says so. The 15 added last come from ameli.fr and NHS pages, row by row, and I added no medicine and no dose. In simulated consultations the app finds the right illness 84 % of the time (91 % with 5 illnesses) in about 11 questions. That simulation is optimistic, because it uses the same estimates as the classifier. The cold is the hardest, because it looks like flu, allergy and sinusitis.
+  All 20 are drafts, and every screen says so. The 15 added last come from ameli.fr and NHS pages, row by row, and I added no medicine and no dose. On 18,000 simulated people who only press the buttons, the app finds the right illness 85 % of the time, after 13 questions on average. Someone who starts with their own words answers fewer. That simulation is optimistic, because it uses the same estimates as the classifier. The cold is the hardest, because it looks like flu, allergy and sinusitis.
 - **What if the user types an allergy, an illness or a medicine the app doesn't know?**
   It's saved, but because Sahti can't check it, no medicine is suggested at all; only safe remedies. Fail closed.
 - **A child's weight is uncertain?**
@@ -63,6 +63,10 @@
   - It was checked by tests first; the safety suite gates data activation.
   - Each PR passes CI, and I tried it in a real browser. That browser run-through caught a real bug: the keyword reader read "je ne tousse pas" as "cough: yes".
   - Everything is in the [AI usage log](../ai-usage-log.md).
+- **Does it work on another computer?**
+  Yes. On every change, GitHub installs it on a clean Windows computer with the README's commands, starts it, and runs every test there. The same tests run on Linux. The first time, ten tests failed on Windows, and the fault was in the tests, not in the app.
+- **Did a test ever find something you had not seen?**
+  Yes, in the last days. A browser test failed on a slower computer. The app was at fault: on a slow network, the screen of the button pressed first could come back over the one pressed after it. Now the last one pressed wins. To check it, a script pressed buttons at random and compared the screen with its address: 13 wrong screens in 47 checks before, none in 209 after.
 - **What's your biggest technical debt?**
   It was `main.py`: 1,312 lines, with every endpoint inside one function. It is now 15 modules (report §9). The generated OpenAPI file stayed identical byte for byte, and 401 random visits (14,317 requests) gave the same replies before and after. What is left is `clinical.py`: about 700 lines that hold the whole bundle format (report §5).
 - **What did the optimization actually gain?**
@@ -71,7 +75,11 @@
 **Ethics and privacy**
 
 - **Where is health data, and who can read it?**
-  Health fields are encrypted per field (AES-256-GCM). Logs hold only hashed ids and codes, never names, emails or answers. No text goes to an outside AI. A user can delete everything.
+  In the database, sealed: emails, profiles, own words, answers and results are encrypted (AES-256-GCM), with a key kept outside the database. Logs hold only hashed ids and codes, never names, emails or answers. No text goes to an outside AI. A user can delete everything.
+- **What would a thief find in a stolen database?**
+  Nothing that can be read or guessed without the key: no name, email, illness, answer or result. A password is kept only as a scrypt hash with its own salt, so each guess is slow. This was tried on a copy of the file, before and after the change ([ADR 0014](../decisions/0014-data-in-a-stolen-database-and-password-reset.md)).
+- **How does a forgotten password work?**
+  The app sends a code of 8 digits to the account's email. It is valid 15 minutes, once, for 5 tries. The new password logs out every device, and a second email warns the owner. The reply is the same for an unknown email, so nobody can find out who has an account. Without a mailbox, the demo writes the message in the folder `outbox/`.
 - **How good is the AI, and is it fair?**
   On 18,000 simulated people it finds the right illness 83 times out of 100 (macro-F1 0.883, target 0.80), better than a simple rule (0.870). French and Arabic, women and men, and five age groups differ by 2 points at most. These are not patients: the people are drawn from the same estimates that the classifier uses, so this is its best case. Its weakest point is an illness outside the twenty: 8 out of 10 are sent to a doctor, and the target is 9 ([responsible AI §2](../responsible-ai.md#2-measurements)).
 - **Is Sahti a medical device?**

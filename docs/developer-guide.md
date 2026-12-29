@@ -96,7 +96,7 @@ Rules:
 
 ## 5. CI pipeline
 
-`.github/workflows/ci.yml` runs on every push to `main` and on every pull request. **A PR is merged only when both jobs are green.**
+`.github/workflows/ci.yml` runs on every push to `main` and on every pull request. **A PR is merged only when its three jobs are green.**
 
 | Job · step | What it checks | Fails the build? |
 |---|---|---|
@@ -107,7 +107,9 @@ Rules:
 | `checks` · Classifier benchmark | question selection still runs at demo and v1 size | yes, if it crashes |
 | `checks` · Coverage gate on the safety modules | `rules.py`, `danger.py`, `safety_suite.py` ≥ 95 % branch coverage (NFR-16a) | yes |
 | `checks` · Docs reminder | code changed without a docs change | no (reminder only) |
+| `checks` · Lab 4 assignment tests | the exercises of the course still pass | yes |
 | `browser` · Browser tests | Playwright tests in Chromium; the report is kept for 7 days on failure | yes |
+| `windows` | the README's commands install and start the app on Windows, then every pytest test and every browser test runs there | yes |
 
 The OpenAPI contract has its own test: `test_openapi_contract.py` fails while `docs/api/openapi.json` is out of date. Regenerate it with `python scripts/export_openapi.py`.
 
@@ -124,7 +126,12 @@ The OpenAPI contract has its own test: `test_openapi_contract.py` fails while `d
   3. activate. Activation is refused unless the safety suite passes at 100 %.
   Never present data as VALIDATED without a pharmacist's review (`docs/clinical-review/`).
 - **Add or move a module, a class or a table:** run `python scripts/uml_from_code.py`, then `scripts/render_diagrams.sh`. A test fails until then.
-- **Change a diagram of the design:** edit `docs/diagrams/src/<name>.mmd` and the embedded copy in the SDD or `architecture.md`. Then run `scripts/render_diagrams.sh` and commit the PNG.
+- **Add a screen to the web client** (`backend/web/app.js`):
+  1. begin with `setPath()`, so the address follows;
+  2. read what it shows with `read()`: a reply is dropped when another screen was asked for meanwhile, so the last button pressed wins;
+  3. when it cannot be read, end with `notOpened(ex)`: it says so and offers to try again;
+  4. write every text in French and Arabic, and add a browser test.
+- **Change a diagram of the design:** edit its source in `docs/diagrams/src/` (`.mmd` or `.puml`) and the embedded copy in the SDD or `architecture.md`. Then run `scripts/render_diagrams.sh` and commit the PNG.
 - **Record a decision:** copy `docs/decisions/TEMPLATE.md` to the next number.
 - **Update the user-guide screenshots:** see the header of `scripts/capture_user_guide.js`.
 

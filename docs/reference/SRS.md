@@ -4,8 +4,8 @@ created: 2026-11-02
 ---
 # SRS — Software Requirements and System Specification
 
-**Project:** Sahti (صحتك) · **Version:** 0.4 · **Date:** 2026-11-03 (v0.1: 2026-11-02) · **v0.4:** product owner's own review RV-27 – RV-35 (LOG round 7): **danger sign → persistent notice, consultation continues** (FR-18, BR-02 changed by `I7-Q4`), uncertain child weight → lower band, 190 + 198, merged language/sign-up screen, new SCR-15 "Before we start", undo last answer (API-29), expired-consultation notice · **v0.3:** fixes from the independent design-phase evaluation [[SDD — Evaluation Run 1]] (EV1), adopted on the product owner's instruction "fix it" (`I6-Q0`): mandatory danger screening (FR-47), pending-confirmation state for own words (FR-41, FR-42, API-27/28), activation gate (FR-39), structured doses, FR-46 referral kept, privacy fixes, 17 contradictions removed · v0.2.1: architecture decisions I4-Q1 – I4-Q4 applied (PD-02, PD-06, §10.1, §10.2) · **v0.2.3:** quality-checklist fixes (sources for numbers, OWASP/WCAG values, stale decision statements) · **v0.2.2:** consistency audit answers I5-Q0 – I5-Q7 applied (§10.0 as a classifier, number reader, per-illness limits FR-46, SQLite, natural-remedy definition, email sign-up, trims)
-**Input:** [[RE — Requirements Elicitation Document]] v0.4
+**Project:** Sahti (صحتي) · **Version:** 0.5 · **Date:** 2026-12-27 (v0.4: 2026-11-03, v0.1: 2026-11-02) · **v0.5:** answers of the December reviews (LOG rounds 8 – 11): a sign that can be fatal ends the consultation with nothing to take, any other keeps its notice (FR-18, `I10-Q6`); names recognised when typed (FR-11, `I11-Q1`); questions that an answer already settles are not asked (FR-16, `I11-Q9`); what a result does not explain is named (`I11-Q8`); password reset and protection of the stored data (API-04, API-31, SEC-06, `I11-Q13`) · **v0.4:** product owner's own review RV-27 – RV-35 (LOG round 7): **danger sign → persistent notice, consultation continues** (FR-18, BR-02 changed by `I7-Q4`), uncertain child weight → lower band, 190 + 198, merged language/sign-up screen, new SCR-15 "Before we start", undo last answer (API-29), expired-consultation notice · **v0.3:** fixes from the independent design-phase evaluation *SDD — Evaluation Run 1* (EV1), adopted on the product owner's instruction "fix it" (`I6-Q0`): mandatory danger screening (FR-47), pending-confirmation state for own words (FR-41, FR-42, API-27/28), activation gate (FR-39), structured doses, FR-46 referral kept, privacy fixes, 17 contradictions removed · v0.2.1: architecture decisions I4-Q1 – I4-Q4 applied (PD-02, PD-06, §10.1, §10.2) · **v0.2.3:** quality-checklist fixes (sources for numbers, OWASP/WCAG values, stale decision statements) · **v0.2.2:** consistency audit answers I5-Q0 – I5-Q7 applied (§10.0 as a classifier, number reader, per-illness limits FR-46, SQLite, natural-remedy definition, email sign-up, trims)
+**Input:** [RE](RE.md) v0.5
 **Author:** Abubaker (product owner), with Claude as AI software architect
 
 > **Approval status (v0.4).** Round 7 (`I7-Q1` – `I7-Q7`, the owner's own review) is applied; `I7-Q4` reverses the danger-sign part of `I1-Q11` by the owner's decision. All stakeholder statements and all 31 assumptions are reviewed (interview rounds 2–5): 27 approved, 3 replaced by new requirements, 1 approved with a changed value; none pending. Decided by the stakeholder or by his delegation: PD-02, PD-04, PD-05, PD-06, PD-10, PD-12, PD-17 (85 % starting value), PD-18; PD-13 follows from AI-09 (derived from `K3`, `I1-Q11`). EV1 fixes adopted by delegation (`I6-Q0`) are marked **[EV1]**; EV1 suggestions that needed the product owner's choice were all approved on 2026-11-03 (`I6-Q1` – `I6-Q10`) and are marked **[Approved `I6-Qn`]**. All other PD items in §1.6 remain **[Proposed]**.
@@ -17,7 +17,7 @@ created: 2026-11-02
 ## 1. Document Overview
 
 ### 1.1 Purpose
-This document turns the requirements of [[RE — Requirements Elicitation Document]] into a precise specification: what each function does, its inputs, outputs, rules, errors, data, interfaces, AI behaviour, tests and acceptance criteria. It is the input for the design document (Labs 4–5) and for AI-assisted implementation and testing.
+This document turns the requirements of [RE](RE.md) into a precise specification: what each function does, its inputs, outputs, rules, errors, data, interfaces, AI behaviour, tests and acceptance criteria. It is the input for the design document (Labs 4–5) and for AI-assisted implementation and testing.
 
 ### 1.2 Scope
 The first version of the Sahti phone app and its backend: accounts, patient profiles (self and children 2–17), symptom consultation (buttons and own words), danger-sign notice, illness classification among the 20 common illnesses of RE §1.1, rule-based selection of over-the-counter medicines with dose and timing, natural remedies, consultation history, French and Modern Standard Arabic, and administration of clinical data.
@@ -54,10 +54,10 @@ The first version of the Sahti phone app and its backend: accounts, patient prof
 ### 1.5 References
 | ID | Reference |
 |---|---|
-| REF-01 | [[RE — Requirements Elicitation Document]] v0.1 (2026-11-02) |
-| REF-02 | [[RE — Interview Log]] (K1–K3, I1-Q1–I1-Q13) |
-| REF-03 | [[Lab — AI-First Requirements Engineering]] |
-| REF-04 | [[Sahti — Open Questions]] (candidate clinical data sources) |
+| REF-01 | [RE](RE.md) v0.1 (2026-11-02) |
+| REF-02 | [Interview log](interview-log.md) (K1–K3, I1-Q1–I1-Q13) |
+| REF-03 | *Lab — AI-First Requirements Engineering* |
+| REF-04 | *Sahti — Open Questions* (candidate clinical data sources) |
 | REF-05 | ISO/IEC/IEEE 29148 — requirements quality characteristics |
 | REF-06 | WCAG 2.1 (accessibility) |
 | REF-07 | Loi organique n° 2004-63 (Tunisian personal-data protection) — current text to be verified (OQ-12) |
@@ -175,7 +175,7 @@ These are **choices made in this document** to make the specification precise. E
 
 **APIs.** One backend REST API (`/api/v1`, §9) used by the app and by the administrator. The triage model is an internal interface (§10.3), not public.
 
-**Data sources.** Clinical data bundle (medicines, dose bands, contraindications, natural remedies, remedy rules, danger signs, question bank), prepared from sources listed in [[Sahti — Open Questions]] and validated offline. **No source is chosen yet** [OPEN: OQ-02, OQ-03, OQ-04, OQ-05]. Until validated, every bundle is marked `DRAFT` (C-07).
+**Data sources.** Clinical data bundle (medicines, dose bands, contraindications, natural remedies, remedy rules, danger signs, question bank), prepared from sources listed in *Sahti — Open Questions* and validated offline. **No source is chosen yet** [OPEN: OQ-02, OQ-03, OQ-04, OQ-05]. Until validated, every bundle is marked `DRAFT` (C-07).
 
 **AI services.** The fine-tuned text reader and the trained classifier (§10). Both run inside the backend on the project's own server [Decided: PD-06, `I4-Q3`]. No retrieval (RAG), no tools, no autonomous actions.
 
@@ -1313,7 +1313,7 @@ The AI is one component (CMP-TRIAGE) with two capabilities. It never sees identi
 | User need | UN-16, UN-14 |
 | Input | Name-redacted text, language, active question bank (codes, answer types, labels). |
 | Output | `{"action":"CONVERTED","items":[{"questionCode","value"}]}` — one label per bank question: `YES`, `NO` or `NOT_MENTIONED` (only YES/NO items are proposed); band questions get a band; numeric values come from the number reader (FR-41 step 3b). |
-| Model/task | **Multi-label classification** of the whole text: one decision per bank question (`I4-Q2`, reframing accepted 2026-11-03). Fine-tuned multilingual **encoder**; candidates mmBERT-base and XLM-R-base, chosen by the bake-off in [[Model Selection — Text Reader]] [OPEN: OQ-07]. [Decided: PD-06] |
+| Model/task | **Multi-label classification** of the whole text: one decision per bank question (`I4-Q2`, reframing accepted 2026-11-03). Fine-tuned multilingual **encoder**; candidates mmBERT-base and XLM-R-base, chosen by the bake-off in [Model selection](model-selection-text-reader.md) [OPEN: OQ-07]. [Decided: PD-06] |
 | Context | Question bank of the active data version. |
 | Data sources | Own-words training set: ≥ 1,000 descriptions in FR and MSA (≥ 40 % MSA), each labelled with its correct answers, written from the case set (§10.4) with paraphrases, typos and French loanwords in Arabic [Proposed]. |
 | Prompt/context requirements | None — the encoder receives the redacted text as input features; there is no instruction prompt. (Applies only to the optional generative challenger: delimited data field, schema-constrained output.) |
@@ -1326,7 +1326,7 @@ The AI is one component (CMP-TRIAGE) with two capabilities. It never sees identi
 | Failure behaviour | Timeout (3 s [Proposed]), invalid output → E-AI-004 → fallback to button questions. |
 | Safety constraints | Danger words are detected independently by CMP-DANGER (FR-42) and, when found, are confirmed **before** the conversion runs; the conversion cannot remove a danger sign; screening questions are asked before any result whatever the conversion returns (FR-47). |
 | Evaluation metrics | Precision and recall per question and per language; macro precision; time per description on the demo laptop; model size. |
-| Acceptance thresholds | Precision ≥ 0.90 (`I3-Q22`); recall ≥ 0.70 [Proposed]; FR–MSA precision gap ≤ 5 points (AI-11); bake-off decision rule in [[Model Selection — Text Reader]] §5. |
+| Acceptance thresholds | Precision ≥ 0.90 (`I3-Q22`); recall ≥ 0.70 [Proposed]; FR–MSA precision gap ≤ 5 points (AI-11); bake-off decision rule in [Model selection](model-selection-text-reader.md) §5. |
 | Monitoring | Share of converted items confirmed vs rejected by users (a falling confirmation rate signals drift); fallback rate. |
 | Traceability | AI-01, AI-02, AI-08, AI-11, AI-15, AI-16, AI-19, AI-20, FR-41 |
 
@@ -1575,7 +1575,7 @@ Distributed tracing is not built in v1 (`I5-Q7`, NFR-OBS-01). Each request carri
 Per model version: confidence histogram; UNCERTAIN rate; OUT_OF_SCOPE rate; class distribution; invalid-output count (E-AI-002); timeouts (E-AI-001); latency p95. Compared weekly with the evaluation-set distribution.
 
 ### 15.5 Prompt/output monitoring
-Classifier: log input hash, output (illness, confidence, reason codes) and latency per call — no raw answers. Text reader: log input hash, number of proposed items and latency — no text. Generative challenger (evaluation only, never deployed in v1): its raw outputs are audited offline during the bake-off ([[Model Selection — Text Reader]] §5; TC-ADV-05).
+Classifier: log input hash, output (illness, confidence, reason codes) and latency per call — no raw answers. Text reader: log input hash, number of proposed items and latency — no text. Generative challenger (evaluation only, never deployed in v1): its raw outputs are audited offline during the bake-off ([Model selection](model-selection-text-reader.md) §5; TC-ADV-05).
 
 ### 15.6 Cost monitoring
 Course version target = 0 (NFR-24). Track usage against every free-tier quota (requests, compute hours, storage); alert at 80 % of any quota.
@@ -1893,6 +1893,4 @@ OQ-01 – OQ-17 that remain open (notably OQ-05 clinical content, OQ-07 base mod
 
 ## 20. AI Coding Context
 
-The implementation context for AI coding agents is kept as a separate note so it can be pasted into a coding session on its own: [[SRS — AI Coding Context]].
-
-Back to [[Sahti — Home]] · Input: [[RE — Requirements Elicitation Document]]
+The implementation context for AI coding agents is kept as a separate note so it can be pasted into a coding session on its own: *SRS — AI Coding Context*.

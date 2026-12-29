@@ -197,9 +197,11 @@ def test_tc_sec_05_seeded_markers_never_reach_the_logs(client, caplog, monkeypat
 def test_tc_sec_06_a_whole_session_sends_nothing_out_of_the_server(client, monkeypatch):
     """No outside AI and no other outside service (SEC-11, ADR-05): the server opens no connection and looks up
     no host while serving. The password-reset email (API-04) will be the first outside service; OQ-13."""
-    attempts = []
+    attempts, connect = [], socket.socket.connect
 
     def refuse(*args, **kwargs):
+        if os.name == "nt" and isinstance(args[0], socket.socket) and args[1][0] in ("127.0.0.1", "::1"):
+            return connect(*args)   # Python's event loop on Windows is a pair of sockets of this computer
         attempts.append(args[1:] if args and isinstance(args[0], socket.socket) else args)
         raise OSError("outbound connection attempted")
     for name in ("connect", "connect_ex"):

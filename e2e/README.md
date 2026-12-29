@@ -1,13 +1,26 @@
 # Browser tests
 
-These tests drive the web client in Chromium against a live server ([ADR 0009](../docs/decisions/0009-browser-tests-and-lint.md)). CI runs them in its `browser` job.
+These tests drive the web client in Chromium against a live server ([ADR 0009](../docs/decisions/0009-browser-tests-and-lint.md)). CI runs them on Linux in its `browser` job, and on Windows in its `windows` job.
 
 They cover what the Python tests cannot see:
-- the client's `Idempotency-Key` and retries (`idempotency.spec.js`);
-- the bodies the profile form sends (`profile-form.spec.js`);
-- the disclaimer gate in French and Arabic (`disclaimer.spec.js`);
-- token renewal and logout (`session.spec.js`);
-- the result screen when the reply to the own-words text is already a result (`own-words.spec.js`).
+
+| File | What it checks |
+|---|---|
+| `arabic-screens` | no French word is left on the Arabic screens |
+| `device-review` | phone, tablet and computer sizes, touch targets, deleting a profile |
+| `disclaimer` | the disclaimer gate, in French and Arabic |
+| `home-screen` | the name and the icon on a phone's home screen |
+| `hostile` | no network, two tabs or devices, wrong values, the keyboard, large text |
+| `idempotency` | the client's `Idempotency-Key` and its retries |
+| `own-words`, `what-you-wrote` | what someone writes in their own words, and the emergencies in it |
+| `page-policy` | every screen works under the security policy of the page |
+| `password-reset` | a forgotten password, from the email to the new password |
+| `profile-form`, `typed-numbers` | what the profile form sends, and weights as people type them |
+| `quick-taps` | the last button pressed wins, even on a slow network |
+| `result-screen` | the result shows all that the server decided |
+| `review-fixes` | the faults found by the full review, as a user met them |
+| `session` | token renewal and logout |
+| `slow-network` | the time and the data of a consultation on 3G |
 
 ## Run them
 
@@ -35,4 +48,5 @@ Useful options: `npx playwright test --headed` shows the browser, `npx playwrigh
 
 - Each test makes its own account (`register` in `tests/helpers.js`), so the tests never depend on each other.
 - Wait for a reply or an element (`page.waitForResponse`, `expect(locator)`), not for a fixed time. The one exception is a check that nothing happens, such as "no second attempt".
+- After a change of screen, wait for something that only the new screen has: `#f` is the form of several screens.
 - Use only throwaway data: the accounts are `@example.tn` and the names are made up.

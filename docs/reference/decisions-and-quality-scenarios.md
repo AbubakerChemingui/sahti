@@ -4,11 +4,11 @@ created: 2026-11-03
 ---
 # SDD — Architecture Decisions and Quality Scenarios
 
-**Version:** 0.6 · **Date:** 2026-11-03 · **v0.6:** product owner's own review (LOG round 7): ADR-31 danger notice without stopping (`I7-Q4`, against the analyst's recommendation), ADR-32 undo of the last answer; QAS-01′ and ASR-01 reworded; risk AR-8 · **v0.5:** fixes from [[SDD — Evaluation Run 1]] (EV1, `I6-Q0`): corrected scenarios QAS-01′, -05′, -06′, -09′, -12′ and a clarified QAS-03; ADR-19 – ADR-30 added; second rejected alternatives for ADR-07, ADR-16, ADR-18; ADR-06/ADR-07 status aligned with SRS PD-13/PD-16; TriageModel references replaced · **v0.4:** quality checklist applied (negative consequences on every ADR; ADR-14 – ADR-18 added; quality report updated) · **Companion to:** [[SDD — Software Design Document]] v0.6 · **v0.3:** round 5 (ADR-13 database, trims, photos → v2) · **v0.2:** decisions of round 4 (LOG I4-Q1 – I4-Q5) recorded; C-1 and C-2 resolved.
+**Version:** 0.7 · **Date:** 2026-12-27 (v0.6: 2026-11-03) · **v0.7:** ADR-31 amended: a sign that can be fatal ends the consultation (`I10-Q6`, `I11-Q6`); password reset and sealed records (`I11-Q13`) · **v0.6:** product owner's own review (LOG round 7): ADR-31 danger notice without stopping (`I7-Q4`, against the analyst's recommendation), ADR-32 undo of the last answer; QAS-01′ and ASR-01 reworded; risk AR-8 · **v0.5:** fixes from *SDD — Evaluation Run 1* (EV1, `I6-Q0`): corrected scenarios QAS-01′, -05′, -06′, -09′, -12′ and a clarified QAS-03; ADR-19 – ADR-30 added; second rejected alternatives for ADR-07, ADR-16, ADR-18; ADR-06/ADR-07 status aligned with SRS PD-13/PD-16; TriageModel references replaced · **v0.4:** quality checklist applied (negative consequences on every ADR; ADR-14 – ADR-18 added; quality report updated) · **Companion to:** [SDD](SDD.md) v0.6 · **v0.3:** round 5 (ADR-13 database, trims, photos → v2) · **v0.2:** decisions of round 4 (LOG I4-Q1 – I4-Q5) recorded; C-1 and C-2 resolved.
 **Audience:** course instructor and jury (Labs 4–5) **[ASSUMPTION — audience not confirmed]**; secondarily the product owner deciding the open ADRs.
 **Decision this enables:** ADR-03, -04, -05, -10, -13 decided on 2026-11-03; photo feature → v2 (RE F-06). Earlier: the 4 open ADRs were decided on 2026-11-03 (ADR-03, ADR-04, ADR-05, ADR-10). Remaining: approve the Proposed decisions (§8 C-3) and choose the base model to fine-tune (OQ-07).
 
-**Labels.** **FACT** = stated in a source, cited as *document §section* (RE = [[RE — Requirements Elicitation Document]] v0.4, SRS = [[SRS — Software Requirements and System Specification]] v0.4, SDD = [[SDD — Software Design Document]] v0.6, EV1 = [[SDD — Evaluation Run 1]], DR = [[SDD — Design Review 1]], LOG = [[RE — Interview Log]]). **INFERENCE** = my reasoning from facts. **ASSUMPTION** = unverified. **RECOMMENDATION** = my judgement. **[ESTIMATE]** = a number with its estimation method stated. **[UNKNOWN]** = no source; the resolution is named.
+**Labels.** **FACT** = stated in a source, cited as *document §section* (RE = [RE](RE.md) v0.4, SRS = [SRS](SRS.md) v0.4, SDD = [SDD](SDD.md) v0.6, EV1 = *SDD — Evaluation Run 1*, DR = *SDD — Design Review 1*, LOG = [Interview log](interview-log.md)). **INFERENCE** = my reasoning from facts. **ASSUMPTION** = unverified. **RECOMMENDATION** = my judgement. **[ESTIMATE]** = a number with its estimation method stated. **[UNKNOWN]** = no source; the resolution is named.
 
 ---
 
@@ -481,7 +481,7 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 | C-1 | Question selection: SRS said expected gain over the fine-tuned model's probabilities; SDD v0.2 used a separate fast model | SRS PD-06, §10.1 | **Resolved 2026-11-03** by ADR-03 + ADR-04: one trained classifier; SRS PD-06, AI-CAP-01/02 and the coding context updated |
 | C-2 | Reasons computed by a different model from the one deciding | SRS AI-CAP-02; SDD ReasonExplainer | **Resolved 2026-11-03**: the deciding classifier also produces the reasons |
 | C-3 | The design builds on decisions still marked Proposed: PD-01, PD-03, PD-07 – PD-09, PD-11, PD-14 – PD-16, PD-19, PD-20 (the EV1 suggestions were approved 2026-11-03, `I6-Q1` – `I6-Q10`) | SRS §1.6, §19.6 (updated 2026-11-03, v0.3) | Not a contradiction; the design rests on unapproved choices — approve them or name changes |
-| C-4 | 17 contradictions found by EV1 (X-01 – X-17) | RE, SRS, SDD, this note | **Resolved 2026-11-03** (`I6-Q0`); outcome per item in [[SDD — Evaluation Run 1]] §3 |
+| C-4 | 17 contradictions found by EV1 (X-01 – X-17) | RE, SRS, SDD, this note | **Resolved 2026-11-03** (`I6-Q0`); outcome per item in *SDD — Evaluation Run 1* §3 |
 
 ---
 
@@ -543,10 +543,10 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 ---
 
 ## 11. What to do next
-1. Choose the base model to fine-tune for reading French and MSA text (OQ-07) — method and candidates in [[Model Selection — Text Reader]]; measure its speed and size.
+1. Choose the base model to fine-tune for reading French and MSA text (OQ-07) — method and candidates in [Model selection](model-selection-text-reader.md); measure its speed and size.
 2. Approve or change the remaining Proposed decisions (§8 C-3).
 3. Done 2026-11-03: SRS PD-06, §10.1/§10.2, RE AI-19 and the coding context updated to match ADR-03/ADR-04; decisions recorded in SDD v0.3.
-4. Build EV1 experiment 1 first: orchestrator tests showing no RESULT without screening and no API-28 with a pending confirmation ([[SDD — Evaluation Run 1]] §4).
+4. Build EV1 experiment 1 first: orchestrator tests showing no RESULT without screening and no API-28 with a pending confirmation (*SDD — Evaluation Run 1* §4).
 
 **What is missing to make this final:** your answers to step 1; a benchmark of the chosen base model (latency, size), which turns every [ESTIMATE] in ADR-03/ADR-04/C-2 into a measurement.
 
@@ -579,5 +579,3 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 **EV1 (2026-11-03):** the independent-session evaluation found 2 Critical safety gaps (ADR-19, ADR-20 fix them in the design) and 17 contradictions (resolved, §8 C-4). None of the fixes is implemented or tested yet.
 
 **Confidence:** medium overall — high on ADR-02 – ADR-09, ADR-13, ADR-16, ADR-17 (stakeholder decisions with sources); medium on ADR-10 (delegated); low on every latency estimate.
-
-Back to [[SDD — Software Design Document]] · [[Sahti — Home]]

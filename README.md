@@ -12,11 +12,13 @@
 
 People with a minor illness often pick medicines without checking them against their allergies, chronic illnesses and current medicines. In Sahti, the user describes how they feel in French or Modern Standard Arabic, in their own words or by answering simple button questions. The app then suggests the likely illness with a confidence level, and a fixed rules engine selects remedies and over-the-counter medicines with exact doses that are safe for that patient's profile.
 
-The AI-assisted part works like this:
-- a fine-tuned model reads the user's own words;
-- a trained classifier decides the illness and chooses the next question.
+The AI has two jobs: it reads the user's own words, and it estimates the illness and chooses the next question. **It never chooses a medicine or a dose.** Today both jobs are done by simple versions, a keyword reader and a naive-Bayes classifier, [measured here](docs/responsible-ai.md#2-measurements). They have the same interfaces as the trained models planned next ([milestone M6](https://github.com/AbubakerChemingui/sahti/milestone/3)).
 
-The AI never chooses a medicine or a dose.
+| In your own words | The result | A sign that can be fatal |
+|---|---|---|
+| <img src="docs/images/user-guide/05_own_words.jpg" alt="The person describes the problem in French" width="230"> | <img src="docs/images/user-guide/08_result.jpg" alt="Sore throat, with the confidence, the reasons, natural remedies, then medicines with the dose" width="230"> | <img src="docs/images/user-guide/11_danger_notice.jpg" alt="Red screen with 190 and 198, and no medicine" width="230"> |
+
+Every screen, in French and Arabic: [user guide](docs/user-guide.md).
 
 ## What the MVP covers
 
@@ -29,11 +31,11 @@ The MVP is a web app served by the FastAPI backend. The v1 target is the Flutter
 - **Result.** It shows the likely illness, the confidence level and the reasons. Natural remedies come first, then over-the-counter medicines with the exact dose, schedule and maximum days. Medicines that are unsafe for the profile are listed as excluded, with the reason, and the result ends with follow-up advice. The app gives a referral when the child is under 2, the case is out of scope or the result is uncertain.
 - **History.** You can re-open past consultations. A consultation left unfinished for 24 hours expires with a one-time message.
 
-**Demo data:** cold, sore throat, tension headache, diarrhoea and heartburn. These values are made up for the demo and were **not** reviewed by a pharmacist. Every screen says so.
+**Demo data:** 20 common illnesses, 6 over-the-counter products and 1,020 names of illnesses, allergies and medicines. All of it is a **draft that no pharmacist has reviewed** ([sources](docs/clinical-review/sources-demo-v2.md)). Every screen says so.
 
 ## Tech stack
 
-Flutter (Android) app (v1) · web client for the MVP · Python 3.12 + FastAPI backend · SQLite (demo) / PostgreSQL (pilot) · pytest · a fine-tuned multilingual encoder and a trained classifier on our own server. See [`AI_CONTEXT.md`](AI_CONTEXT.md) and [ADR 0002](docs/decisions/0002-backend-python-fastapi.md).
+Flutter (Android) app (v1) · web client for the MVP · Python 3.12 + FastAPI backend · SQLite (demo) / PostgreSQL (pilot) · pytest and Playwright · for the AI, a keyword reader and a naive-Bayes classifier today, a fine-tuned multilingual encoder and a trained classifier on our own server later. See [`AI_CONTEXT.md`](AI_CONTEXT.md) and [ADR 0002](docs/decisions/0002-backend-python-fastapi.md).
 
 ## System diagram
 
@@ -171,6 +173,7 @@ For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true`, your own `SAHTI_JWT
 .cursorrules
 .editorconfig
 .env.example
+.gitattributes
 .githooks
 .githooks/pre-push
 .github
@@ -238,6 +241,7 @@ scripts
 scripts/build_proposal_pdf.py
 scripts/build_review_form.py
 scripts/build_review_pack.py
+scripts/build_submission_pdf.py
 scripts/build_web.py
 scripts/capture_user_guide.js
 scripts/check-docs.sh

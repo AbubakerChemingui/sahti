@@ -176,7 +176,7 @@ def main() -> None:
     parser.add_argument("--think-max", type=float, default=8)
     parser.add_argument("--logins", type=int, default=0, help="only this: so many people log in at the same moment, while 5 others answer")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:   # Windows keeps the database open a moment
         server = start_server(Path(folder))
         try:
             seen, memory, ready, seconds = asyncio.run(drive(args, server))

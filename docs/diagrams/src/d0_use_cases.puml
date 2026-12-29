@@ -1,0 +1,64 @@
+@startuml d0_use_cases
+' UML use-case diagram of Sahti v1 (RE §10, SRS §4 actors).
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam packageStyle rectangle
+skinparam ArrowColor #0F1F1A
+skinparam rectangle {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+  FontSize 18
+}
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #0F1F1A
+}
+skinparam nodesep 22
+skinparam ranksep 60
+
+actor "Adult user" as user
+actor "Parent" as parent
+parent -left-|> user
+
+rectangle "Sahti" {
+  usecase "<b>UC-01</b> Register\n18+ · consent · disclaimer · language" as UC1
+  usecase "Replace a forgotten password\n(code sent by email)" as UC1P
+  usecase "<b>UC-02</b> Manage patient profiles\nallergies · conditions · medicines" as UC2
+  usecase "Add a child of 2 – 17\n(weight required)" as UC2C
+  usecase "<b>UC-03</b> Run a consultation" as UC3
+  usecase "Describe in own words\n(each answer confirmed)" as UC3W
+  usecase "Answer the danger questions\n(FR-47)" as UC3S
+  usecase "See the result: remedies first,\nthen medicines with the exact dose" as UC3R
+  usecase "<b>UC-04</b> Danger-sign notice\n190 · 198" as UC4
+  usecase "<b>UC-05</b> View the history" as UC5
+  usecase "<b>UC-07</b> Delete the account" as UC7
+  usecase "<b>UC-06</b> Update the clinical data\nimport · validate · activate" as UC6
+  usecase "Run the safety suite\n(100 % must pass)" as UC6S
+}
+
+actor "Administrator" as admin
+actor "Clinical reviewer\n(offline, no login)" as reviewer
+
+user -- UC1
+user -- UC1P
+user -- UC2
+user -- UC3
+user -- UC5
+user -- UC7
+parent -- UC2C
+
+UC2 <.. UC2C : <<extend>>
+UC3 <.. UC3W : <<extend>>
+UC3 <.. UC4 : <<extend>>
+UC3 ..> UC3S : <<include>>
+UC3 ..> UC3R : <<include>>
+UC6 ..> UC6S : <<include>>
+admin -- UC6
+reviewer -- UC6
+@enduml

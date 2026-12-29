@@ -1,0 +1,9 @@
+# The same line endings on every computer. Git for Windows rewrites them by default, but the clinical data is
+# hashed and the generated files are compared byte for byte.
+* text=auto eol=lf
+
+*.jpg binary
+*.pdf binary
+*.png binary
+*.woff2 binary
+*.xlsx binary
