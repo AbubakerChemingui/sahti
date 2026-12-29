@@ -16,6 +16,8 @@ for src in *.mmd; do
   size=(-s 2)
   # Class diagrams are wide: render them on a wider canvas so the members stay readable.
   if grep -q '^classDiagram' "$src"; then size=(-w 4000 -s 1.5); fi
+  # The diagrams drawn from the code hold every module or table: wider too.
+  if [[ "$name" == *_built ]] && ! grep -q '^classDiagram' "$src"; then size=(-w 2400 -s 1.5); fi
   npx -y @mermaid-js/mermaid-cli@11 -p "$cfg" -i "$src" -o "../${name}.png" "${size[@]}" -b white -q
   echo "rendered ${name}.png"
 done

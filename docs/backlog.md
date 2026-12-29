@@ -13,7 +13,6 @@ In order inside each milestone. **Priority** is MoSCoW. **Size:** S = 1 day or l
 | # | Card | Priority | Size | Requirements |
 |------|----------------------------------------|-----------|--------|----------------------|
 | | **[M4 Final submission](https://github.com/AbubakerChemingui/sahti/milestone/1)** | | | |
-| [#46](https://github.com/AbubakerChemingui/sahti/issues/46) | Check the UML diagrams against the code | Must | S | — |
 | [#47](https://github.com/AbubakerChemingui/sahti/issues/47) | 👤 Slides: new numbers, then export to PDF | Must | S | — |
 | [#48](https://github.com/AbubakerChemingui/sahti/issues/48) | 👤 Ethics reflection, proposal and honesty statement in my own words | Must | S | — |
 | [#49](https://github.com/AbubakerChemingui/sahti/issues/49) | 👤 Try the app on a real phone; Arabic read by a native speaker | Must | S | NFR-13, FR-38 |

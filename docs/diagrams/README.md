@@ -16,6 +16,53 @@ Every diagram has its **source text** in [`src/`](src/) (Mermaid, `.mmd`) and a 
 | ER diagram — database schema | [d8_er.png](d8_er.png) | [src/d8_er.mmd](src/d8_er.mmd) | [SDD §4.1](../reference/SDD.md) |
 | Screen flow | [d9_screens.png](d9_screens.png) | [src/d9_screens.mmd](src/d9_screens.mmd) | [SDD §5.1](../reference/SDD.md) |
 
+**As built, drawn from the code** by `python scripts/uml_from_code.py`. A test fails when they no longer match it.
+
+| UML diagram | Image | Source |
+|---|---|---|
+| **Component diagram** — every module of the backend and what it imports | [d11_components_built.png](d11_components_built.png) | [src/d11_components_built.mmd](src/d11_components_built.mmd) |
+| **Class diagram** — classes with their fields, and the modules of functions of the engine | [d12_classes_built.png](d12_classes_built.png) | [src/d12_classes_built.mmd](src/d12_classes_built.mmd) |
+| **Database** — the tables that the app creates, with what is sealed or hashed | [d13_database_built.png](d13_database_built.png) | [src/d13_database_built.mmd](src/d13_database_built.mmd) |
+
 The same Mermaid text is also embedded in the SDD and in `architecture.md`, so GitHub draws it inline. When you change a diagram, change the `.mmd` file and the embedded copy in the same PR.
 
 Mermaid has no native use-case notation: in `d0_use_cases`, actors are round nodes, use cases are ovals inside the system boundary, and «include» / «extend» are labelled dashed arrows.
+
+## Design and code
+
+The diagrams d0 to d10 show the design of version 1: an Android app and trained models. The code keeps its roles, with three differences:
+
+- **The engine is written as functions and not as classes.** A consultation is a dictionary that goes in and comes out; nothing is kept between two calls. So a role of the design is a function here, and an interface with one implementation is not written.
+- **The two AI parts are simple stand-ins** with the same inputs and outputs ([ADR 0004](../decisions/0004-mvp-web-client-and-technical-choices.md)).
+- **The database stores a consultation as one sealed record** and not as one row for each answer ([ADR 0014](../decisions/0014-data-in-a-stolen-database-and-password-reset.md)).
+
+| In the design | In the code (`backend/app/`) | |
+|---|---|---|
+| API layer | `routes/account.py`, `routes/profiles.py`, `routes/consultations.py`, `routes/admin.py`, `gates.py`, `middleware.py`, `errors.py` | Same role |
+| Auth & consent service | `routes/account.py` (`register`, `login`, `give_consent`, `delete_me`), `security.py` (`hash_password`) | Same role |
+| Profile service | `profiles.py` (`validate`, `for_engine`), `routes/profiles.py` (`create_profile`) | Same role |
+| ConsultationOrchestrator | `engine/consultation.py` (`start`, `describe`, `confirm_converted`, `answer`, `undo`) | Functions, no class |
+| ConsultationRepository | `store.py` (`load_consultation`, `commit`) | Functions, no class |
+| DangerSignChecker | `engine/danger.py` (`check_answers`, `scan_text`) | Functions, no class |
+| RedactionService, TextConverter, FineTunedConverter, NumberReader | `engine/reader.py` (`redact`, `convert`, `read_numbers`, `read_temperature`) | Stand-in with keywords; the trained one is [#55](https://github.com/AbubakerChemingui/sahti/issues/55) |
+| TriageService, QuestionSelector, StopPolicy, ScreeningGate | `engine/classifier.py` (`next_step`, `expected_gain`, `missing_screening`) | One module |
+| IllnessClassifier, TrainedClassifier, Calibrator | `engine/classifier.py` (`probabilities`, `classify`) | Stand-in (Bayes); the trained one is [#56](https://github.com/AbubakerChemingui/sahti/issues/56) |
+| ReasonExplainer, UncertainPathSelector | `engine/classifier.py` (`reasons`, `still_likely`, `result_group`) | One module |
+| RuleBasedBaseline | `ml/evaluation/run.py` (`simple_rule`) | For the evaluation only |
+| OutputValidator | — | The stand-ins can only return codes of the data (tested). To write with the trained models |
+| ModelRegistry | `engine/model_registry.py` (`is_compatible`) | One version of the models today |
+| RulesEngine, SafetyFilter and its six filters, DoseBandResolver | `engine/rules.py` (`recommend`, `_rule_blocks`, `_medicine_exclusion`, `_medicine_with_dose`) | The filters are rows of data, applied by one function |
+| ResultAssembler | `engine/consultation.py` (`step_view`, `result_view`) | Functions, no class |
+| Clinical data service | `clinical_service.py` (`ClinicalDataService`) | Same |
+| BundleValidator, RuleFactory | `clinical.py` (`load_files`) | Same role |
+| ClinicalDataSnapshot, Illness, Question, DangerSign, Medicine, DoseRule | `clinical.py` (`Snapshot`, `Illness`, `Question`, `DangerSign`, `Medicine`, `DoseRule`) | Same |
+| SafetyRule, ContraindicationRule, RemedyRule, NaturalRemedy | `clinical.py` (`Rule`, `Remedy`) | One class for both kinds of rules |
+| SafetySuiteRunner | `engine/safety_suite.py` (`coverage`, `run`) | Same role |
+| SnapshotProvider | `clinical_service.py` (`ClinicalDataService`), `state.py` (`Api`) | Inside the service |
+| Repositories + field encryption | `db.py` (`Database`), `vault.py` (`Vault`) | Same role |
+| Audit log, logs and metrics | `audit.py` (`write_audit`), `events.py` (`step_event`), `observability.py` (`emit`, `summarize`) | Same role |
+| Scheduled jobs | `store.py` (`expire_old`) | Done when the data is read: the demo has no scheduler |
+| Email service | `mailer.py` (`Mailer`) | Same role |
+| Android screens, view models, API client | `backend/web/app.js` | Web client first; the Flutter app is [#57](https://github.com/AbubakerChemingui/sahti/issues/57) |
+
+`backend/tests/test_uml_diagrams.py` checks that every file and function of this table exists, and that the sequence diagrams only call endpoints of the API.

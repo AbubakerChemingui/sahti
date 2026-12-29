@@ -38,10 +38,10 @@ Design documents (source of truth for behaviour):
 
 ## 3. Project structure
 
-- `backend/app/` — FastAPI application. Planned modules (SDD §2.3): `auth`, `profiles`, `consultation` (orchestrator), `danger_signs`, `triage` (AI), `rules_engine`, `clinical_data`, `history`, `audit`, `observability`.
+- `backend/app/` — FastAPI application. `main.py` puts it together; `routes/` holds the endpoints by group; `gates.py` says who may call; `store.py` reads and saves; `engine/` is the consultation (danger signs, rules, reader, classifier, safety suite); `clinical.py` is the data; `vault.py` and `security.py` protect it. Where each module of the design (SDD §2.3) ended up: `docs/diagrams/README.md`.
 - `backend/clinical_data/<bundle>/` — clinical data as CSV (`demo_v2`, 20 illnesses, DRAFT; `demo_v1`, the first 5, is kept for the reader bake-off and old consultations). `backend/web/` — MVP web client (ADR 0004).
 - `backend/tests/` — pytest tests, incl. the safety suite `TC-SAFE-*` (SRS §16.2), which runs with the AI replaced by a stub.
-- `ml/` — model training and evaluation, outside the app. `ml/text_reader/`: the text reader bake-off (OQ-07): labelled descriptions, frozen split, metrics, Colab notebook.
+- `ml/` — model training and evaluation, outside the app. `ml/text_reader/`: the text reader bake-off (OQ-07): labelled descriptions, frozen split, metrics, Colab notebook. `ml/evaluation/`: accuracy, calibration and fairness of the two AI parts of the app (`docs/responsible-ai.md`).
 - `mobile/` — Flutter app (to be generated).
 - `docs/` — architecture, decisions (ADRs), setup, changelog; `reference/` holds the full requirements and design documents.
 - `scripts/` — setup, docs check, structure generator.

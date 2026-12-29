@@ -97,18 +97,22 @@ Every diagram's source text and PNG are listed in [`diagrams/README.md`](diagram
 
 ## 3. Key modules
 
-| Module (planned package) | Responsibility | Requirements | Lives in |
+| Module of the design | Responsibility | Requirements | In `backend/app/` |
 |---|---|---|---|
-| API layer | Auth check, consent/disclaimer gates, schema validation, rate limits, error format | NFR-08, SEC-01 – SEC-09 | `backend/app/routes/`, `gates.py`, `errors.py`, `middleware.py` |
-| `auth` | Accounts (email + password), tokens, consent, disclaimer, deletion | FR-01 – FR-05 | `backend/app/auth/` |
-| `profiles` | Patient profiles, encrypted health fields, uncertain child weight | FR-06 – FR-12, FR-44 | `backend/app/profiles/` |
-| `consultation` | Orchestrator: every answer → store → danger check → next step; pending confirmations; undo | FR-13 – FR-23, FR-41 – FR-43, FR-47 | `backend/app/consultation/` |
-| `danger_signs` | Deterministic danger signs, danger words, age rule; persistent notice | FR-14, FR-17, FR-18, FR-42, AI-09 | `backend/app/danger_signs/` |
-| `triage` (AI) | Redaction, text reader, classifier, screening gate, stop rule, question selection, reasons | AI-01 – AI-20, FR-16, FR-21, FR-47 | `backend/app/triage/` |
-| `rules_engine` | Safety filters, dose bands, remedies, uncertain path, prescription patterns, remedies first | FR-22, FR-24 – FR-34, FR-43, FR-45, FR-46 | `backend/app/rules_engine/` |
-| `clinical_data` | Bundle import, validation, activation gate (DRAFT, coverage, model compatibility, safety suite) | FR-39, FR-40, NFR-15, NFR-16 | `backend/app/clinical_data/` |
-| `history`, `audit`, `observability` | Past consultations; append-only audit; logs and metrics without personal data | FR-35 – FR-37, FR-40, NFR-09 | `backend/app/…` |
-| Mobile app | Screens SCR-02 – SCR-15, RTL Arabic, current-question cache | FR-38, NFR-11 – NFR-14 | `mobile/` |
+| API layer | Auth check, consent/disclaimer gates, schema validation, rate limits, error format | NFR-08, SEC-01 – SEC-09 | `routes/`, `gates.py`, `errors.py`, `middleware.py`, `schemas.py` |
+| `auth` | Accounts (email + password), tokens, consent, disclaimer, deletion | FR-01 – FR-05 | `routes/account.py`, `security.py`, `limits.py`, `mailer.py` |
+| `profiles` | Patient profiles, encrypted health fields, uncertain child weight | FR-06 – FR-12, FR-44 | `profiles.py`, `routes/profiles.py`, `terms.py` |
+| `consultation` | Orchestrator: every answer → store → danger check → next step; pending confirmations; undo | FR-13 – FR-23, FR-41 – FR-43, FR-47 | `engine/consultation.py`, `routes/consultations.py`, `store.py` |
+| `danger_signs` | Deterministic danger signs, danger words, age rule; persistent notice | FR-14, FR-17, FR-18, FR-42, AI-09 | `engine/danger.py` |
+| `triage` (AI) | Redaction, text reader, classifier, screening gate, stop rule, question selection, reasons | AI-01 – AI-20, FR-16, FR-21, FR-47 | `engine/reader.py`, `engine/classifier.py` |
+| `rules_engine` | Safety filters, dose bands, remedies, uncertain path, prescription patterns, remedies first | FR-22, FR-24 – FR-34, FR-43, FR-45, FR-46 | `engine/rules.py` |
+| `clinical_data` | Bundle import, validation, activation gate (DRAFT, coverage, model compatibility, safety suite) | FR-39, FR-40, NFR-15, NFR-16 | `clinical.py`, `clinical_service.py`, `engine/safety_suite.py` |
+| `history`, `audit`, `observability` | Past consultations; append-only audit; logs and metrics without personal data | FR-35 – FR-37, FR-40, NFR-09 | `routes/consultations.py`, `audit.py`, `events.py`, `observability.py`, `vault.py` |
+| Mobile app | Screens SCR-02 – SCR-15, RTL Arabic, current-question cache | FR-38, NFR-11 – NFR-14 | `backend/web/` today; the Flutter app is [#57](https://github.com/AbubakerChemingui/sahti/issues/57) |
+
+The picture of these files and of their dependencies is drawn from the code: ![Components as built](diagrams/d11_components_built.png)
+
+Where each class of the design ended up: [design and code](diagrams/README.md#design-and-code).
 
 ## 4. Data model
 

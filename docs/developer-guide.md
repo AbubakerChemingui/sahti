@@ -20,7 +20,9 @@ Everything a developer needs to work on Sahti's backend and web client: architec
 - **Client–server.** The MVP client is a web app (`backend/web/`, plain HTML/CSS/JS) served by the backend. The v1 client will be a Flutter Android app ([ADR 0004](decisions/0004-mvp-web-client-and-technical-choices.md)).
 - **Backend:** a FastAPI modular monolith, REST JSON under `/api/v1`, with SQLite for the demo and PostgreSQL from the pilot. No database-specific SQL.
 
-![Component diagram](diagrams/d1_components.png)
+![Component diagram, drawn from the code](diagrams/d11_components_built.png)
+
+More pictures, and where each class of the design ended up: [diagrams](diagrams/README.md).
 
 | File | Layer | Responsibility |
 |---|---|---|
@@ -121,7 +123,8 @@ The OpenAPI contract has its own test: `test_openapi_contract.py` fails while `d
   2. run `python -m app.admin_cli import <folder>`: it lists every error with file, row and column;
   3. activate. Activation is refused unless the safety suite passes at 100 %.
   Never present data as VALIDATED without a pharmacist's review (`docs/clinical-review/`).
-- **Change a diagram:** edit `docs/diagrams/src/<name>.mmd` and the embedded copy in the SDD or `architecture.md`. Then run `scripts/render_diagrams.sh` and commit the PNG.
+- **Add or move a module, a class or a table:** run `python scripts/uml_from_code.py`, then `scripts/render_diagrams.sh`. A test fails until then.
+- **Change a diagram of the design:** edit `docs/diagrams/src/<name>.mmd` and the embedded copy in the SDD or `architecture.md`. Then run `scripts/render_diagrams.sh` and commit the PNG.
 - **Record a decision:** copy `docs/decisions/TEMPLATE.md` to the next number.
 - **Update the user-guide screenshots:** see the header of `scripts/capture_user_guide.js`.
 
