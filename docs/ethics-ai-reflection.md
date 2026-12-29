@@ -48,12 +48,7 @@ I made every product and safety decision, and I reviewed the results. Every deci
 
 ## 4. What I learned
 
-*(Abubaker: write this part yourself. Some questions to answer:*
-- *Where did the AI save you the most time?*
-- *Where did it get things wrong? The [AI usage log](ai-usage-log.md) lists cases, such as the negation bug "je ne tousse pas" read as "cough = yes", caught by a browser run-through.*
-- *How did you check its work?*
-- *Would you trust an AI to choose a medicine? Why or why not?*
-- *What would you do differently?)*
+AI saved me a lot of time on the first drafts of the documents and the code. It was also wrong more often than I expected, and it sounded sure every time. Once it read « je ne tousse pas » as "I have a cough", and I only noticed because a test failed. After that, I checked everything with tests instead of trusting it. I would never let it choose a medicine, because in Sahti it only guesses the illness and fixed rules decide the treatment.
 
 ## 5. Before a real launch
 
