@@ -310,7 +310,7 @@ async function api(method, path, body, key, retried) {
 }
 
 /* What a screen reads before it is drawn. The last button pressed wins: when another screen was asked for meanwhile,
-   the reply is dropped in the same way. A change that was sent (POST, PUT…) is never dropped. */
+   the reply is dropped in the same way. The reply to an answer never is: it can hold a danger sign or the result. */
 async function read(path) {
   const mine = NAV.visit;
   try {
@@ -435,6 +435,18 @@ function render(html, opts = {}) {
   }
 }
 
+/* A screen that could not be read. No network, or the server is down: it says so and offers to try again, and the
+   sign-in is kept. Anything else, such as a profile deleted on another device: the home screen. */
+const unreachable = (ex) => !ex.status || ex.status >= 500;
+function notOpened(ex) {
+  if (!unreachable(ex)) { history.replaceState(history.state, "", "#/"); return home(); }   // "back" must not lead there again
+  S.route = ""; if (S.me) mainNav(); else nav([[t("logout"), "logout", "out"]]);
+  render(`<h1>${esc(t("offlineTitle"))}</h1><p class="lead">${esc(t("offline"))}</p>
+    <div class="actions"><button class="btn lg" type="button" id="retry">${esc(t("retry"))}</button></div>`);
+  const retry = document.getElementById("retry");
+  retry.onclick = () => busy(retry, openCurrent);
+}
+
 /* Opens the screen of the address that is already there: it does not write the address again. */
 function fromAddress(screen, ...args) {
   NAV.applying = true;
@@ -451,7 +463,7 @@ async function applyPath(path) {
     try { await loadMe(); } catch (ex) { if (mine === NAV.visit) throw ex; }
     if (mine !== NAV.visit) return;   // another address was asked for meanwhile
   }
-  if (S.me.disclaimerVersionAcknowledged !== S.me.currentDisclaimerVersion) return disclaimerGate(() => applyPath(path));
+  if (S.me.disclaimerVersionAcknowledged !== S.me.currentDisclaimerVersion) return disclaimerGate(openCurrent);
   if (a === "settings") return fromAddress(settings);
   if (a === "profile") return b === "new" ? fromAddress(profileEditor, null, c === "CHILD" ? "CHILD" : "SELF") : fromAddress(profileEditor, b);
   if (a === "history" && b) return fromAddress(historyList, b);
@@ -480,7 +492,7 @@ window.addEventListener("popstate", (e) => {
   NAV.kind = "pop";
   NAV.popScroll = (e.state && e.state.scroll) || 0;
   closeModal();   // the browser's back button leaves the screen that the window was about
-  applyPath(currentPath()).catch(() => fromAddress(home));
+  applyPath(currentPath()).catch(notOpened);
 });
 
 /* §14.2 / US-10: the message in the user's language and, for a refused field, its name in that language too. The
@@ -1118,11 +1130,11 @@ function ageText(months) {
 async function home() {
   S.route = "home"; setPath("/"); mainNav(); hideDanger(); S.seenDanger = [];
   let data;
-  try { data = await read("/profiles"); } catch (ex) { render(`<p class="error">${esc(ex.message)}</p>`); return; }
+  try { data = await read("/profiles"); } catch (ex) { if (unreachable(ex)) return notOpened(ex); render(`<p class="error">${esc(ex.message)}</p>`); return; }
   const expired = data.items.flatMap((p) => p.expiredConsultations.map((e) =>
     `<div class="note info">${icon("clock")}<span>${esc(t("expired").replace("{d}", fmtDate(e.startedAt)))}</span></div>`));
   const consentBox = S.me && !S.me.consentActive
-    ? `<div class="note info">${icon("info")}<div>${esc(t("consentMissing"))}<div class="actions" style="margin-top:8px"><button class="btn" id="consent">${esc(t("giveConsent"))}</button></div></div></div>` : "";
+    ? `<div class="note info">${icon("info")}<div>${esc(t("consentMissing"))}<p class="error" id="consent-err" role="alert"></p><div class="actions" style="margin-top:8px"><button class="btn" id="consent">${esc(t("giveConsent"))}</button></div></div></div>` : "";
   const cards = data.items.map((p) => `<article class="person">
       <div class="avatar" aria-hidden="true">${esc((p.fullName || "?").trim().charAt(0).toUpperCase())}</div>
       <h2 data-flip-id="person-${p.profileId}">${esc(p.fullName)}</h2>
@@ -1142,8 +1154,16 @@ async function home() {
   document.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => profileEditor(b.dataset.edit));
   const addSelf = document.getElementById("add-self"); if (addSelf) addSelf.onclick = () => profileEditor(null, "SELF");
   document.getElementById("add-child").onclick = () => profileEditor(null, "CHILD");
-  const consent = document.getElementById("consent");
-  if (consent) consent.onclick = async () => { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); disclaimerGate(home); };
+  bindConsent(() => disclaimerGate(home));
+}
+
+/* FR-04: the consent, when the account does not have it (home and settings). */
+function bindConsent(then) {
+  const btn = document.getElementById("consent");
+  if (btn) btn.onclick = () => busy(btn, async () => {
+    try { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); } catch (ex) { return showError("#consent-err", ex); }
+    then();
+  });
 }
 
 // ------------------------------------------------------------------ SCR-05 profile editor
@@ -1234,10 +1254,12 @@ function termPicker(field, kind, saved, quick) {
 async function profileEditor(profileId, relation, missing = []) {
   S.route = "profile"; setPath(profileId ? "/profile/" + profileId : "/profile/new/" + relation); mainNav();
   let p = { relation, sex: "", smokingStatus: "NEVER", alcoholUse: "NONE", allergies: [], conditions: [], medications: [] };
-  if (profileId) p = await read("/profiles/" + profileId);
-  relation = p.relation;
   const quick = {};
-  for (const [field, kind] of LISTS) quick[field] = (await read("/reference/terms?kind=" + kind)).items.filter((x) => x.quick);
+  try {
+    if (profileId) p = await read("/profiles/" + profileId);
+    for (const [field, kind] of LISTS) quick[field] = (await read("/reference/terms?kind=" + kind)).items.filter((x) => x.quick);
+  } catch (ex) { return notOpened(ex); }
+  relation = p.relation;
   const opt = (values, current) => values.map((v) => `<option value="${v}" ${current === v ? "selected" : ""}>${esc(t(v))}</option>`).join("");
   const triOpt = (current) => ["NO", "YES", "NOT_SURE"].map((v) => `<option value="${v}" ${current === v ? "selected" : ""}>${esc(t(v === "NOT_SURE" ? "notSure" : v.toLowerCase()))}</option>`).join("");
   const listHtml = ([field]) => `<fieldset class="panel picker"><legend>${esc(t(field))}</legend>
@@ -1538,7 +1560,7 @@ async function resultScreen(cid, notice) {
   S.route = "result"; setPath("/result/" + cid, { replace: /^\/(consult|start)\//.test(currentPath()) }); mainNav();
   let r;
   if (notice) showDanger({ ...notice, newSigns: [] });   // 190 / 198 at once, before the result has loaded
-  try { r = await read(`/consultations/${cid}/result`); } catch (ex) { await showDanger(notice); render(`<p class="error">${esc(ex.message)}</p>`); return; }
+  try { r = await read(`/consultations/${cid}/result`); } catch (ex) { await showDanger(notice); if (unreachable(ex)) return notOpened(ex); render(`<p class="error">${esc(ex.message)}</p>`); return; }
   if (notice && r.resultType !== "REFERRAL_DANGER") await showDanger(notice);
   if (r.dangerNotice) showDanger({ ...r.dangerNotice, newSigns: [] }); else hideDanger();
   const isResult = r.resultType === "ILLNESS" || r.resultType === "UNCERTAIN";
@@ -1568,6 +1590,7 @@ async function resultScreen(cid, notice) {
     ${r.exclusions.length ? `<h2 class="section-title">${icon("ban")} ${esc(t("notOffered"))}</h2><div class="panel"><ul class="excluded">${r.exclusions.map(excl).join("")}</ul></div>` : ""}
     <h2 class="section-title">${icon("clock")} ${esc(t("followUp"))}</h2><p>${esc(r.followUp)}</p>`}
     <p class="disclaimer">${esc(r.disclaimer)}<br><span class="small">${esc(t("dataVersion"))} <span class="num">${esc(r.dataVersion || "")} (${esc(r.dataStatus || "")}) · ${esc(fmtDate(r.startedAt))}</span></span></p>
+    <p class="error" id="err" role="alert"></p>
     ${r.status === "AWAITING_ACK" ? `<button class="btn block lg" id="ack">${esc(t("understood"))}</button>` : `<button class="btn block lg secondary" id="home">${esc(t("newConsult"))}</button>`}`);
   // One orchestrated moment: the confidence bar fills, then the advice arrives in order (remedies first).
   if (anim() && isResult) {
@@ -1576,7 +1599,12 @@ async function resultScreen(cid, notice) {
       .from(".reveal > *", { y: 16, autoAlpha: 0, duration: 0.4, stagger: 0.06, clearProps: "transform,opacity,visibility" }, "-=0.4");
   }
   const ack = document.getElementById("ack");
-  if (ack) ack.onclick = () => busy(ack, async () => { await api("POST", `/consultations/${cid}/acknowledgement`, {}); home(); });
+  if (ack) ack.onclick = () => busy(ack, async () => {
+    try { await api("POST", `/consultations/${cid}/acknowledgement`, {}); } catch (ex) {
+      if (ex.code !== "E-CONS-005") return showError("#err", ex);   // else it is done already: only its reply was lost
+    }
+    home();
+  });
   const back = document.getElementById("home");
   if (back) back.onclick = home;
 }
@@ -1597,7 +1625,8 @@ async function historyList(p) {
       ${c.status === "COMPLETED" || c.status === "AWAITING_ACK" ? `<button class="btn secondary" data-open="${c.consultationId}">${esc(t("open"))}</button>` : ""}
       ${c.status === "IN_PROGRESS" ? `<button class="btn" data-resume="${c.consultationId}">${esc(t("resume"))}</button>` : ""}</li>`;
   };
-  const first = await load(1);
+  let first;
+  try { first = await load(1); } catch (ex) { return notOpened(ex); }
   render(`<h1>${esc(t("historyTitle"))}</h1><p class="lead history-who" data-flip-id="person-${p.profileId}">${esc(p.fullName)}</p>
     <div class="panel">${first.total ? `<ul class="history"></ul>` : `<p class="muted">${esc(t("noHistory"))}</p>`}</div>
     <p class="error" id="err" role="alert"></p>
@@ -1632,13 +1661,12 @@ function settings() {
     <div class="panel"><h2 class="panel-title">${esc(t("passwordShort"))}</h2><p class="muted">${esc(t("pwPanel"))}</p>
       <button class="btn secondary" id="change-pw">${esc(t("changePw"))}</button><p class="error" id="pw-err" role="alert"></p></div>
     <div class="panel"><h2 class="panel-title">${esc(t("consentTitle"))}</h2>
-      ${S.me && S.me.consentActive ? `<p class="muted" style="margin-bottom:0">${esc(t("consentOn"))}</p>` : `<p class="muted">${esc(t("consentMissing"))}</p><button class="btn" id="consent">${esc(t("giveConsent"))}</button>`}</div>
+      ${S.me && S.me.consentActive ? `<p class="muted" style="margin-bottom:0">${esc(t("consentOn"))}</p>` : `<p class="muted">${esc(t("consentMissing"))}</p><p class="error" id="consent-err" role="alert"></p><button class="btn" id="consent">${esc(t("giveConsent"))}</button>`}</div>
     <div class="panel"><h2 class="panel-title">${esc(t("deleteAccount"))}</h2><p class="muted">${esc(t("deleteHelp"))}</p>
       ${passwordField("passwordShort", "current-password")}<p class="error" id="err" role="alert"></p>
       <button class="btn danger" id="del">${esc(t("deleteAccount"))}</button></div>`);
   bindLang(() => { mainNav(); settings(); });
-  const consent = document.getElementById("consent");
-  if (consent) consent.onclick = () => busy(consent, async () => { await api("POST", "/me/consent", { textVersion: "c-1", granted: true }); await loadMe(); settings(); });
+  bindConsent(settings);
   const change = document.getElementById("change-pw");
   change.onclick = () => busy(change, async () => {
     try { reset(S.me.email, await api("POST", "/auth/password-reset-requests", { email: S.me.email })); } catch (ex) { showError("#pw-err", ex); }
@@ -1746,17 +1774,12 @@ function initFrameMeter() {
   requestAnimationFrame(tick);
 }
 
-/* A failed first request (no network, server down) does not end the sign-in: the tokens are kept, so the screen says
-   what happened and offers to try again instead of showing the sign-up page. */
+/* A failed first request does not end the sign-in: the tokens are kept, and the sign-up page is not shown. */
 async function openCurrent() {
   const path = currentPath();
-  try { await applyPath(path); } catch (e) {
+  try { await applyPath(path); } catch (ex) {
     if (!S.token) { NAV.kind = "initial"; signup(); return; }
-    S.route = ""; nav([[t("logout"), "logout", "out"]]);
-    render(`<h1>${esc(t("offlineTitle"))}</h1><p class="lead">${esc(t("offline"))}</p>
-      <button class="btn lg" type="button" id="retry">${esc(t("retry"))}</button>`);
-    const retry = document.getElementById("retry");
-    retry.onclick = () => busy(retry, openCurrent);
+    notOpened(ex);
   }
 }
 

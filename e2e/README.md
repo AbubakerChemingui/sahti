@@ -10,7 +10,7 @@ They cover what the Python tests cannot see:
 | `device-review` | phone, tablet and computer sizes, touch targets, deleting a profile |
 | `disclaimer` | the disclaimer gate, in French and Arabic |
 | `home-screen` | the name and the icon on a phone's home screen |
-| `hostile` | no network, two tabs, wrong values, the keyboard, large text |
+| `hostile` | no network, two tabs or devices, wrong values, the keyboard, large text |
 | `idempotency` | the client's `Idempotency-Key` and its retries |
 | `own-words`, `what-you-wrote` | what someone writes in their own words, and the emergencies in it |
 | `page-policy` | every screen works under the security policy of the page |

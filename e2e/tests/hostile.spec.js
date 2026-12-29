@@ -111,3 +111,65 @@ test("a very long word and very large text stay on the screen", async ({ page, c
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   expect((await page.locator(".skip").boundingBox()).y + (await page.locator(".skip").boundingBox()).height).toBeLessThanOrEqual(0);
 });
+
+test("a screen that cannot be read says so, and the button opens the one that was asked for", async ({ page, context, request }) => {
+  test.setTimeout(60_000);
+  const account = await register(request);
+  await api(request, "POST", "/profiles", { ...ADULT, fullName: "Amel Test" }, account.accessToken);
+  await signedIn(context, account);
+  await page.goto("/#/");
+  await expect(page.locator(".person")).toBeVisible();
+  for (const [button, opened] of [["[data-edit]", "#delete"], ["[data-history]", ".history-who"]]) {
+    await context.setOffline(true);
+    await page.click(button);
+    await expect(page.locator("#retry")).toBeVisible({ timeout: 15000 });   // the app tries again for 7 seconds first
+    await expect(page.locator("h1")).toHaveText("Pas de connexion");
+    await expect(page.locator('#nav [data-nav="home"]')).toBeVisible();
+    await context.setOffline(false);
+    await page.click("#retry");
+    await expect(page.locator(opened)).toBeVisible();
+    await page.click('#nav [data-nav="home"]');
+    await expect(page.locator(".person")).toBeVisible();
+  }
+});
+
+test("a profile deleted on another device leads to the home screen, not to « Pas de connexion »", async ({ page, context, request }) => {
+  const account = await register(request);
+  await api(request, "POST", "/profiles", { ...ADULT, fullName: "Amel Test" }, account.accessToken);
+  const child = await api(request, "POST", "/profiles", CHILD, account.accessToken);
+  await signedIn(context, account);
+  await page.goto("/#/");
+  await expect(page.locator(".person")).toHaveCount(2);
+  await api(request, "DELETE", "/profiles/" + child.profileId, undefined, account.accessToken);
+  await page.click(`[data-edit="${child.profileId}"]`);
+  await expect(page.locator(".person")).toHaveCount(1);
+  await page.goto(`/#/profile/${child.profileId}`);
+  await page.reload();   // an address kept in the browser
+  await expect(page.locator(".person")).toHaveCount(1);
+});
+
+test("« J'ai compris » without a network says so, and a lost reply does not block it", async ({ page, context, request }) => {
+  const account = await register(request);
+  const { profileId } = await api(request, "POST", "/profiles", ADULT, account.accessToken);
+  const { consultationId } = await api(request, "POST", "/consultations", { profileId }, account.accessToken);
+  await signedIn(context, account);
+  await page.goto(`/#/consult/${consultationId}`);
+  await page.fill("#txt", "je vomis du sang");
+  await page.click("#send");
+  await page.click("[data-v=YES]");
+  await expect(page.locator("#ack")).toBeVisible();
+  let presses = 0;
+  await page.route("**/acknowledgement", async (route) => {
+    presses++;
+    if (presses === 2) await route.fetch();   // the server does it, and only its reply is lost
+    return presses < 3 ? route.abort("failed") : route.continue();
+  });
+  for (const press of [1, 2]) {
+    await page.click("#ack");
+    await expect.poll(() => presses).toBe(press);
+    await expect(page.locator("#err")).toContainText("Connexion perdue");
+    await expect(page.locator("#ack")).toBeEnabled();
+  }
+  await page.click("#ack");   // the server answers that this consultation is finished
+  await expect(page.locator(".person")).toBeVisible();
+});
