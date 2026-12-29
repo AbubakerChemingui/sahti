@@ -10,9 +10,7 @@ the design (SDD); docs/diagrams/README.md says where each design class ended up.
 from __future__ import annotations
 
 import ast
-import os
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -159,23 +157,22 @@ def classes(trees: dict) -> str:
 def database() -> str:
     """The tables that the app creates in an empty database."""
     from app.db import Database
-    with tempfile.TemporaryDirectory() as folder:
-        db = Database("sqlite:///" + os.path.join(folder, "uml.db"))
-        tables = [r["name"] for r in db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
-        lines = ["%% Database as built. Written by scripts/uml_from_code.py, not by hand.",
-                 "%% A stolen copy of the file shows no \"sealed\" value and no \"hashed\" one (ADR 0014).", "erDiagram"]
-        columns = {t: db.all(f"PRAGMA table_info({t})") for t in tables}
-        owners = {"user_id": "users", "profile_id": "profiles", "consultation_id": "consultations"}
-        for table in tables:
-            lines += [f"  {owners[c['name']]} ||--o{{ {table} : has" for c in columns[table] if c["name"] in owners]
-        lines.append("  clinical_versions ||--|{ clinical_files : has")
-        for table in tables:
-            lines.append(f"  {table} {{")
-            for c in columns[table]:
-                mark = " " + ", ".join(word for word, is_one in (("PK", c["pk"]), ("FK", c["name"] in owners)) if is_one)
-                secret = ' "sealed"' if c["name"].endswith("_enc") else ' "hashed"' if c["name"] in HASHED else ""
-                lines.append(f"    {(c['type'] or 'TEXT').lower()} {c['name']}{mark.rstrip()}{secret}")
-            lines.append("  }")
+    db = Database("sqlite:///:memory:")
+    tables = [r["name"] for r in db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+    lines = ["%% Database as built. Written by scripts/uml_from_code.py, not by hand.",
+             "%% A stolen copy of the file shows no \"sealed\" value and no \"hashed\" one (ADR 0014).", "erDiagram"]
+    columns = {t: db.all(f"PRAGMA table_info({t})") for t in tables}
+    owners = {"user_id": "users", "profile_id": "profiles", "consultation_id": "consultations"}
+    for table in tables:
+        lines += [f"  {owners[c['name']]} ||--o{{ {table} : has" for c in columns[table] if c["name"] in owners]
+    lines.append("  clinical_versions ||--|{ clinical_files : has")
+    for table in tables:
+        lines.append(f"  {table} {{")
+        for c in columns[table]:
+            mark = " " + ", ".join(word for word, is_one in (("PK", c["pk"]), ("FK", c["name"] in owners)) if is_one)
+            secret = ' "sealed"' if c["name"].endswith("_enc") else ' "hashed"' if c["name"] in HASHED else ""
+            lines.append(f"    {(c['type'] or 'TEXT').lower()} {c['name']}{mark.rstrip()}{secret}")
+        lines.append("  }")
     return "\n".join(lines) + "\n"
 
 

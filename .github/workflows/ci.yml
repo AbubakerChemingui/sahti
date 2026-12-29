@@ -117,6 +117,15 @@ jobs:
       - name: All tests
         run: .\.venv\Scripts\python -m pytest
 
+      - name: Browser tests
+        working-directory: e2e
+        env:
+          SAHTI_E2E_PYTHON: ..\.venv\Scripts\python
+        run: |
+          npm ci
+          npx playwright install chromium
+          npx playwright test
+
   # The web client in a real browser (Chromium) against a live server on a throwaway database: e2e/README.md.
   # A job of its own, so a browser failure is told apart from a Python one; it runs alongside `checks`.
   browser:
