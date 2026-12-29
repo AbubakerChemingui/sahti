@@ -11,15 +11,15 @@ This page maps every item of the course's submission checklist and grading rubri
 | # | Required | Where | Status |
 |---|---|---|---|
 | 1 | Git repo URL with commit/PR history | <https://github.com/AbubakerChemingui/sahti> · [pull requests](https://github.com/AbubakerChemingui/sahti/pulls?q=is%3Apr) | ✅ |
-| 2 | Project proposal PDF + backlog | [proposal.pdf](proposal.pdf) (source: [proposal.md](proposal.md)): stories, acceptance criteria, MoSCoW, NFRs, methodology, estimates · [backlog.md](../backlog.md) (live status per story, with the tests that check it) | ✅ (author confirms §6 and §7) |
+| 2 | Project proposal PDF + backlog | [proposal.pdf](proposal.pdf) (source: [proposal.md](proposal.md)): stories, acceptance criteria, MoSCoW, NFRs, methodology, estimates · [backlog.md](../backlog.md) (live status per story, with the tests that check it) | ✅ |
 | 3 | UML diagrams: images + PlantUML/Mermaid files | [diagrams/README.md](../diagrams/README.md): use-case, component, deployment, 3 class, 3 sequence, ER, screen flow, and three drawn from the code (components, classes, database); PNG and source text (PlantUML or Mermaid) for each; [design and code](../diagrams/README.md#design-and-code) compared, checked by a test | ✅ |
 | 4 | Working code with tests & CI passing | `backend/` (FastAPI) + `backend/web/` (client) · more than 1,800 pytest tests + 75 Playwright browser tests, on Linux and on Windows · [CI workflow](../../.github/workflows/ci.yml) · run it: [README](../../README.md#getting-started) | ✅ |
 | 5 | Refactor & optimization report with metrics | [refactor-optimization-report.md](../refactor-optimization-report.md) | ✅ |
 | 6 | Documentation (README, API, developer) | [README](../../README.md) · [API (OpenAPI 3.1)](../api/openapi.json) · [developer guide](../developer-guide.md) · [user guide](../user-guide.md) · [architecture](../architecture.md) · [setup](../setup.md) · [ADRs](../decisions/) | ✅ |
 | 7 | AI usage log (tools, prompts, direct outputs flagged) | [ai-usage-log.md](../ai-usage-log.md) · [Lab 4 prompt log](../assignments/lab4-ai-first-coding/prompt_log.md) · [interview log](../reference/interview-log.md) | ✅ |
-| 8 | Final presentation slides and recorded demo | [slides.pdf](slides.pdf) (14 slides) · Demo: [demo script](defense-prep.md#demo-script-5-minutes) | ✅ slides · ⏳ the author records the demo if the defense is remote |
+| 8 | Final presentation slides and recorded demo | [slides.pdf](slides.pdf) (14 slides) · Demo: [demo script](defense-prep.md#demo-script-5-minutes) | ✅ slides · the demo is shown live, the defense is in person |
 | 9 | Signed academic honesty statement | [academic-honesty-statement.md](academic-honesty-statement.md) | ⏳ author signs |
-| — | Ethics & AI usage reflection (1–2 pages) | [ethics-ai-reflection.md](../ethics-ai-reflection.md) · with the facts in [responsible-ai.md](../responsible-ai.md): model card, fairness measurements, data sheet, checklist | ⏳ author rewrites the draft |
+| — | Ethics & AI usage reflection (1–2 pages) | [ethics-ai-reflection.md](../ethics-ai-reflection.md) · with the facts in [responsible-ai.md](../responsible-ai.md): model card, fairness measurements, data sheet, checklist | ✅ drafted by AI, read and approved by the author; section 4 in his own words |
 
 ## 2. Grading rubric → evidence
 
@@ -35,8 +35,7 @@ This page maps every item of the course's submission checklist and grading rubri
 ## 3. Before you submit (author's checklist)
 
 - [ ] Confirm or reject [ADR 0012](../decisions/0012-text-reader-base-model.md) (base model of the text reader).
-- [ ] Rewrite [ethics-ai-reflection.md](../ethics-ai-reflection.md) in your own words, and fill in §4 *What I learned*.
-- [ ] Check proposal §6 (methodology) and §7 (estimates); then run `python scripts/build_proposal_pdf.py` if you changed them.
+- [x] [Ethics reflection](../ethics-ai-reflection.md) read and approved, §4 *What I learned* written (30 December).
+- [x] Proposal §6 (methodology) and §7 (estimates) checked (30 December).
 - [ ] Sign the [academic honesty statement](academic-honesty-statement.md); scan it or sign it as a PDF.
-- [ ] Record the demo following the [demo script](defense-prep.md#demo-script-5-minutes) (only if the defense is remote).
-- [ ] Rehearse the [defense questions](defense-prep.md#likely-defense-questions).
+- [ ] Rehearse the [live demo](defense-prep.md#demo-script-5-minutes) and the [defense questions](defense-prep.md#likely-defense-questions).

@@ -14,9 +14,10 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **Fixed without a network:** four buttons (« Modifier », « Historique », « Ajouter un enfant », « J'ai compris ») said nothing when the network stayed lost. They now say so and offer to try again. A profile deleted on another device no longer shows « Pas de connexion ».
 - **Added:** the slides as `docs/submission/slides.pdf`, and `Sahti_submission.pdf`, every document of the course's list in one file (`scripts/build_submission_pdf.py`).
 - **Changed:** the use-case diagram is drawn with PlantUML, in the standard notation. The other design diagrams are twice as sharp.
+- **By the author (2026-12-30):** section 4 of the ethics reflection, "What I learned", in his own words; the rest of it read and approved; the way of working and the estimates of the proposal checked.
 - **Corrected in the documents:** the README named 5 illnesses instead of 20, and the defence notes nine fatal signs instead of thirteen. The RE, SRS, SDD and decisions carry their real version and date, and their links open on GitHub.
 
-### Safer when the illness is not in the list (2026-12-27, `I11-Q14`, waits for the owner)
+### Safer when the illness is not in the list (2026-12-30, `I11-Q14`, accepted by the owner)
 
 - **83 % of the simulated people with another illness are now sent to a doctor** (71 % before, target 90 %), and a third fewer see a medicine. Two settings of `demo_v2` changed: `outOfScopePrior` 0.30 (0.10 before) and `outOfScopeStop` 90 (70 before).
 - **The price:** the known illnesses are named 2 points less often (83.3 % and 85.0 %); these people get "see a doctor". Eyes that itch without being red are sent to a doctor.

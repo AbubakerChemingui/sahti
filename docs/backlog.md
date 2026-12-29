@@ -13,9 +13,9 @@ In order inside each milestone. **Priority** is MoSCoW. **Size:** S = 1 day or l
 | # | Card | Priority | Size | Requirements |
 |------|----------------------------------------|-----------|--------|----------------------|
 | | **[M4 Final submission](https://github.com/AbubakerChemingui/sahti/milestone/1)** | | | |
-| [#48](https://github.com/AbubakerChemingui/sahti/issues/48) | 👤 Ethics reflection, proposal and honesty statement in my own words | Must | S | — |
+| [#48](https://github.com/AbubakerChemingui/sahti/issues/48) | 👤 Sign the honesty statement | Must | S | — |
 | [#49](https://github.com/AbubakerChemingui/sahti/issues/49) | 👤 Try the app on a real phone; Arabic read by a native speaker | Must | S | NFR-13, FR-38 |
-| [#50](https://github.com/AbubakerChemingui/sahti/issues/50) | 👤 Rehearse the defence and record the demo | Must | S | — |
+| [#50](https://github.com/AbubakerChemingui/sahti/issues/50) | 👤 Rehearse the defence and the live demo | Must | S | — |
 | | **[M5 Data reviewed by a pharmacist](https://github.com/AbubakerChemingui/sahti/milestone/2)** | | | |
 | [#51](https://github.com/AbubakerChemingui/sahti/issues/51) | 👤 Review session with the pharmacist | Must | L | NFR-23, OQ-01 – OQ-05 |
 | [#52](https://github.com/AbubakerChemingui/sahti/issues/52) | Decide the substance-use question | Should | S | FR-44, OQ-17 |
