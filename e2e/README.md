@@ -1,6 +1,6 @@
 # Browser tests
 
-These tests drive the web client in Chromium against a live server ([ADR 0009](../docs/decisions/0009-browser-tests-and-lint.md)). CI runs them in its `browser` job.
+These tests drive the web client in Chromium against a live server ([ADR 0009](../docs/decisions/0009-browser-tests-and-lint.md)). CI runs them on Linux in its `browser` job, and on Windows in its `windows` job.
 
 They cover what the Python tests cannot see:
 

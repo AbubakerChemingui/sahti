@@ -241,6 +241,7 @@ scripts
 scripts/build_proposal_pdf.py
 scripts/build_review_form.py
 scripts/build_review_pack.py
+scripts/build_submission_pdf.py
 scripts/build_web.py
 scripts/capture_user_guide.js
 scripts/check-docs.sh
