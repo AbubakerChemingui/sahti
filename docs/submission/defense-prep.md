@@ -63,6 +63,10 @@
   - It was checked by tests first; the safety suite gates data activation.
   - Each PR passes CI, and I tried it in a real browser. That browser run-through caught a real bug: the keyword reader read "je ne tousse pas" as "cough: yes".
   - Everything is in the [AI usage log](../ai-usage-log.md).
+- **Does it work on another computer?**
+  Yes. On every change, GitHub installs it on a clean Windows computer with the README's commands, starts it, and runs every test there. The same tests run on Linux. The first time, ten tests failed on Windows, and the fault was in the tests, not in the app.
+- **Did a test ever find something you had not seen?**
+  Yes, in the last days. A browser test failed on a slower computer. The app was at fault: on a slow network, the screen of the button pressed first could come back over the one pressed after it. Now the last one pressed wins. To check it, a script pressed buttons at random and compared the screen with its address: 13 wrong screens in 47 checks before, none in 209 after.
 - **What's your biggest technical debt?**
   It was `main.py`: 1,312 lines, with every endpoint inside one function. It is now 15 modules (report §9). The generated OpenAPI file stayed identical byte for byte, and 401 random visits (14,317 requests) gave the same replies before and after. What is left is `clinical.py`: about 700 lines that hold the whole bundle format (report §5).
 - **What did the optimization actually gain?**
