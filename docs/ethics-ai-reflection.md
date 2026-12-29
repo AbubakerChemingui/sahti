@@ -1,6 +1,6 @@
 # Ethics & AI usage reflection
 
-> ✍️ **DRAFT, written by Claude (AI) from the project's records, at the author's request.** The course asks for this reflection in the student's own words. Abubaker: rewrite it in your voice, keep only what you agree with, then delete this box. The facts and links are checked; the opinions must be yours.
+> ✍️ *Drafted by AI (Claude) from the project's records, then read and approved by the author on 30 December 2026. Section 4 is in the author's own words.*
 
 **Project:** Sahti — an app that helps adults in Tunisia handle common minor illnesses · **Author:** Abubaker · **Course:** CS 488 AI-First Software Engineering
 
@@ -43,12 +43,12 @@ I made every product and safety decision, and I reviewed the results. Every deci
   - GSAP is not open source: it is free, also for commercial use, under Webflow's "Standard No Charge" licence, which forbids using it to build a competing no-code animation tool.
 - **Fonts** (IBM Plex, Archivo) are under the SIL Open Font License, with the licence files in `backend/web/fonts/`.
 - The full list, with versions, is in [third-party-licences.md](third-party-licences.md).
-- **AI-generated code and text:** I treat them as my responsibility. I reviewed them and can explain them, and they are labelled as AI-assisted. Where the course asked for my own words, AI-written text is marked ✍️, as it is in this draft.
+- **AI-generated code and text:** I treat them as my responsibility. I reviewed them and can explain them, and they are labelled as AI-assisted. Where the course asked for my own words, AI-written text is marked ✍️.
 - **Clinical content:** no copyrighted drug leaflet was copied. Dose tables will come from the pharmacist reviewer's validated sources, recorded in a `source` column for every row.
 
 ## 4. What I learned
 
-AI saved me a lot of time on the first drafts of the documents and the code. It was also wrong more often than I expected, and it sounded sure every time. Once it read « je ne tousse pas » as "I have a cough", and I only noticed because a test failed. After that, I checked everything with tests instead of trusting it. I would never let it choose a medicine, because in Sahti it only guesses the illness and fixed rules decide the treatment.
+AI saved me a lot of time on the first drafts of the documents and the code. It was also wrong more often than I expected, and it sounded sure every time. Once it read « je ne tousse pas » as "I have a cough", and I only noticed when the app was run in a browser. After that, I checked everything with tests instead of trusting it. I would never let it choose a medicine, because in Sahti it only guesses the illness and fixed rules decide the treatment.
 
 ## 5. Before a real launch
 

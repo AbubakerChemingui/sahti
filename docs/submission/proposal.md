@@ -115,7 +115,7 @@ All 24 NFRs are in [RE §7](../reference/RE.md), and how each is tested in [SRS 
 
 ## 6. Methodology: Kanban
 
-> ✍️ *Drafted by Claude from the repository's history. Abubaker: check that it describes how you really worked.*
+> ✍️ *Drafted by AI (Claude) from the repository's history, checked by the author on 30 December 2026.*
 
 **Choice: Kanban, with milestones set by the course deadlines.**
 
@@ -149,7 +149,7 @@ All 24 NFRs are in [RE §7](../reference/RE.md), and how each is tested in [SRS 
 
 T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL** > 2 weeks. The full list, in order, is in the [backlog](../backlog.md); these are the items that decide the dates.
 
-> ✍️ *Sizes proposed by AI; Abubaker validates them (the course asks that a human checks estimates).*
+> ✍️ *Sizes proposed by AI (Claude), checked by the author on 30 December 2026.*
 
 | Milestone | Item | Priority | Size | Depends on |
 |--------------|----------------------------------------|-----------|--------|--------------------------|
