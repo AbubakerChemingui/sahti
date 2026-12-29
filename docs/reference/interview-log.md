@@ -4,11 +4,11 @@ created: 2026-11-02
 ---
 # RE — Interview Log
 
-Elicitation interview held in chat. Claude acts as business analyst; Abubaker is the product owner and, for now, the **only stakeholder source**. Every requirement in [[RE — Requirements Elicitation Document]] cites an answer ID from this log (e.g. `I1-Q2`), a lab, or a marked assumption.
+Elicitation interview held in chat. Claude acts as business analyst; Abubaker is the product owner and, for now, the **only stakeholder source**. Every requirement in [RE](RE.md) cites an answer ID from this log (e.g. `I1-Q2`), a lab, or a marked assumption.
 
 ## Kickoff statements — 2026-11-02
 - **K1:** Sahti is an AI-first engineering course project; the goal is to scale it into a real product later.
-- **K2:** Rebuild from scratch; only the idea and scope carry over (see [[Decision — Rebuild from scratch]]).
+- **K2:** Rebuild from scratch; only the idea and scope carry over (see *Decision — Rebuild from scratch*).
 - **K3 (scope, presented and not corrected):** adults with emphasis on 40+; the AI interviews the user and suggests the likely illness; a deterministic rules engine (no AI) has the final say on every medicine.
 
 ## Round 1 — 2026-11-02
@@ -33,13 +33,13 @@ Elicitation interview held in chat. Claude acts as business analyst; Abubaker is
 - **Exact doses for children** are weight- and age-dependent and are the highest-risk output of the system. Needs a validated dosing source and a decision on a minimum age.
 - **Dose timing** ("after breakfast" etc.) differs per medicine; it must come from the medicine's data, not one generic schedule.
 - **Natural remedies** need a source too; some are unsafe for certain groups (e.g. infants, pregnancy, some conditions).
-- **"Everything is on the internet"** — not reliably. Doses must come from official medicine information (product leaflet / SmPC) and the official Tunisian list of authorised medicines, then be checked by a pharmacist. Random websites are not acceptable for doses. Candidate sources noted in [[Sahti — Open Questions]].
+- **"Everything is on the internet"** — not reliably. Doses must come from official medicine information (product leaflet / SmPC) and the official Tunisian list of authorised medicines, then be checked by a pharmacist. Random websites are not acceptable for doses. Candidate sources noted in *Sahti — Open Questions*.
 - **18+ operator rule** implies the app needs a way to state who the patient is (self vs. child) and the child's age/weight when a parent answers.
 - **Single stakeholder** → every clinical rule needs later validation by a pharmacist or doctor; recorded as a risk.
 
 ## Round 2 — Approvals — 2026-11-02
 
-Approval of the assumptions and proposed decisions listed in [[SRS — Software Requirements and System Specification#19.7 Requires stakeholder approval]].
+Approval of the assumptions and proposed decisions listed in [SRS](SRS.md) §19.7.
 
 | ID | Item | Answer | Status |
 |---|---|---|---|
@@ -111,7 +111,7 @@ Approval of the assumptions and proposed decisions listed in [[SRS — Software 
 
 ## Round 4 — Architecture decisions — 2026-11-03
 
-From [[SDD — Architecture Decisions and Quality Scenarios]].
+From [Decisions and quality scenarios](decisions-and-quality-scenarios.md).
 
 | ID | Decision | Answer | Status |
 |---|---|---|---|
@@ -123,7 +123,7 @@ From [[SDD — Architecture Decisions and Quality Scenarios]].
 
 ## Round 5 — Consistency audit answers — 2026-11-03
 
-From [[SDD — Consistency Audit 1]].
+From *SDD — Consistency Audit 1*.
 
 | ID | Item | Answer | Status |
 |---|---|---|---|
@@ -144,7 +144,7 @@ From [[SDD — Consistency Audit 1]].
 
 ## Round 6 — Independent design-phase evaluation — 2026-11-03
 
-From [[SDD — Evaluation Run 1]] (EV1), produced in a fresh session with [[Prompt — Architecture Evaluation (Design Phase)]].
+From *SDD — Evaluation Run 1* (EV1), produced in a fresh session with *Prompt — Architecture Evaluation (Design Phase)*.
 
 | ID | Item | Answer | Status |
 |---|---|---|---|
@@ -162,12 +162,12 @@ From [[SDD — Evaluation Run 1]] (EV1), produced in a fresh session with [[Prom
 | I6-Q10 | "More than N days → see a doctor" rule per illness | **Yes** (N set by the clinical reviewer). | ✅ Approved (SRS §8.7 rule 10) |
 
 ### Analyst notes on round 6
-- Every EV1 finding was checked against the documents before fixing (an evaluator can be wrong): all 17 contradictions and the F-findings were confirmed at their cited lines. Outcome per finding: [[SDD — Evaluation Run 1]] §3.
+- Every EV1 finding was checked against the documents before fixing (an evaluator can be wrong): all 17 contradictions and the F-findings were confirmed at their cited lines. Outcome per finding: *SDD — Evaluation Run 1* §3.
 - EV1 came from the same model family that wrote the design, so it is not an independent human review (EV1's own disclosure).
 
 ## Round 7 — Product owner's own design review — 2026-11-03
 
-Walk-throughs with [[Prompt — Owner Review (Walk-through)]] (first-time user, parent in Arabic, danger sign in own words, returning user). Findings logged in SDD §8.3 as RV-27 – RV-35.
+Walk-throughs with *Prompt — Owner Review (Walk-through)* (first-time user, parent in Arabic, danger sign in own words, returning user). Findings logged in SDD §8.3 as RV-27 – RV-35.
 
 | ID | Item | Answer | Status |
 |---|---|---|---|
@@ -234,5 +234,3 @@ After testing the app by hand, the owner asked for "every possible" recognised i
 | I11-Q12 | Ibuprofen 200 mg was shown as "morning, midday, evening" **and** "at least 8 h between two doses", which nobody can follow (found on 2026-12-27) | **6 hours** (owner, 2026-12-27), the interval of the official leaflet. The dose stays 1 tablet, 3 times a day, 3 days at most. A test now refuses a schedule that cannot be followed | ✅ Demo data, still DRAFT; the pharmacist confirms |
 | I11-Q13 | "make sure the data of the users is protected emails passwords medical records all of them and the user could reset his password after getting a verification by his email" (owner, 2026-12-27) | **Yes to both.** Emails are sealed too, and nothing in a stolen database can be guessed. A forgotten password is changed with a code sent by email. *Analyst's choices:* 8 digits, 15 minutes, 5 tries, 3 codes an hour; the most common passwords are refused; without a mailbox the message goes to a folder on the computer. See ADR 0014. This resolves the rest of OQ-13 | ✅ Implemented; the owner sets the real mailbox |
 | I11-Q3 | Searching while typing | *Analyst's choice:* a new request, API-30, with the text in its body and its own limit of 240 per minute | 🟡 Implemented; owner to confirm |
-
-Back to [[Sahti — Home]].

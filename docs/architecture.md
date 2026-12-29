@@ -1,6 +1,6 @@
 # Architecture
 
-> Living summary of the Lab 4/5 design. The full design is [reference/SDD.md](reference/SDD.md) (v0.6) and the decisions are in [reference/decisions-and-quality-scenarios.md](reference/decisions-and-quality-scenarios.md). When code and this file disagree, fix one of them in the same PR.
+> Living summary of the Lab 4/5 design. The full design is [reference/SDD.md](reference/SDD.md) (v0.7) and the decisions are in [reference/decisions-and-quality-scenarios.md](reference/decisions-and-quality-scenarios.md). When code and this file disagree, fix one of them in the same PR.
 
 ## 1. Overview
 

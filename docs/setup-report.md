@@ -1,6 +1,6 @@
 # Lab 6 — Setup Report
 
-**Project:** Sahti (صحتك) · **Date:** 2026-11-03 · **Course:** CS 488 — AI-First Software Engineering
+**Project:** Sahti (صحتي) · **Date:** 2026-11-03 · **Course:** CS 488 — AI-First Software Engineering
 
 ## 1. Repository and members
 

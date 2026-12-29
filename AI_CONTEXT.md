@@ -8,7 +8,7 @@
 
 ## 1. Project summary
 
-**Name:** Sahti (صحتك — "your health")
+**Name:** Sahti (صحتي — "my health")
 **One-liner:** An Android app that helps adults in Tunisia handle the 20 most common minor illnesses for themselves or their children (2–17). It shows natural remedies first, then safe over-the-counter medicines with exact doses, and a clear "see a doctor" whenever something is serious, unclear or out of scope.
 **Primary users:** adults 18+ in Tunisia (emphasis 40+, many non-technical, weak 3G internet), in French or Modern Standard Arabic; parents answer for children.
 **The AI-assisted component:** two models run on the project's own server:
@@ -91,4 +91,4 @@ Design documents (source of truth for behaviour):
 
 ---
 
-_Last updated: 2026-11-03 by Abubaker (with Claude). Review at the start of every work session._
+_Last updated: 2026-12-29 by Abubaker (with Claude). Review at the start of every work session._

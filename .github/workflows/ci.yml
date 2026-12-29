@@ -69,7 +69,7 @@ jobs:
         if: ${{ hashFiles('requirements.txt') != '' }}
         run: pytest docs/assignments/lab4-ai-first-coding
 
-      # Course requirement: coverage >= 60 %. The backend is at about 94 %; the gate is 90 % so a drop is caught early.
+      # Course requirement: coverage >= 60 %. The backend is at about 95 %; the gate is 90 % so a drop is caught early.
       - name: Coverage gate on the whole backend
         if: ${{ hashFiles('requirements.txt') != '' }}
         run: coverage report --include='backend/app/*' --fail-under=90
@@ -87,6 +87,35 @@ jobs:
       # --- Docs reminder (always runs, never fails the build) -----------------
       - name: Docs reminder
         run: bash scripts/check-docs.sh
+
+  # The same tests on Windows, where the app is developed and shown, with the commands of the README.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python -m pip install -r requirements.txt
+
+      - name: Start the app and open it
+        run: |
+          $app = Start-Process -PassThru -NoNewWindow .\.venv\Scripts\python -ArgumentList "-m uvicorn app.main:app --app-dir backend --port 8001"
+          foreach ($try in 1..30) { Start-Sleep 1; try { $health = Invoke-RestMethod http://127.0.0.1:8001/api/v1/health; break } catch { } }
+          $health
+          if ($health.status -ne "ok") { throw "the app did not start" }
+          if ((Invoke-WebRequest http://127.0.0.1:8001/).StatusCode -ne 200) { throw "the page did not open" }
+          Stop-Process $app.Id
+
+      - name: All tests
+        run: .\.venv\Scripts\python -m pytest
 
   # The web client in a real browser (Chromium) against a live server on a throwaway database: e2e/README.md.
   # A job of its own, so a browser failure is told apart from a Python one; it runs alongside `checks`.

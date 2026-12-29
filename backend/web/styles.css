@@ -377,7 +377,7 @@ body.is-landing .topbar { background: var(--paper); border-bottom-color: transpa
 .hero2 { min-height: calc(100svh - 100px); display: grid; grid-template-rows: 1fr auto; padding-top: 24px; overflow: hidden; }
 .hero2-grid { display: grid; gap: 24px; align-items: center; }
 @media (min-width: 900px) { .hero2-grid { grid-template-columns: 1.4fr .6fr; } }
-.hero2 h1 { font-size: clamp(3.2rem, 7.8vw, 9.5rem); line-height: .94; letter-spacing: -.01em; margin: 0; font-stretch: 68%; text-transform: uppercase; }
+.hero2 h1 { font-size: clamp(3.2rem, 7.8vw, 7rem); line-height: .94; letter-spacing: -.01em; margin: 0; font-stretch: 68%; text-transform: uppercase; }
 [dir=rtl] .hero2 h1 { font-size: clamp(2.8rem, 7.5vw, 7.5rem); line-height: 1.1; text-transform: none; }
 .hero2 h1 .g { color: var(--cross-ink); }
 .hero2 .lede { max-width: 44ch; font-size: 1.12rem; color: var(--muted); margin: 28px 0 0; }
@@ -406,13 +406,14 @@ body.is-landing .topbar { background: var(--paper); border-bottom-color: transpa
 .box-cross { width: 44px; height: 44px; background: var(--cross); clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); }
 .box-name { font-family: var(--display); font-stretch: 66%; font-weight: 800; font-size: calc(var(--w) * .3); line-height: .85; text-transform: uppercase; align-self: end; }
 .box-name small { display: block; font-family: var(--font); font-weight: 700; font-size: .3em; line-height: 1.3; margin: 8px 0 10px; letter-spacing: 0; text-transform: none; }
-.box-meta { display: flex; justify-content: space-between; border-top: 1px solid var(--ink); padding-top: 8px; margin-top: 12px; font-family: var(--mono); font-size: .75rem; letter-spacing: .06em; }
+.box-meta { display: flex; gap: 1.6em; border-top: 1px solid var(--ink); padding-top: 8px; margin-top: 12px; font-family: var(--mono); font-size: .75rem; letter-spacing: .06em; }
 .shadow3d { position: absolute; bottom: 4%; width: 60%; height: 40px; background: radial-gradient(closest-side, rgba(15,31,26,.35), transparent); filter: blur(6px); }
 
-/* the stamp: green cross ringed by rotating mono text */
-.stamp { position: absolute; width: 132px; height: 132px; inset-inline-end: 0; bottom: 2%; z-index: 3; }
+/* the stamp: a sticker on the corner of the box, a green cross ringed by rotating mono text */
+.stamp { position: absolute; width: 132px; height: 132px; inset-inline-end: 0; bottom: 2%; z-index: 3; border-radius: 50%; background: var(--paper); }
+@media (max-width: 1199px) { .stamp { width: 104px; height: 104px; } }   /* a smaller box: the lot number stays readable */
 .stamp svg { width: 100%; height: 100%; overflow: visible; }
-.stamp text { font-family: var(--mono); font-size: 12px; letter-spacing: .6px; fill: var(--ink); text-transform: uppercase; }
+.stamp text { direction: ltr; font-family: var(--mono); font-size: 12px; letter-spacing: .6px; fill: var(--ink); text-transform: uppercase; }
 .stamp .ring { transform-origin: 70px 70px; }
 
 /* Chapter 2 — the notice (pinned signature) */
@@ -502,7 +503,7 @@ body.is-landing .topbar { background: var(--paper); border-bottom-color: transpa
 [dir=rtl] .join-form input[dir=ltr] { text-align: right; }
 .form-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
 .wordmark { margin-top: clamp(96px, 12vw, 160px); border-top: 1.5px solid var(--ink); padding: 24px 0 16px; overflow: hidden; }
-.wordmark .big { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: clamp(5rem, 22vw, 22rem); line-height: .78; text-transform: uppercase; }
+.wordmark .big { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: clamp(5rem, 22vw, 22rem); line-height: .78; text-transform: uppercase; padding-bottom: .1em; /* the dots of ي */ }
 .wordmark .big span:last-child { font-family: var(--font); font-weight: 700; font-size: .42em; line-height: 1; }
 .wordmark .foot { display: grid; gap: 12px; margin-top: 20px; color: var(--muted); font-size: .9rem; }
 .wordmark .foot span { max-width: 70ch; }
@@ -510,7 +511,7 @@ body.is-landing .topbar { background: var(--paper); border-bottom-color: transpa
 
 @media (max-width: 767px) {
   .stage { height: 52vh; }
-  .stamp { width: 104px; height: 104px; top: 0; }
+  .stamp { top: 0; }
   .notice-pin { height: auto; padding: 96px 0 64px; }
   .notice-head { position: static; padding: 0 16px 32px; }
   .notice-stage { perspective: none; height: auto; }

@@ -4,7 +4,7 @@ created: 2026-11-03
 ---
 # Model Selection — Text Reader (OQ-07)
 
-**Decision this enables:** choose the base model to fine-tune for reading own-words descriptions (French + MSA) into question-bank answers — open question OQ-07 ([[SRS — Software Requirements and System Specification]] §19, [[SDD — Architecture Decisions and Quality Scenarios]] ADR-04).
+**Decision this enables:** choose the base model to fine-tune for reading own-words descriptions (French + MSA) into question-bank answers — open question OQ-07 ([SRS](SRS.md) §19, [Decisions and quality scenarios](decisions-and-quality-scenarios.md) ADR-04).
 **Labels:** FACT (with source) · INFERENCE · ASSUMPTION · RECOMMENDATION · [ESTIMATE] (method stated) · [UNKNOWN].
 **Status (2026-12-13):** §5 steps 1–2 done in the repository (`ml/text_reader/`): 300 draft descriptions, test set frozen before any training, keyword-reader baseline measured. Steps 3–6 run on 2026-12-13: mmBERT-base precision 0.922 FR / 0.925 MSA (gap 0.33 points), recall 0.547; XLM-R-base 0.819 / 0.839, recall 0.507. By the decision rule, mmBERT-base, proposed in `docs/decisions/0012-text-reader-base-model.md`; step 7 (ADR-04, OQ-07) waits for the owner's confirmation.
 
@@ -93,5 +93,3 @@ Effort [ESTIMATE, from task count, not measured]: 1 day to write and label 300 d
 - [Qwen3 4B — licence, languages, release date](https://thegtmdirectory.com/models/qwen-qwen3/qwen3-4b)
 - [Qwen3: 119 languages and dialects (DEV Community, AI-generated article)](https://dev.to/projedefteri/qwen3-hybrid-thinking-and-superior-performance-in-119-languages-proje-defteri-56d2)
 - [15 Best Lightweight Language Models Worth Running in 2026 — Prem AI](https://www.premai.io/blog/best-lightweight-language-models-worth-running/)
-
-Back to [[Sahti — Home]] · [[SDD — Architecture Decisions and Quality Scenarios]]
