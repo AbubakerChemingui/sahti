@@ -309,6 +309,19 @@ async function api(method, path, body, key, retried) {
   }
 }
 
+/* What a screen reads before it is drawn. The last button pressed wins: when another screen was asked for meanwhile,
+   the reply is dropped in the same way. A change that was sent (POST, PUT…) is never dropped. */
+async function read(path) {
+  const mine = NAV.visit;
+  try {
+    const data = await api("GET", path);
+    return mine === NAV.visit ? data : await new Promise(() => {});
+  } catch (ex) {
+    if (mine !== NAV.visit) await new Promise(() => {});
+    throw ex;
+  }
+}
+
 async function send(method, path, body, key, retried) {
   const headers = { "Content-Type": "application/json", "Accept-Language": S.lang };   // errors in the screen's language, also before the sign-in
   if (S.token) headers.Authorization = "Bearer " + S.token;
@@ -341,15 +354,17 @@ async function send(method, path, body, key, retried) {
    - consultation steps: a short forward slide;
    - reduced motion: instant swap.
    The new screen is interactive immediately; the ghost has pointer-events: none. */
-const NAV = { kind: "initial", flip: null, popScroll: 0, applying: false };
+const NAV = { kind: "initial", flip: null, popScroll: 0, applying: false, visit: 0 };   // visit: changes each time a screen is asked for
 const DESKTOP = () => window.matchMedia("(min-width: 768px)").matches;
 
 function currentPath() { return (location.hash || "#/").slice(1) || "/"; }
 
 /* Record the screen in the history (hash routes, so hard refresh and deep links work with the server serving "/"). */
 function setPath(path, { replace = false } = {}) {
-  if (NAV.kind === "pop" || NAV.applying) return;
+  if (NAV.applying) return;
+  NAV.visit++;
   if (currentPath() === path) return;
+  if (NAV.kind === "pop") NAV.kind = "nav";   // another button was pressed before the screen of "back" had loaded
   const state = Object.assign({}, history.state, { scroll: window.scrollY });
   history.replaceState(state, "", location.hash || "#/");
   const method = replace || NAV.kind === "initial" ? "replaceState" : "pushState";
@@ -420,32 +435,37 @@ function render(html, opts = {}) {
   }
 }
 
+/* Opens the screen of the address that is already there: it does not write the address again. */
+function fromAddress(screen, ...args) {
+  NAV.applying = true;
+  try { return screen(...args); } finally { NAV.applying = false; }
+}
+
 /* Resolve a path to a screen (deep links, hard refresh, back/forward). */
 async function applyPath(path) {
   const [, a, b, c] = path.split("/");
-  NAV.applying = true;
-  try {
-    if (a === "reset") return reset();
-    if (!S.token) return a === "login" ? login() : signup();
-    if (!S.me) await loadMe();
-    if (S.me.disclaimerVersionAcknowledged !== S.me.currentDisclaimerVersion) return disclaimerGate(() => applyPath(path));
-    if (a === "settings") return settings();
-    if (a === "profile") return b === "new" ? profileEditor(null, c === "CHILD" ? "CHILD" : "SELF") : profileEditor(b);
-    if (a === "history" && b) return historyList(b);
-    if (a === "result" && b) return resultScreen(b);
-    if (a === "start" && b) {
-      const all = await api("GET", "/profiles");
-      const p = all.items.find((x) => x.profileId === b);
-      return p ? beforeWeStart(p) : home();
-    }
-    if (a === "consult" && b) {
-      const s = await api("GET", "/consultations/" + b);
-      if (s.status === "IN_PROGRESS") { S.seenDanger = (s.step.dangerNotice && s.step.dangerNotice.signCodes) || []; return s.step.canDescribe ? describe(b, s.step) : next(b, s.step); }
-      if (s.status === "ABANDONED") return home();
-      return resultScreen(b);
-    }
-    return home();
-  } finally { NAV.applying = false; }
+  const mine = ++NAV.visit;
+  if (a === "reset") return fromAddress(reset);
+  if (!S.token) return fromAddress(a === "login" ? login : signup);
+  if (!S.me) {
+    try { await loadMe(); } catch (ex) { if (mine === NAV.visit) throw ex; }
+    if (mine !== NAV.visit) return;   // another address was asked for meanwhile
+  }
+  if (S.me.disclaimerVersionAcknowledged !== S.me.currentDisclaimerVersion) return disclaimerGate(() => applyPath(path));
+  if (a === "settings") return fromAddress(settings);
+  if (a === "profile") return b === "new" ? fromAddress(profileEditor, null, c === "CHILD" ? "CHILD" : "SELF") : fromAddress(profileEditor, b);
+  if (a === "history" && b) return fromAddress(historyList, b);
+  if (a === "result" && b) return fromAddress(resultScreen, b);
+  if (a === "start" && b) {
+    const p = (await read("/profiles")).items.find((x) => x.profileId === b);
+    return p ? fromAddress(beforeWeStart, p) : fromAddress(home);
+  }
+  if (a === "consult" && b) {
+    const s = await read("/consultations/" + b);
+    if (s.status === "IN_PROGRESS") { S.seenDanger = (s.step.dangerNotice && s.step.dangerNotice.signCodes) || []; return fromAddress(s.step.canDescribe ? describe : next, b, s.step); }
+    return s.status === "ABANDONED" ? fromAddress(home) : fromAddress(resultScreen, b);
+  }
+  return fromAddress(home);
 }
 
 /* Keep the current entry's scroll position up to date, so back/forward can restore it (debounced, no layout reads). */
@@ -460,7 +480,7 @@ window.addEventListener("popstate", (e) => {
   NAV.kind = "pop";
   NAV.popScroll = (e.state && e.state.scroll) || 0;
   closeModal();   // the browser's back button leaves the screen that the window was about
-  applyPath(currentPath()).catch(() => home());
+  applyPath(currentPath()).catch(() => fromAddress(home));
 });
 
 /* §14.2 / US-10: the message in the user's language and, for a refused field, its name in that language too. The
@@ -535,7 +555,6 @@ function logout() {
 function endSession() {
   signIns++;
   closeModal();
-  NAV.applying = false;   // a screen may have been opening: it will not finish
   S.token = null; S.refresh = null; S.me = null;
   store.set("sahti.token", null); store.set("sahti.refresh", null);
   hideDanger();
@@ -595,8 +614,9 @@ function bindLang(redraw) {
     setLang(b.dataset.lang);
     document.documentElement.classList.add("intro-done");   // the page entrance never replays on a language switch
     NAV.kind = "instant";
+    const here = NAV.visit;
     if (S.token) { try { await api("PATCH", "/me", { language: S.lang }); } catch (e) { /* shown on next call */ } }
-    redraw(inForm);
+    if (here === NAV.visit) redraw(inForm);   // not over a screen opened meanwhile
   }));
 }
 
@@ -1098,7 +1118,7 @@ function ageText(months) {
 async function home() {
   S.route = "home"; setPath("/"); mainNav(); hideDanger(); S.seenDanger = [];
   let data;
-  try { data = await api("GET", "/profiles"); } catch (ex) { render(`<p class="error">${esc(ex.message)}</p>`); return; }
+  try { data = await read("/profiles"); } catch (ex) { render(`<p class="error">${esc(ex.message)}</p>`); return; }
   const expired = data.items.flatMap((p) => p.expiredConsultations.map((e) =>
     `<div class="note info">${icon("clock")}<span>${esc(t("expired").replace("{d}", fmtDate(e.startedAt)))}</span></div>`));
   const consentBox = S.me && !S.me.consentActive
@@ -1214,10 +1234,10 @@ function termPicker(field, kind, saved, quick) {
 async function profileEditor(profileId, relation, missing = []) {
   S.route = "profile"; setPath(profileId ? "/profile/" + profileId : "/profile/new/" + relation); mainNav();
   let p = { relation, sex: "", smokingStatus: "NEVER", alcoholUse: "NONE", allergies: [], conditions: [], medications: [] };
-  if (profileId) p = await api("GET", "/profiles/" + profileId);
+  if (profileId) p = await read("/profiles/" + profileId);
   relation = p.relation;
   const quick = {};
-  for (const [field, kind] of LISTS) quick[field] = (await api("GET", "/reference/terms?kind=" + kind)).items.filter((x) => x.quick);
+  for (const [field, kind] of LISTS) quick[field] = (await read("/reference/terms?kind=" + kind)).items.filter((x) => x.quick);
   const opt = (values, current) => values.map((v) => `<option value="${v}" ${current === v ? "selected" : ""}>${esc(t(v))}</option>`).join("");
   const triOpt = (current) => ["NO", "YES", "NOT_SURE"].map((v) => `<option value="${v}" ${current === v ? "selected" : ""}>${esc(t(v === "NOT_SURE" ? "notSure" : v.toLowerCase()))}</option>`).join("");
   const listHtml = ([field]) => `<fieldset class="panel picker"><legend>${esc(t(field))}</legend>
@@ -1393,7 +1413,7 @@ async function catchUp(cid, ex, stillHere) {
   showError("#err", ex);   // at once: reading the consultation can take seconds on a bad network
   if (!["E-NET-001", "E-CONS-005", "E-CONS-006", "E-VAL-001"].includes(ex.code)) return;   // E-VAL-001: no longer this question
   try {
-    const s = await api("GET", "/consultations/" + cid);
+    const s = await read("/consultations/" + cid);
     if (s.status === "ABANDONED") return home();   // it says that the consultation expired (RV-32)
     if (s.status !== "IN_PROGRESS") return resultScreen(cid);
     if (!stillHere(s.step)) next(cid, s.step);
@@ -1518,7 +1538,7 @@ async function resultScreen(cid, notice) {
   S.route = "result"; setPath("/result/" + cid, { replace: /^\/(consult|start)\//.test(currentPath()) }); mainNav();
   let r;
   if (notice) showDanger({ ...notice, newSigns: [] });   // 190 / 198 at once, before the result has loaded
-  try { r = await api("GET", `/consultations/${cid}/result`); } catch (ex) { await showDanger(notice); render(`<p class="error">${esc(ex.message)}</p>`); return; }
+  try { r = await read(`/consultations/${cid}/result`); } catch (ex) { await showDanger(notice); render(`<p class="error">${esc(ex.message)}</p>`); return; }
   if (notice && r.resultType !== "REFERRAL_DANGER") await showDanger(notice);
   if (r.dangerNotice) showDanger({ ...r.dangerNotice, newSigns: [] }); else hideDanger();
   const isResult = r.resultType === "ILLNESS" || r.resultType === "UNCERTAIN";
@@ -1564,12 +1584,11 @@ async function resultScreen(cid, notice) {
 // ------------------------------------------------------------------ SCR-09 history
 async function historyList(p) {
   if (typeof p === "string") {   // deep link: only the id is known
-    const all = await api("GET", "/profiles");
-    p = all.items.find((x) => x.profileId === p);
-    if (!p) return home();
+    p = (await read("/profiles")).items.find((x) => x.profileId === p);
+    if (!p) return fromAddress(home);
   }
   S.route = "history"; setPath("/history/" + p.profileId); mainNav(); hideDanger();
-  const load = (page) => api("GET", `/profiles/${p.profileId}/consultations?page=${page}`);
+  const load = (page) => read(`/profiles/${p.profileId}/consultations?page=${page}`);
   const row = (c) => {   // an unfinished or expired consultation has no result yet: its status is its title
     const status = t("status" + c.status), title = c.illness || (c.resultType ? t("rt" + c.resultType) : status);
     return `<li>

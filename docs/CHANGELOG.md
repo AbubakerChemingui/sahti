@@ -10,6 +10,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 - **Fixed on Windows:** seven Python tests and three browser tests failed there, never the app. Line endings are now the same on every computer (`.gitattributes`). CI also starts the app with the README's commands and runs every test on Windows.
 - **Fixed on the first page:** on a 1920-pixel screen the title broke into five lines; the round stamp covered a word of the box; its text could not be seen in Arabic; the dots of the Arabic name covered the last line of the page.
+- **Fixed on a slow network:** when two buttons were pressed quickly, the screen of the first could be drawn over the second, under the wrong address. The last one pressed wins now. Five new browser tests (`quick-taps.spec.js`).
 - **Added:** the slides as `docs/submission/slides.pdf`, and `Sahti_submission.pdf`, every document of the course's list in one file (`scripts/build_submission_pdf.py`).
 - **Changed:** the use-case diagram is drawn with PlantUML, in the standard notation. The other design diagrams are twice as sharp.
 - **Corrected in the documents:** the README named 5 illnesses instead of 20, and the defence notes nine fatal signs instead of thirteen. The RE, SRS, SDD and decisions carry their real version and date, and their links open on GitHub.

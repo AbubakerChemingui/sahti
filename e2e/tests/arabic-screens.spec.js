@@ -17,7 +17,7 @@ test("the Arabic screens before the result hold no French word", async ({ page, 
   const account = await register(request, "ar");
   const { profileId } = await api(request, "POST", "/profiles", CHILD, account.accessToken);
   await signedIn(context, account, "ar");
-  for (const [route, ready] of [["/home", ".person"], ["/profile/new/SELF", "#f"], [`/profile/${profileId}`, "#f"],
+  for (const [route, ready] of [["/home", ".person"], ["/profile/new/SELF", "#f"], [`/profile/${profileId}`, "#delete"],
     ["/settings", "[data-lang]"], [`/history/${profileId}`, "h1"], [`/start/${profileId}`, "#w"]]) {
     await page.goto("/#" + route);
     await expect(page.locator(`#app ${ready}`).first()).toBeVisible();
