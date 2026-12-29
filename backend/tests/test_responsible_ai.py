@@ -28,12 +28,19 @@ def test_ai_11_what_the_page_says_fits_the_numbers():
     gaps = [max(v) - min(v) for part in (good, RESULTS["estimatesWrong"]) for v in (
         [g["macroF1"] for g in part["bySex"].values()], [g["macroF1"] for g in part["byAge"].values()])]
     gaps.append(abs(languages["endToEnd"]["fr estimated"]["macroF1"] - languages["endToEnd"]["ar estimated"]["macroF1"]))
-    assert max(gaps) < 0.015 and "the largest gap in macro-F1 is about 1 point" in PAGE
+    assert 0.01 < max(gaps) < 0.025 and "the largest gap in macro-F1 is 2 points" in PAGE
     fewer = languages["reading"]["fr all"]["recall"] - languages["reading"]["ar all"]["recall"]
     assert 4 < fewer < 6 and "It finds 5 % fewer of the answers" in PAGE
     assert good["byIllness"]["COLD"]["right"] < 50 and "Fewer than half of the simulated colds" in PAGE
     missed = 100 - good["outOfScope"]["referred"] - good["outOfScope"]["uncertain"]
-    assert 22 < missed < 30 and "One person out of four is told one of the twenty" in PAGE
+    assert 13 < missed < 16 and "One person out of seven is told one of the twenty" in PAGE
+    at_75 = next(b for b in good["calibration"]["bins"] if b["confidence"] == "70–80 %")
+    assert round(at_75["said"]) == 75 and round(at_75["right"]) == 87 and "the result is right 87 times out of 100" in PAGE
+
+
+def test_i11q14_most_people_with_another_illness_are_sent_to_a_doctor():
+    """FR-19 asks for 90 %. Until a trained classifier reaches it, the settings must not fall back below 80 %."""
+    assert RESULTS["asEstimated"]["outOfScope"]["referred"] >= 80 and RESULTS["estimatesWrong"]["outOfScope"]["referred"] >= 80
 
 
 def test_ai_05_a_simulated_person_goes_through_the_app_and_nothing_of_it_is_changed():

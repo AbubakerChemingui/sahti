@@ -4,7 +4,7 @@ stopTarget,85
 epsilon,0.05
 stillLikelyMass,0.90
 uncertainWeightMarginKg,3
-outOfScopePrior,0.10
+outOfScopePrior,0.30
 feverFrom,38
 highFeverAbove,39
-outOfScopeStop,70
+outOfScopeStop,90

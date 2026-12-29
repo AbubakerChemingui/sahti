@@ -174,7 +174,7 @@ T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL*
 
 The requirements were elicited in an **AI-as-business-analyst interview**:
 
-- Claude asked questions in rounds: seven before the design was frozen (`I1-Q1` … `I7-Q7`), then four during the reviews of the app (`I8-Q1` … `I11-Q13`);
+- Claude asked questions in rounds: seven before the design was frozen (`I1-Q1` … `I7-Q7`), then four during the reviews of the app (`I8-Q1` … `I11-Q14`);
 - it turned vague answers into measurable requirements and flagged conflicts;
 - an independent AI review then checked the design against the requirements.
 
