@@ -1,11 +1,13 @@
 """The 20 illnesses of RE §1.1 as DRAFT data (`demo_v2`), and the engine rules that a longer list needs (I9-Q1 – I9-Q3)."""
 import random
+from dataclasses import replace
 
 import pytest
 
 from app import clinical
 from app.clinical import OUT_OF_SCOPE, load_bundle
 from app.engine import classifier, consultation, danger, reader, rules, safety_suite
+from tests.test_safety_engine import born
 
 SNAP = load_bundle("demo_v2")
 V1 = load_bundle("demo_v1")
@@ -41,11 +43,13 @@ def test_every_generated_safety_case_passes_and_nothing_is_uncovered():
     assert safety_suite.coverage(SNAP) == [] and report["failed"] == [] and report["total"] > 500
 
 
-@pytest.mark.parametrize("name", ["medicines.csv", "dose_rules.csv"])
-def test_no_medicine_or_dose_was_added(name):
-    """The new illnesses only reuse the medicines and doses that were already there."""
-    old, new = (clinical.bundle_files(clinical.BUNDLE_DIR / v)[name] for v in ("demo_v1", "demo_v2"))
-    assert old == new
+def test_no_medicine_or_dose_was_added():
+    """The new illnesses only reuse the medicines and doses that were already there. One number changed on purpose:
+    ibuprofen is spaced by 6 hours, as in its leaflet, not 8 (I11-Q12)."""
+    old, new = (clinical.bundle_files(clinical.BUNDLE_DIR / v) for v in ("demo_v1", "demo_v2"))
+    assert old["medicines.csv"] == new["medicines.csv"]
+    ibuprofen = [replace(b, min_hours_between=6) if b.medicine == "MED_IBU_200" else b for b in V1.dose_rules]
+    assert list(SNAP.dose_rules) == ibuprofen != list(V1.dose_rules)
 
 
 def test_no_contraindication_was_removed():
@@ -128,7 +132,7 @@ def test_a_man_is_never_asked_about_periods():
 
 def test_fr46_a_girl_below_the_age_limit_is_asked_and_referred():
     """SRS FR-46: an age limit must not hide the illness, or the next one's medicines would be shown instead."""
-    state, asked = run({"Q_AREA_BELLY", "Q_PERIOD_CRAMPS", "Q_STOMACH_CRAMPS"}, profile("F", "2016-06-01", 32.0))
+    state, asked = run({"Q_AREA_BELLY", "Q_PERIOD_CRAMPS", "Q_STOMACH_CRAMPS"}, profile("F", born(10), 32.0))
     assert "Q_PERIOD_CRAMPS" in asked
     assert state["result"]["resultType"] == "REFERRAL_OUT_OF_SCOPE" and state["result"]["recommendation"] is None
 

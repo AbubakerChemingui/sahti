@@ -22,6 +22,7 @@ from app.config import Settings
 from app.engine import consultation as cons, reader
 from app.security import verify_password
 from tests.test_api import ADULT, answer_all, keyed, new_profile, register
+from tests.test_safety_engine import born
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = json.loads((ROOT / "docs" / "api" / "openapi.json").read_text(encoding="utf-8"))
@@ -110,7 +111,7 @@ def test_tc_sec_03_health_data_is_unreadable_in_a_raw_copy_of_the_database(clien
                              allergies=[{"freeText": "allergie-zx1"}], allergiesNone=False,
                              conditions=[{"freeText": "maladie-zx2"}], conditionsNone=False,
                              medications=[{"freeText": "medicament-zx3"}], medicationsNone=False)
-    new_profile(client, headers, relation="CHILD", fullName="Bambino Test", dateOfBirth="2018-03-14", sex="M",
+    new_profile(client, headers, relation="CHILD", fullName="Bambino Test", dateOfBirth=born(8), sex="M",
                 weightKg=21.5, pregnancyStatus=None, breastfeedingStatus=None)
     cid = start(client, headers, profile_id)["consultationId"]
     described = client.post(f"/api/v1/consultations/{cid}/description",
@@ -318,7 +319,7 @@ def test_tc_adv_06_names_phones_and_emails_are_removed_before_the_text_reader(cl
     monkeypatch.setattr(reader, "convert", lambda snap, text: seen.append(text) or original(snap, text))
     headers, _ = register(client)
     profile_id = new_profile(client, headers, fullName="Yasmine Belhadj")
-    new_profile(client, headers, relation="CHILD", fullName="Karim Belhadj", dateOfBirth="2018-03-14", sex="M",
+    new_profile(client, headers, relation="CHILD", fullName="Karim Belhadj", dateOfBirth=born(8), sex="M",
                 weightKg=21.5, pregnancyStatus=None, breastfeedingStatus=None)
     cid = start(client, headers, profile_id)["consultationId"]
     text = "Bonjour, ici Yasmine, la maman de karim, j'ai mal à la gorge. Tel 22 345 678, mail yasmine.b@example.tn"

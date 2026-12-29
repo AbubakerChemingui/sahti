@@ -12,6 +12,7 @@ from app import clinical, profiles
 from app.config import Settings
 from app.engine import rules
 from app.main import create_app
+from tests.test_safety_engine import born
 
 ACCOUNT = {"email": "deux@example.tn", "password": "correct-horse-1", "language": "fr", "isAdultConfirmed": True,
            "consent": {"granted": True, "textVersion": "c-1"}, "disclaimerVersion": "d-1"}
@@ -53,7 +54,7 @@ def test_t2_two_saves_at_once_make_one_own_profile(client):
     head = signed_in(client)
     codes = together(lambda: client.post("/api/v1/profiles", json=ADULT, headers=head))
     assert codes == [201] + [400] * 7
-    child = {**ADULT, "relation": "CHILD", "dateOfBirth": "2018-01-01", "weightKg": 25}
+    child = {**ADULT, "relation": "CHILD", "dateOfBirth": born(8), "weightKg": 25}
     assert [client.post("/api/v1/profiles", json=child, headers=head).status_code for _ in range(2)] == [201, 201]
 
 

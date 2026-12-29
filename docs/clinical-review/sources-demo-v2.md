@@ -45,12 +45,12 @@
 - **6 rows deduced:** a medicine taken for an illness that the leaflet names (a diabetes medicine withholds ibuprofen, because diabetes does).
 - **55 rows added as a caution,** with no leaflet behind them.
 
-**Recognised is not "safe".** 46 illnesses, 10 allergies and 284 medicines have `checked = false`: the app knows the name and withholds every medicine, as it does for an unknown text. They are the serious illnesses (cancer, transplant, HIV, dialysis, haemophilia…), the allergens that can be an excipient (peanut, soya, wheat, milk, sesame, sulphites, colourings) and every medicine that was not classified.
+**Recognised is not "safe".** 46 illnesses, 10 allergies and 285 medicines have `checked = false`: the app knows the name and withholds every medicine, as it does for an unknown text. They are the serious illnesses (cancer, transplant, HIV, dialysis, haemophilia…), the allergens that can be an excipient (peanut, soya, wheat, milk, sesame, sulphites, colourings) and every medicine that was not classified.
 
 ## What has a source and what does not
 
 - **From the pages:** main symptoms, danger signs, home care, and which pain relief is advised or advised against.
-- **No new medicine or dose.** `medicines.csv` and `dose_rules.csv` are identical to `demo_v1`; the list that links an illness to its medicines grew, and since 2026-12-26 the contraindications too (see below).
+- **No new medicine or dose.** `medicines.csv` is identical to `demo_v1`. `dose_rules.csv` differs by one number: ibuprofen 200 mg is spaced by **6 hours**, as in [its official leaflet, section 4.2](https://base-donnees-publique.medicaments.gouv.fr/medicament/68337369/extrait), not 8 (`I11-Q12`). The leaflet also allows 1 to 2 tablets and up to 6 a day for an adult; Sahti keeps 1 tablet 3 times a day. The list that links an illness to its medicines grew, and since 2026-12-26 the contraindications too (see below).
 - **A fever that needs a doctor** (`prescription_patterns.csv`, `I11-Q7`): with [constipation](https://www.sante.fr/constipation-de-ladulte), [back pain](https://www.nhs.uk/conditions/back-pain/), [period pain](https://www.msdmanuals.com/fr/accueil/problèmes-de-santé-de-la-femme/troubles-menstruels-et-saignements-utérins-anormaux/crampes-menstruelles), [mouth ulcers](https://www.sante.fr/aphtes) (the page says a high fever) and [insect bites](https://111.wales.nhs.uk/insectbitesandstings/).
 - **Fever limits** (`settings.csv`): a fever from 38 °C, a high fever above 39 °C, the limit that the question of the high fever already names. They are used only to understand a temperature that the patient writes. To confirm.
 - **No source, estimates only:** the symptom probabilities (`symptom_likelihoods.csv`), some age limits and follow-up days, and the level (emergency or urgent) where a page gives several.

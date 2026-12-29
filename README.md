@@ -48,7 +48,7 @@ The deterministic domain core (danger signs, rules engine) never calls the AI. E
 | **Users** | [User guide](docs/user-guide.md) — every screen, with screenshots, in French and Arabic |
 | **Developers** | [Developer guide](docs/developer-guide.md) — architecture, setup, code style, tests, CI, contributing · [Setup](docs/setup.md) · [CONTRIBUTING](CONTRIBUTING.md) |
 | **API** | [`docs/api/openapi.json`](docs/api/openapi.json) (OpenAPI 3.1), also at http://127.0.0.1:8001/docs |
-| Requirements | [Proposal](docs/submission/proposal.md) · [Backlog](docs/backlog.md) · [RE](docs/reference/RE.md) · [SRS](docs/reference/SRS.md) · [Interview log](docs/reference/interview-log.md) |
+| Requirements | [Proposal](docs/submission/proposal.md) · [Backlog](docs/backlog.md) · [Requirements and their tests](docs/traceability.md) · [RE](docs/reference/RE.md) · [SRS](docs/reference/SRS.md) · [Interview log](docs/reference/interview-log.md) |
 | Design | [Architecture](docs/architecture.md) · [SDD](docs/reference/SDD.md) · [UML diagrams](docs/diagrams/README.md) · [ADRs](docs/decisions/) |
 | Quality | [Refactor & optimization report](docs/refactor-optimization-report.md) · [CHANGELOG](docs/CHANGELOG.md) |
 | AI and ethics | [AI usage log](docs/ai-usage-log.md) · [Ethics & AI reflection](docs/ethics-ai-reflection.md) |
@@ -227,6 +227,7 @@ requirements.txt
 ruff.toml
 scripts
 scripts/build_proposal_pdf.py
+scripts/build_review_form.py
 scripts/build_review_pack.py
 scripts/build_web.py
 scripts/capture_user_guide.js
@@ -237,6 +238,7 @@ scripts/metrics_report.py
 scripts/perf
 scripts/print_review_note.js
 scripts/render_diagrams.sh
+scripts/review_form.html
 scripts/setup.sh
 scripts/update-structure.sh
 ```

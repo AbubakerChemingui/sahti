@@ -6,6 +6,14 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Tests of what the patient reads (2026-12-27, [#39](https://github.com/AbubakerChemingui/sahti/issues/39))
+
+- **Ibuprofen is spaced by 6 hours, not 8** (`I11-Q12`): "morning, midday, evening" with 8 hours between two doses cannot be followed, and the official leaflet says 6. DRAFT, for the pharmacist to confirm. A test now refuses a schedule that nobody can follow.
+- **New tests** (`test_what_the_patient_reads.py`, `result-screen.spec.js`): the dose label word by word, the follow-up, the order of the reasons and of the history, a prescription medicine that got into the data, and the result screen compared with what the server decided, in French and Arabic. Parts of the app were broken on purpose first: 15 of 21 such changes went unnoticed; now none does.
+- **No test depends on the date:** the children of the tests are born "8 years ago". The whole suite passes on dates up to 2037.
+- **[Requirements and their tests](traceability.md):** all 91 requirements with their tests, or the issue that says what is missing. A test keeps the page right.
+- **[Backlog](backlog.md):** an ordered list, one GitHub issue per card, four milestones. The proposal and its PDF follow.
+
 ### Added (profile lists, decisions `I11-Q1` – `I11-Q3`, `test_recognised_lists.py`)
 - **Illnesses, allergies and medicines are recognised when they are typed** (FR-11): « Doliprane 500 mg », « HTA », « allergique aux œufs », « السكري ». The lists of `demo_v2` grow from 10 names to 1,020 (136 illnesses, 62 allergies, 822 medicines) with 3,391 other names, among them the brands sold in Tunisia. A misspelt name is proposed (« Vouliez-vous dire »), never chosen. A text saved before is recognised the next time the profile is read.
 - The profile form has a search field with suggestions, usable with the keyboard and a screen reader, and says when an item is unknown or not checked yet.

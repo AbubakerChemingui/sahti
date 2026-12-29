@@ -16,6 +16,7 @@ from app.config import Settings
 from app.engine import model_registry, rules
 from app.main import create_app
 from tests.test_api import keyed, new_profile, register
+from tests.test_safety_engine import born
 
 IMPORTS = "/api/v1/admin/clinical-data/imports"
 
@@ -259,7 +260,7 @@ def test_in_progress_consultations_keep_their_version_and_new_ones_use_the_new_o
     if reply.json()["step"]["type"] == "QUESTION":
         assert not reply.json()["step"]["question"]["text"].startswith("[v2]")  # still the old version
 
-    child = new_profile(client, user, relation="CHILD", dateOfBirth="2018-03-14", sex="M", weightKg=21.5,
+    child = new_profile(client, user, relation="CHILD", dateOfBirth=born(8), sex="M", weightKg=21.5,
                         pregnancyStatus=None, breastfeedingStatus=None)   # the first profile would resume (FR-13)
     fresh = client.post("/api/v1/consultations", json={"profileId": child}, headers=user).json()
     assert fresh["step"]["question"]["text"].startswith("[v2]")
