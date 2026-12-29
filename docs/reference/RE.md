@@ -4,8 +4,8 @@ created: 2026-11-02
 ---
 # RE — Requirements Elicitation Document
 
-**Project:** Sahti (صحتك) — AI health assistant for benign illnesses in Tunisia
-**Version:** 0.4 · **Date:** 2026-11-03 (v0.1: 2026-11-02) · **v0.4:** product owner's own review (LOG round 7, `I7-Q1` – `I7-Q7`): **a danger sign now gives a persistent notice and the consultation continues** (FR-17, FR-18, BR-02, AI-09, AI-17, UC-04, US-05 changed by `I7-Q4`; risk R-17); uncertain child weight (FR-09); expiry notice (FR-23); undo (FR-15); future F-07, F-08 · **v0.3:** independent design-phase evaluation ([[SDD — Evaluation Run 1]], EV1) fixes adopted on the product owner's instruction "fix it" (`I6-Q0`): FR-47 mandatory danger screening; FR-42 confirmation before conversion; AI-16 and OQ-07 updated to the own-server decision (`I4-Q3`); risks R-14 – R-16 · v0.2.1: round 5 answers (FR-46, OQ-04/OQ-13 resolved, CF-08 resolved — photos in v2)
+**Project:** Sahti (صحتي) — AI health assistant for benign illnesses in Tunisia
+**Version:** 0.5 · **Date:** 2026-12-27 (v0.4: 2026-11-03, v0.1: 2026-11-02) · **v0.5:** after the code review, a danger sign that can be fatal ends the consultation (US-05, risk R-17, `I10-Q6`); a forgotten password can be replaced (`I11-Q13`) · **v0.4:** product owner's own review (LOG round 7, `I7-Q1` – `I7-Q7`): **a danger sign now gives a persistent notice and the consultation continues** (FR-17, FR-18, BR-02, AI-09, AI-17, UC-04, US-05 changed by `I7-Q4`; risk R-17); uncertain child weight (FR-09); expiry notice (FR-23); undo (FR-15); future F-07, F-08 · **v0.3:** independent design-phase evaluation (*SDD — Evaluation Run 1*, EV1) fixes adopted on the product owner's instruction "fix it" (`I6-Q0`): FR-47 mandatory danger screening; FR-42 confirmation before conversion; AI-16 and OQ-07 updated to the own-server decision (`I4-Q3`); risks R-14 – R-16 · v0.2.1: round 5 answers (FR-46, OQ-04/OQ-13 resolved, CF-08 resolved — photos in v2)
 **Author:** Abubaker (product owner), with Claude as AI business analyst
 **Status:** Elicited from a single stakeholder. All assumptions reviewed and approved or replaced by the stakeholder on 2026-11-02/03 (interview rounds 2–3). **Not validated by any clinician.**
 
@@ -17,10 +17,10 @@ Every item cites where it came from:
 
 | Tag | Meaning |
 |---|---|
-| `K1`–`K3` | Kickoff statements in [[RE — Interview Log]] |
-| `I1-Q1`–`I1-Q13` | Interview answers, round 1, in [[RE — Interview Log]] |
-| `I2-Q*`, `I3-Q*` | Approvals and decisions, rounds 2–3, in [[RE — Interview Log]] |
-| `LAB` | Required by the course lab ([[Lab — AI-First Requirements Engineering]]) |
+| `K1`–`K3` | Kickoff statements in [Interview log](interview-log.md) |
+| `I1-Q1`–`I1-Q13` | Interview answers, round 1, in [Interview log](interview-log.md) |
+| `I2-Q*`, `I3-Q*` | Approvals and decisions, rounds 2–3, in [Interview log](interview-log.md) |
+| `LAB` | Required by the course lab (*Lab — AI-First Requirements Engineering*) |
 | `ASM-n` | An analyst **assumption**; in v0.2 each one is marked approved, replaced or open in §12. |
 | `DER` | **Inferred** from one or more stakeholder statements; the statements are cited next to it. |
 
@@ -96,7 +96,7 @@ Source: `K1`, `K3`, `I1-Q1`, `I1-Q3`, `I1-Q4`, `I1-Q12`, `I1-Q13`; regulators an
 - **Hosting / database service:** stores accounts, profiles and history (`I1-Q8`). Must cost nothing.
 
 **External organisations / services**
-- DPM (authorised medicines in Tunisia), INPDP (data protection), official medicine information sources (leaflets/SmPC), herbal monograph sources (`I1-Q5`, see [[Sahti — Open Questions]]).
+- DPM (authorised medicines in Tunisia), INPDP (data protection), official medicine information sources (leaflets/SmPC), herbal monograph sources (`I1-Q5`, see *Sahti — Open Questions*).
 - Emergency services, as a phone number shown to the user (`ASM-04`).
 
 **Main interactions**
@@ -504,7 +504,7 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | OQ-04 | Which source will be used for natural remedies? (Definition **resolved** `I5-Q5`: herbal products plus home care such as rest, fluids, steam, gargles.) | FR-31, FR-32 |
 | OQ-05 | What is the exact danger-sign list, and which signs are "emergency" versus "see a doctor soon"? | FR-17, FR-18 |
 | OQ-06 | Is 60 % the right confidence threshold? | FR-22, BR-11 |
-| OQ-07 | Which base model to fine-tune for reading own-words text (candidates mmBERT-base and XLM-R-base, chosen by a bake-off — [[Model Selection — Text Reader]])? *Where it runs is decided: the project's own server (`I4-Q3`).* | AI-16, AI-18, AI-19, NFR-01 |
+| OQ-07 | Which base model to fine-tune for reading own-words text (candidates mmBERT-base and XLM-R-base, chosen by a bake-off — [Model selection](model-selection-text-reader.md))? *Where it runs is decided: the project's own server (`I4-Q3`).* | AI-16, AI-18, AI-19, NFR-01 |
 | OQ-08 | Which free hosting and database will store health data securely? | NFR-04, NFR-07, NFR-24 |
 | OQ-09 | How does the app confirm that a user is actually the parent of a child profile? Is a self-declaration enough? | FR-07 |
 | OQ-10 | How long are consultations kept, and is there an automatic deletion period? | FR-35, NFR-22 |
@@ -593,7 +593,5 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 
 ## Next steps
 1. Answer OQ-13 – OQ-17 when possible.
-2. Design lab (Labs 4–5) from [[SRS — Software Requirements and System Specification]] v0.2.
+2. Design lab (Labs 4–5) from [SRS](SRS.md) v0.2.
 3. Find a clinical reviewer (OQ-01) — required before any real-world use.
-
-Back to [[Sahti — Home]] · Interview: [[RE — Interview Log]]

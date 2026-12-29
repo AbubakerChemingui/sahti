@@ -4,20 +4,22 @@ created: 2026-11-03
 ---
 # SDD — Software Design Document
 
-**Project:** Sahti (صحتك) · **Version:** 0.6 · **Date:** 2026-11-03
+**Project:** Sahti (صحتي) · **Version:** 0.7 · **Date:** 2026-12-27 (v0.6: 2026-11-03)
 **Author:** Abubaker (product owner, sole developer), with Claude as AI software architect
 **Labs:** Lab 4 *Design and Methodology* (IEEE 1016-style SDD) and Lab 5 *Designing Your Own Project's Architecture* — applied to Sahti.
-**Inputs:** [[SRS — Software Requirements and System Specification]] v0.4 · [[RE — Requirements Elicitation Document]] v0.4
+**Inputs:** [SRS](SRS.md) v0.5 · [RE](RE.md) v0.5
 
-> **Decisions and quality scenarios:** [[SDD — Architecture Decisions and Quality Scenarios]] (ADRs, six-part QAS, trade-offs, complexity bill).
+> **Decisions and quality scenarios:** [Decisions and quality scenarios](decisions-and-quality-scenarios.md) (ADRs, six-part QAS, trade-offs, complexity bill).
+>
+> **v0.7 (2026-12-27):** answers of the December reviews: a sign that can be fatal ends the consultation (ADR-31, `I10-Q6`); password reset and sealed records (`I11-Q13`). How the code differs from this design, class by class, and the diagrams drawn from the code: [`docs/diagrams/README.md`](../diagrams/README.md#design-and-code).
 >
 > **v0.6 (2026-11-03):** product owner's own review RV-27 – RV-35 (LOG round 7): danger sign → persistent notice and the consultation continues (ADR-31, `I7-Q4`); uncertain child weight → lower band; 190 + 198; language on the sign-up screen; SCR-15 "Before we start"; undo of the last answer (ADR-32, API-29); expiry message on Home. SD-01, SD-02 and the screen flow redrawn.
 >
-> **v0.5 (2026-11-03):** fixes from the independent design-phase evaluation [[SDD — Evaluation Run 1]] (EV1, `I6-Q0`): `ScreeningGate` (FR-47) in SD-01/SD-02; pending-confirmation state for own words (SD-02); activation gate with `BundleValidator`, `SafetySuiteRunner` and `ModelRegistry` (SD-03); `ResultAssembler.failureView()`; structured dose; design traceability completed for NFR, AI and BR; review log RV-18 – RV-26.
+> **v0.5 (2026-11-03):** fixes from the independent design-phase evaluation *SDD — Evaluation Run 1* (EV1, `I6-Q0`): `ScreeningGate` (FR-47) in SD-01/SD-02; pending-confirmation state for own words (SD-02); activation gate with `BundleValidator`, `SafetySuiteRunner` and `ModelRegistry` (SD-03); `ResultAssembler.failureView()`; structured dose; design traceability completed for NFR, AI and BR; review log RV-18 – RV-26.
 >
-> **v0.4 (2026-11-03):** consistency-audit answers applied ([[SDD — Consistency Audit 1]], LOG round 5): text reader as a classifier with a deterministic number reader; SQLite for the demo, PostgreSQL from the pilot; command-line admin; tracing removed; multi-worker support deferred to the pilot; per-illness age/sex limits (FR-46). Photo feature: questions only in v1, photos as future F-06 (`I5-Q8`). · v0.3: fine-tuned model reads text only, trained classifier decides (ADR-03/04), own server (ADR-05), Flutter (ADR-10).
+> **v0.4 (2026-11-03):** consistency-audit answers applied (*SDD — Consistency Audit 1*, LOG round 5): text reader as a classifier with a deterministic number reader; SQLite for the demo, PostgreSQL from the pilot; command-line admin; tracing removed; multi-worker support deferred to the pilot; per-illness age/sex limits (FR-46). Photo feature: questions only in v1, photos as future F-06 (`I5-Q8`). · v0.3: fine-tuned model reads text only, trained classifier decides (ADR-03/04), own server (ADR-05), Flutter (ADR-10).
 >
-> Every design element below traces to a requirement ID (FR / NFR / AI / BR). Diagrams are written in Mermaid (Obsidian renders them); PNG exports for the submission are in `Sahti/Design/`.
+> Every design element below traces to a requirement ID (FR / NFR / AI / BR). Diagrams are written in Mermaid, which GitHub draws; their sources and PNG files are in [`docs/diagrams/`](../diagrams/README.md).
 
 ---
 
@@ -41,7 +43,7 @@ As in SRS §1.4, plus:
 | MVVM | Model–View–ViewModel, the mobile app's presentation pattern |
 
 ### 1.4 References
-SRS v0.4 (requirements, data and API specification) · RE v0.4 · [[RE — Interview Log]] · Lab 4 and Lab 5 documents · IEEE 1016 (SDD structure) · ISO/IEC/IEEE 29148.
+SRS v0.5 (requirements, data and API specification) · RE v0.5 · [Interview log](interview-log.md) · Lab 4 and Lab 5 documents · IEEE 1016 (SDD structure) · ISO/IEC/IEEE 29148.
 
 ---
 
@@ -107,7 +109,7 @@ flowchart LR
     model[("Model runtime + registry<br/>(versions pinned per consultation)")]
   end
   email[["Email service (free tier)"]]
-  dialer[["Phone dialer — 190"]]
+  dialer[["Phone dialer — 190, 198"]]
 
   user --> ui
   admin --> api
@@ -972,7 +974,7 @@ Design choices visible here: **activation runs four gate checks automatically** 
 
 ### 8.3 Review log (Lab 4 §6.3 / Lab 5 Step 6)
 
-Reviewers: (1) AI-assisted self-review by the design assistant (RV-01 – RV-17); (2) the evaluation run in a fresh session with [[Prompt — Architecture Evaluation (Design Phase)]] (RV-18 – RV-26, full report [[SDD — Evaluation Run 1]]; same model family, so not an independent human review); (3) **the product owner's own review after a break** — Lab 4 §6.3 allows "review it yourself after a break" because Sahti is a one-person project with no classmates on it. The product owner's findings are RV-27 – RV-35 (walk-throughs with [[Prompt — Owner Review (Walk-through)]], LOG round 7); RV-33 – RV-35 were raised by the facilitator and accepted by the owner, as marked.
+Reviewers: (1) AI-assisted self-review by the design assistant (RV-01 – RV-17); (2) the evaluation run in a fresh session with *Prompt — Architecture Evaluation (Design Phase)* (RV-18 – RV-26, full report *SDD — Evaluation Run 1*; same model family, so not an independent human review); (3) **the product owner's own review after a break** — Lab 4 §6.3 allows "review it yourself after a break" because Sahti is a one-person project with no classmates on it. The product owner's findings are RV-27 – RV-35 (walk-throughs with *Prompt — Owner Review (Walk-through)*, LOG round 7); RV-33 – RV-35 were raised by the facilitator and accepted by the owner, as marked.
 
 | ID | Issue found | Fix |
 |---|---|---|
@@ -1001,7 +1003,7 @@ Reviewers: (1) AI-assisted self-review by the design assistant (RV-01 – RV-17)
 | RV-23 | (EV1 F-07) Safety suite could pass with missing cases; no model–bank compatibility check; model not pinned per consultation. | `SafetySuiteRunner.coverage()`; `ModelRegistry.isCompatible()`; model version pinned (`I6-Q6`). |
 | RV-24 | (EV1 F-08) API-19 failure gave a bare 500 with no guidance. | `ResultAssembler.failureView()` → REFERRAL_FAILURE guidance (E-SYS-003). |
 | RV-25 | (EV1 check 1.2) Bundle validator, safety suite runner and model runtime had no class or table entry. | Added to §2.3, §3.1b, §3.2. |
-| RV-26 | (EV1 X-01 – X-17) 17 contradictions across RE, SRS, SDD and the decisions note (10-question cap remnants, versions, admin screen, tracing, external AI, risk IDs …). | All fixed; outcome per item in [[SDD — Evaluation Run 1]] §3. |
+| RV-26 | (EV1 X-01 – X-17) 17 contradictions across RE, SRS, SDD and the decisions note (10-question cap remnants, versions, admin screen, tracing, external AI, risk IDs …). | All fixed; outcome per item in *SDD — Evaluation Run 1* §3. |
 | RV-27 | **(Owner)** Parents often don't know their child's exact weight; a 10 kg child entered as 6–7 kg can land in the wrong dose band, and children are the most fragile (SCR-05, SRS FR-09, FR-28). | Ask "Are you sure of this weight?"; if not, use the lower band (weight − 3 kg) so the dose cannot be too high; the clinical reviewer confirms per medicine. |
 | RV-28 | **(Owner)** A separate language screen adds a step before a sick person can start (SCR-01 → SCR-02). | Language choice at the bottom of the sign-up screen; SCR-01 merged into SCR-02. About 15 screens on first use is acceptable. |
 | RV-29 | **(Owner)** The emergency screen showed only 190; in Tunisia 198 (civil protection) is also an emergency number (SCR-07). | Show 190 and 198; nearest night pharmacy / hospital emergency → future F-07. |
@@ -1012,14 +1014,14 @@ Reviewers: (1) AI-assisted self-review by the design assistant (RV-01 – RV-17)
 | RV-34 | (AI, accepted by owner) The danger confirmation question and the start-of-consultation checks had no screen. | SCR-15 "Before we start" (pregnancy, child weight, new medicines); danger confirmation shown on SCR-06 with an "Important question" header. |
 | RV-35 | (AI, accepted by owner) A wrong tap could not be corrected: back was disabled on SCR-06. | "Back" undoes the last button answer (API-29, ADR-32); danger notices are never undone. |
 
-Full findings and evidence: [[SDD — Design Review 1]].
+Full findings and evidence: *SDD — Design Review 1*.
 
 ---
 
 ## 9. Appendices
 
 ### 9.1 Diagram files
-Mermaid sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them in [`docs/diagrams/`](../diagrams/) (index: [`docs/diagrams/README.md`](../diagrams/README.md)): `d0_use_cases` (added for the final submission), `d1_components`, `d2_domain`, `d3_services`, `d4_clinical`, `d5_seq_consult`, `d6_seq_ownwords`, `d7_seq_data`, `d8_er`, `d9_screens`, `d10_deployment` (added for the final submission). Render them with `scripts/render_diagrams.sh`. The v1 services diagram before review issues RV-01/RV-02 (`d3_services_v1`) stays in the vault folder `Sahti/Design/` to show the change.
+Sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them in [`docs/diagrams/`](../diagrams/) (index: [`docs/diagrams/README.md`](../diagrams/README.md)): `d0_use_cases` (added for the final submission), `d1_components`, `d2_domain`, `d3_services`, `d4_clinical`, `d5_seq_consult`, `d6_seq_ownwords`, `d7_seq_data`, `d8_er`, `d9_screens`, `d10_deployment` (added for the final submission). Render them with `scripts/render_diagrams.sh`. The v1 services diagram before review issues RV-01/RV-02 (`d3_services_v1`) stays in the vault folder `Sahti/Design/` to show the change.
 
 ### 9.2 Lab 5 checklist
 | Item | Where |
@@ -1033,7 +1035,7 @@ Mermaid sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered fr
 | SDD skeleton (Sections 1–2) | §1 – §2 (full SDD delivered) |
 
 ### 9.3 Open design decisions
-OQ-07 base model to fine-tune (method: [[Model Selection — Text Reader]]) · OQ-08 hosting · ~~OQ-13 remainder~~ resolved: any mailbox (`I11-Q13`) · **Decided:** photos in v2 (F-06, `I5-Q8`); still-likely 90 % (`I5-Q9`). **Decided 2026-11-03:** D-1 → ADR-03 (a); D-2 → ADR-04 (fine-tuned converter + trained classifier); model on own server (ADR-05); Flutter (ADR-10). Still open: OQ-07 (which base model to fine-tune for reading text).
+OQ-07 base model to fine-tune (method: [Model selection](model-selection-text-reader.md)) · OQ-08 hosting · ~~OQ-13 remainder~~ resolved: any mailbox (`I11-Q13`) · **Decided:** photos in v2 (F-06, `I5-Q8`); still-likely 90 % (`I5-Q9`). **Decided 2026-11-03:** D-1 → ADR-03 (a); D-2 → ADR-04 (fine-tuned converter + trained classifier); model on own server (ADR-05); Flutter (ADR-10). Still open: OQ-07 (which base model to fine-tune for reading text).
 
 ---
 
@@ -1044,7 +1046,7 @@ OQ-07 base model to fine-tune (method: [[Model Selection — Text Reader]]) · O
 **Strengths**
 - Every component, class and diagram traces to an SRS requirement (§8.1 covers FR-01 – FR-47, every NFR, AI requirement and business rule); orphans are listed in the decisions note §9.
 - Safety invariants were tested by tracing paths twice (Design Review 1; Evaluation Run 1); the three critical gaps found (DR-01, EV1 F-01, F-02) are fixed in the design.
-- 30 architecture decisions recorded with alternatives, negative consequences and reversal cost ([[SDD — Architecture Decisions and Quality Scenarios]]).
+- 30 architecture decisions recorded with alternatives, negative consequences and reversal cost ([Decisions and quality scenarios](decisions-and-quality-scenarios.md)).
 
 **Weaknesses (honest)**
 - No component has been built or measured: every performance claim is an estimate until a model is chosen and benchmarked.
@@ -1060,5 +1062,3 @@ OQ-07 base model to fine-tune (method: [[Model Selection — Text Reader]]) · O
 3. Clinical reviewers ask for rules the data model cannot express (e.g. combinations of conditions), requiring changes to `SafetyRule`.
 
 **What is missing to make it final:** a model benchmark (OQ-07); a clinical reviewer's first look at the data model (OQ-01).
-
-Back to [[Sahti — Home]]

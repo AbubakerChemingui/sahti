@@ -141,7 +141,9 @@ def test_i11q9_a_danger_question_that_can_be_fatal_is_never_skipped():
 @pytest.mark.parametrize("cell", ["Q_NOPE", "Q_DURATION_DAYS"])
 def test_i11q9_a_link_to_something_else_than_a_yes_no_question_is_refused(cell):
     files = clinical.bundle_files(clinical.BUNDLE_DIR / "demo_v2")
-    files["questions.csv"] = files["questions.csv"].replace(b"Q_AREA_NOSE_THROAT,\n", cell.encode() + b",\n", 1)
+    table = files["questions.csv"].replace(b"\r\n", b"\n")   # a copy made by Git for Windows
+    files["questions.csv"] = table.replace(b"Q_AREA_NOSE_THROAT,\n", cell.encode() + b",\n", 1)
+    assert files["questions.csv"] != table
     with pytest.raises(clinical.BundleError):
         clinical.load_files(files, "t")
 

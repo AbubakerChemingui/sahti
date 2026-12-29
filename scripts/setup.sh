@@ -21,12 +21,11 @@ chmod +x scripts/*.sh 2>/dev/null || true
 
 # 3. Remind about environment file.
 if [ ! -f .env ] && [ -f .env.example ]; then
-  echo "    (!) No .env found. Run: cp .env.example .env   then fill it in."
+  echo "    No .env: the default settings are used, and the app makes its own secret keys. To change one: cp .env.example .env"
 fi
 
 echo "==> Done."
 echo
 echo "Next steps:"
-echo "  1. cp .env.example .env   (and fill in values)"
-echo "  2. install dependencies   (see docs/setup.md)"
-echo "  3. fill in AI_CONTEXT.md   (so your AI tools understand the project)"
+echo "  1. install the dependencies and start the app   (README.md; details in docs/setup.md)"
+echo "  2. read AI_CONTEXT.md before changing anything   (the rules, for people and for AI tools)"

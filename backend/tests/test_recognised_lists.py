@@ -210,7 +210,9 @@ def test_the_first_codes_are_kept_for_the_profiles_already_saved():
 
 def _bundle(change) -> dict:
     files = dict(clinical.bundle_files(clinical.BUNDLE_DIR / "demo_v2"))
-    files["terms.csv"] = change(files["terms.csv"].decode()).encode()
+    table = files["terms.csv"].decode().replace("\r\n", "\n")   # a copy made by Git for Windows
+    files["terms.csv"] = change(table).encode()
+    assert files["terms.csv"].decode() != table
     return files
 
 

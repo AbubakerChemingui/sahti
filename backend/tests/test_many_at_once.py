@@ -3,6 +3,7 @@
 The full measure, 100 people for 10 minutes, is scripts/perf/load_test.py. Its numbers are in
 docs/refactor-optimization-report.md, section 8.
 """
+import os
 import threading
 import time
 
@@ -63,5 +64,8 @@ def test_tc_perf_05_twenty_people_at_once_each_get_what_they_get_alone(client):
     [t.join() for t in threads]
 
     assert together == alone
+    # NFR-02a says 800 ms, on a server. It is checked where the machine is known: in CI, and in the load test above.
+    # On anybody's computer, this only refuses a server that makes people wait.
+    limit = 0.8 if os.environ.get("CI") and os.name == "posix" else 5
     p95 = sorted(seconds)[int(0.95 * len(seconds))]
-    assert p95 <= 0.8, f"NFR-02a: 95 % of the requests within 800 ms, measured {p95 * 1000:.0f} ms"
+    assert p95 <= limit, f"NFR-02a: 95 % of the requests within {limit} s, measured {p95 * 1000:.0f} ms"

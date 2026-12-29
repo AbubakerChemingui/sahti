@@ -143,7 +143,7 @@ All 24 NFRs are in [RE §7](../reference/RE.md), and how each is tested in [SRS 
 | M1 Requirements and design (Labs 3–5) | → 2026-11-03 | RE, SRS, SDD, 32 design decisions, UML; repo set up (PRs #1 – #3) |
 | M2 Course demo MVP | 2026-11-03 → 11-06 | Runnable web MVP, web redesign, performance (PRs #4 – #12) |
 | M3 Phase 1: data and hardening | 2026-12-12 → 12-13 | Clinical data import and activation, review pack, API hardening, audit, safety suite at SRS minimums, logs and metrics (PRs #14 – #17) |
-| M4 Final submission | 2026-12-20 → | UML sources and use-case diagram, refactoring and optimization, documentation, submission package (PRs #18 – #21); the 20 illnesses (#22); full review and safety fixes (#23, #38). What is left: [milestone 1](https://github.com/AbubakerChemingui/sahti/milestone/1) |
+| M4 Final submission | 2026-12-20 → | UML sources and use-case diagram, refactoring and optimization, documentation, submission package (PRs #18 – #21); the 20 illnesses (#22); full review and safety fixes (#23, #38); protection of the data and password reset, speed and AI measured, UML from the code (#62 – #70). What is left: [milestone 1](https://github.com/AbubakerChemingui/sahti/milestone/1) |
 
 ## 7. Remaining backlog and estimates
 
@@ -174,7 +174,7 @@ T-shirt sizes: **S** ≤ 1 day · **M** 2–4 days · **L** 1–2 weeks · **XL*
 
 The requirements were elicited in an **AI-as-business-analyst interview**:
 
-- Claude asked questions in rounds: seven before the design was frozen (`I1-Q1` … `I7-Q7`), then four during the reviews of the app (`I8-Q1` … `I11-Q12`);
+- Claude asked questions in rounds: seven before the design was frozen (`I1-Q1` … `I7-Q7`), then four during the reviews of the app (`I8-Q1` … `I11-Q13`);
 - it turned vague answers into measurable requirements and flagged conflicts;
 - an independent AI review then checked the design against the requirements.
 
