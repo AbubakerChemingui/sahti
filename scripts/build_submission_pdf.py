@@ -59,6 +59,9 @@ code {{ font: 8pt PlexMono, monospace; background: #F0F3F1; padding: 0 2pt; over
 pre {{ background: #F0F3F1; padding: 7pt 9pt; white-space: pre-wrap; break-inside: avoid; }} pre code {{ padding: 0; }}
 blockquote {{ margin: 7pt 0; padding: 4pt 10pt; background: #F3F5F2; border-left: 3px solid #007A3C; }}
 img {{ max-width: 100%; max-height: 120mm; }} td img {{ max-height: 92mm; display: block; margin: 0 auto; }}
+.user-guide p > img {{ max-height: 80mm; display: block; margin: 5pt auto; }}
+figure {{ margin: 9pt 0; break-inside: avoid; }} figcaption {{ font-weight: 600; margin-bottom: 3pt; }} figure div {{ display: flex; gap: 4mm; }}
+figure img {{ width: 57mm; max-height: none; object-fit: cover; border: 1px solid #BFCAC4; }}
 .doc {{ break-before: page; }} .traceability td:first-child {{ white-space: nowrap; }} .path {{ font: 8pt PlexMono, monospace; color: #56655F; margin: 0 0 10pt; }}
 .part {{ background: #0B3328; color: #fff; padding: 12pt 14pt; margin: 0 0 14pt; display: grid; grid-template-columns: auto 1fr; gap: 0 14pt; align-items: center; }}
 .part b {{ font-size: 30pt; line-height: 1; grid-row: 1 / 3; }} .part strong {{ font-size: 15pt; }} .part span {{ color: #CFE3D8; }}
@@ -70,6 +73,21 @@ img {{ max-width: 100%; max-height: 120mm; }} td img {{ max-height: 92mm; displa
 .uml h3 {{ margin: 0 0 2pt; font-size: 13pt; }} .uml p {{ margin: 0; font-size: 8.5pt; color: #56655F; }}
 .uml img {{ max-width: 100%; max-height: 240mm; }} .uml.wide img {{ max-height: 165mm; }}
 """
+
+# A screenshot of a long page is cut into pieces as tall as a phone, side by side. In one piece, nobody could read it.
+CUT = """addEventListener("load", () => {
+  for (const table of document.querySelectorAll(".user-guide table")) {
+    const pictures = [...table.querySelectorAll("td img")], ratio = (p) => p.naturalHeight / p.naturalWidth;
+    if (!pictures.some((p) => ratio(p) > 4)) continue;
+    const titles = [...table.querySelectorAll("th")].map((th) => th.innerHTML);
+    table.replaceWith(...pictures.map((p, i) => {
+      const count = Math.ceil(ratio(p) / 2.2), figure = document.createElement("figure");
+      const piece = (_, k) => `<img src="${p.src}" style="aspect-ratio:${count / ratio(p)};object-position:0 ${(100 * k) / Math.max(1, count - 1)}%">`;
+      figure.innerHTML = `<figcaption>${titles[i]}</figcaption><div>${Array.from({ length: count }, piece).join("")}</div>`;
+      return figure;
+    }));
+  }
+});"""
 
 
 def png_size(path: Path) -> tuple[int, int]:
@@ -91,7 +109,7 @@ def fragment(path: str, number: int, banner: str) -> str:
     def link(m: re.Match) -> str:
         mark, label, target = m.group(1), m.group(2), m.group(3)
         if re.match(r"(https?:|mailto:|file:|#)", target):
-            return m.group(0)
+            return f"{mark}[{label}](<{target}>)"   # pandoc 3.1 misses a `code word` after "(https://…);" without the < >
         name, _, anchor = target.partition("#")
         full = (source.parent / name).resolve()
         if mark and full.parent == ROOT / "docs/diagrams":
@@ -99,7 +117,7 @@ def fragment(path: str, number: int, banner: str) -> str:
         if mark:
             return f"![{label}]({full.as_uri()})"
         kind = "tree" if full.is_dir() else "blob"
-        return f"[{label}]({REPO}/{kind}/main/{full.relative_to(ROOT).as_posix()}{'#' + anchor if anchor else ''})"
+        return f"[{label}](<{REPO}/{kind}/main/{full.relative_to(ROOT).as_posix()}{'#' + anchor if anchor else ''}>)"
 
     text = re.sub(r"```mermaid\n(.*?)```", as_picture, source.read_text(encoding="utf-8"), flags=re.S)
     text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
@@ -150,7 +168,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as folder:
         page = Path(folder) / "submission.html"
         page.write_text(f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Sahti — Final submission</title>'
-                        f"<style>{CSS}</style></head><body>{body}</body></html>", encoding="utf-8")
+                        f"<style>{CSS}</style><script>{CUT}</script></head><body>{body}</body></html>", encoding="utf-8")
         subprocess.run([chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files",
                         "--generate-pdf-document-outline", "--virtual-time-budget=20000", f"--print-to-pdf={OUT}", page.as_uri()],
                        check=True, capture_output=True)
