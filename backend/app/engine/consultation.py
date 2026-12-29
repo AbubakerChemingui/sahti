@@ -370,7 +370,7 @@ def _question_view(snap: Snapshot, state: dict, code: str) -> dict:
     q = snap.questions[code]
     lang = state["language"]
     return {"code": q.code, "text": q.text[lang], "answerType": q.answer_type, "min": q.min, "max": q.max,
-            "unit": q.unit, "important": state["pendingStep"] == "DANGER_CONFIRMATION"}
+            "unit": q.unit[lang], "important": state["pendingStep"] == "DANGER_CONFIRMATION"}
 
 
 def danger_notice(state: dict, snap: Snapshot | None = None) -> dict | None:

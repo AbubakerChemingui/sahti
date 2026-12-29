@@ -6,6 +6,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Whole app checked again (2026-12-27)
+
+- **Fixed:** a decimal dose is written with a comma, « 7,5 ml », as on French and Tunisian leaflets. It was « 7.5 ml ».
+- **Fixed: a weight typed « 18,5 » became 185** in a Chrome set to English, without a word, and Arabic digits were dropped. The child's weight chooses the dose. The app now reads the number itself: 18,5, 18.5 and ١٨٫٥ are the same weight. Anything else is refused with what is accepted, for the weight, the height and the number of days. 11 browser tests press the keys one by one; the older tests filled the field without the keyboard, which hid the fault.
+- **Fixed: French words on the Arabic screens.** « jours » and « kg » stood next to the number fields, and a screen reader said « accueil » and « Menu ». `questions.csv` has a new optional column, `unitAr`. A browser test reads every Arabic screen before the result, and what a screen reader says there.
+
 ### UML diagrams that match the code (2026-12-27, [#46](https://github.com/AbubakerChemingui/sahti/issues/46))
 
 - **Three diagrams drawn from the code** by `scripts/uml_from_code.py`: components, classes and database ([index](diagrams/README.md)). A test fails when they are out of date.

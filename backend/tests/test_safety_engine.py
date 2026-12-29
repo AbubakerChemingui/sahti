@@ -277,7 +277,7 @@ def test_child_gets_the_exact_syrup_band():
     prof = profile(years=5, weight=17)
     meds = {m["code"]: m for m in _recommend("COLD", prof)["medicines"]}
     assert "MED_PARA_500" not in meds
-    assert meds["MED_PARA_SYRUP"]["dose"] == "7.5 ml"
+    assert meds["MED_PARA_SYRUP"]["dose"] == "7,5 ml"
 
 
 def test_uncertain_child_weight_uses_the_lower_band():

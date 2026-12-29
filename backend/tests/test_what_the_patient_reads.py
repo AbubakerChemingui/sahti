@@ -48,11 +48,24 @@ def test_fr29_a_medicine_without_a_meal_says_nothing_about_meals():
 
 
 @pytest.mark.parametrize("quantity, unit, text", [
-    (1, "TABLET", "1 comprimé"), (1.5, "TABLET", "1.5 comprimé"), (2, "TABLET", "2 comprimés"), (3, "TABLET", "3 comprimés"),
-    (7.5, "ML", "7.5 ml"), (1, "SACHET", "1 sachet"), (2, "SACHET", "2 sachets")])
+    (1, "TABLET", "1 comprimé"), (1.5, "TABLET", "1,5 comprimé"), (2, "TABLET", "2 comprimés"), (3, "TABLET", "3 comprimés"),
+    (7.5, "ML", "7,5 ml"), (1, "SACHET", "1 sachet"), (2, "SACHET", "2 sachets")])
 def test_fr28_the_french_dose_is_singular_below_two(quantity, unit, text):
     band = replace(SNAP.dose_rules[0], quantity=quantity, unit=unit)
     assert rules.render_dose(band, "fr")["dose"] == text
+
+
+def test_fr28_a_decimal_dose_has_a_comma_in_both_languages():
+    """« 7.5 ml » is English: French leaflets, and Arabic ones in Tunisia, write a comma."""
+    band = replace(SNAP.dose_rules[0], quantity=7.5, unit="ML")
+    assert [rules.render_dose(band, language)["dose"] for language in ("fr", "ar")] == ["7,5 ml", "7,5 مل"]
+
+
+@pytest.mark.parametrize("language, unit", [("fr", "jours"), ("ar", "يوم")])
+def test_nfr14_the_unit_of_a_number_is_in_the_language_of_the_question(language, unit):
+    """« jours » stood next to the field of the Arabic question."""
+    state = {"language": language, "pendingStep": "QUESTION"}
+    assert cons._question_view(SNAP, state, "Q_DURATION_DAYS")["unit"] == unit
 
 
 @pytest.mark.parametrize("band", SNAP.dose_rules, ids=lambda b: f"{b.medicine}-{b.min_age_months}-{b.min_weight:g}")

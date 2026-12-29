@@ -1025,7 +1025,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | PrescriptionPattern | dataVersion, code, illnessCode, condition json, source | PD-19, FR-43 |
 | Substance | dataVersion, code, labelFr, labelAr | FR-44 |
 | ClinicalDataVersion | version (int PK), status enum{IMPORTED, ACTIVE, RETIRED, REJECTED}, reviewStatus enum{DRAFT, VALIDATED}, reviewerName, importedBy, importedAt, activatedAt, contentHash | exactly one ACTIVE |
-| Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit, implies (codes, optional), onlyIf (code, optional) | question bank [Proposed: PD-05] |
+| Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit, unitAr (optional), implies (codes, optional), onlyIf (code, optional) | question bank [Proposed: PD-05] |
 | DangerSign | dataVersion, code, level enum{EMERGENCY, URGENT}, condition json, confirmationQuestionCode, messageFr, messageAr, source, stopsConsultation bool | condition = rule over question codes/answers, age, pregnancy |
 | Term | dataVersion, code, kind enum{ALLERGY, CONDITION, MEDICATION}, labelFr, labelAr, allergyGroup, activeIngredients json, medicineClasses json, synonyms json, checked bool, quickPick bool | list items for FR-11; `synonyms` = brand names [Approved `I6-Q2`], abbreviations and other names; a name belongs to one term of its kind; `checked` = classified for the rules (`I11-Q2`); `quickPick` = shown before anything is typed |
 | ScreeningQuestion | dataVersion, illnessCode (or `ALL` for general screening), questionCode, order | FR-47 [EV1] |

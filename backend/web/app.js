@@ -14,7 +14,7 @@ const T = {
     create: "Créer mon compte", haveAccount: "J'ai déjà un compte", login: "Se connecter", loginTitle: "Connexion",
     noAccount: "Créer un compte", logout: "Déconnexion", home: "Accueil", addSelf: "Créer mon profil", addChild: "Ajouter un enfant",
     feelSick: "Je me sens malade", history: "Historique", edit: "Modifier", ageLabel: "Âge :", emailHelp: "Une adresse comme nom@exemple.com.", passwordHelp: "Au moins 8 caractères.", nameHelp: "De 2 à 80 lettres, sans chiffres.", dobSelfHelp: "Votre propre profil est réservé aux 18 ans et plus.", dobChildHelp: "Un profil d'enfant est réservé aux moins de 18 ans.",
-    weightAdultHelp: "Entre 30 et 300 kg.", weightChildHelp: "Entre 8 et 150 kg.", heightAdultHelp: "Entre 120 et 230 cm.", heightChildHelp: "Entre 50 et 200 cm.", chooseHelp: "Choisissez une réponse.",
+    weightAdultHelp: "Entre 30 et 300 kg.", weightChildHelp: "Entre 8 et 150 kg.", heightAdultHelp: "Entre 120 et 230 cm.", heightChildHelp: "Entre 50 et 200 cm.", numberHelp: "Écrivez un nombre, par exemple 3.", chooseHelp: "Choisissez une réponse.",
     answerFor: "Répondez pour", passwordShort: "Mot de passe", showPw: "Afficher", hidePw: "Masquer", needDisc: "Cochez « J'ai compris » pour continuer.",
     consentTitle: "Accord pour vos données de santé", consentOn: "Vous l'avez donné. Pour le retirer, supprimez votre compte : tout sera effacé.",
     deleteProfile: "Supprimer ce profil", deleteProfileHelp: "Le profil de {name} et toutes ses consultations seront effacés. C'est définitif.", deleteForGood: "Supprimer définitivement", and: "et",
@@ -55,6 +55,7 @@ const T = {
     rtILLNESS: "Résultat", rtUNCERTAIN: "Incertain", rtREFERRAL_AGE: "Médecin (âge)", rtREFERRAL_OUT_OF_SCOPE: "Médecin",
     rtREFERRAL_FAILURE: "Erreur — médecin", rtREFERRAL_DANGER: "Urgence : appelez les secours", resume: "Reprendre",
     settings: "Réglages", deleteAccount: "Supprimer mon compte", deleteHelp: "Toutes vos données seront effacées. Entrez votre mot de passe pour confirmer.",
+    skipLink: "Aller au contenu", brandLabel: "Sahti — accueil", menu: "Menu", warning: "Avertissement", kg: "kg",
     language: "Langue", consentMissing: "Votre accord est nécessaire pour enregistrer des données de santé.", giveConsent: "Donner mon accord",
     dataVersion: "Données :", genericError: "Erreur technique. Réessayez.",
     netError: "Connexion perdue. Vos réponses sont enregistrées.",
@@ -83,7 +84,7 @@ const T = {
     create: "إنشاء حسابي", haveAccount: "لدي حساب بالفعل", login: "تسجيل الدخول", loginTitle: "تسجيل الدخول",
     noAccount: "إنشاء حساب", logout: "خروج", home: "الرئيسية", addSelf: "إنشاء ملفي", addChild: "إضافة طفل",
     feelSick: "أشعر بالمرض", history: "السجل", edit: "تعديل", ageLabel: "العمر:", emailHelp: "عنوان مثل nom@exemple.com.", passwordHelp: "8 أحرف على الأقل.", nameHelp: "من حرفين إلى 80 حرفًا، دون أرقام.", dobSelfHelp: "ملفك الشخصي مخصص لمن بلغ 18 سنة أو أكثر.", dobChildHelp: "ملف الطفل مخصص لمن هم دون 18 سنة.",
-    weightAdultHelp: "بين 30 و300 كغ.", weightChildHelp: "بين 8 و150 كغ.", heightAdultHelp: "بين 120 و230 سم.", heightChildHelp: "بين 50 و200 سم.", chooseHelp: "اختر إجابة.",
+    weightAdultHelp: "بين 30 و300 كغ.", weightChildHelp: "بين 8 و150 كغ.", heightAdultHelp: "بين 120 و230 سم.", heightChildHelp: "بين 50 و200 سم.", numberHelp: "اكتب رقمًا، مثلًا 3.", chooseHelp: "اختر إجابة.",
     answerFor: "أجب نيابة عن", passwordShort: "كلمة المرور", showPw: "إظهار", hidePw: "إخفاء", needDisc: "ضع علامة على «فهمت» للمتابعة.",
     consentTitle: "الموافقة على حفظ بياناتك الصحية", consentOn: "لقد وافقت. لسحب الموافقة، احذف حسابك: سيُمحى كل شيء.",
     deleteProfile: "حذف هذا الملف", deleteProfileHelp: "سيُحذف ملف {name} وجميع استشاراته نهائيًا.", deleteForGood: "حذف نهائي", and: "و",
@@ -124,6 +125,7 @@ const T = {
     rtILLNESS: "نتيجة", rtUNCERTAIN: "غير مؤكدة", rtREFERRAL_AGE: "طبيب (العمر)", rtREFERRAL_OUT_OF_SCOPE: "طبيب",
     rtREFERRAL_FAILURE: "خطأ — طبيب", rtREFERRAL_DANGER: "حالة طارئة: اتصل بالإسعاف", resume: "متابعة",
     settings: "الإعدادات", deleteAccount: "حذف حسابي", deleteHelp: "ستُمحى كل بياناتك. أدخل كلمة المرور للتأكيد.",
+    skipLink: "تخطَّ إلى المحتوى", brandLabel: "Sahti — الصفحة الرئيسية", menu: "القائمة", warning: "تنبيه", kg: "كغ",
     language: "اللغة", consentMissing: "موافقتك ضرورية لحفظ البيانات الصحية.", giveConsent: "أعطي موافقتي",
     dataVersion: "البيانات:", genericError: "خطأ تقني. حاول مرة أخرى.",
     netError: "انقطع الاتصال. إجاباتك محفوظة.",
@@ -216,6 +218,11 @@ function setLang(lang) {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   document.getElementById("draft-banner").textContent = t("draft");
+  document.querySelector(".skip").textContent = t("skipLink");
+  // what a screen reader says for the parts of the page that stay when the screen changes
+  for (const [part, key] of [[".brand", "brandLabel"], ["#nav", "menu"], ["#draft-banner", "warning"]]) {
+    document.querySelector(part).setAttribute("aria-label", t(key));
+  }
 }
 
 /* Tokens (SRS SEC-01): the access token lasts 15 minutes; the refresh token gets a new pair and is then used up. */
@@ -492,6 +499,18 @@ function showFieldErrors(fields, help) {
   return inputs.length > 0;
 }
 
+/* A number as people type it here: « 18,5 », 18.5 or ١٨٫٥. Not a number field of the browser: in a Chrome set to English
+   it turns « 18,5 » into 185 without a word, and drops Arabic digits. An empty field gives null; a text that is not a
+   number is sent as it is, so that the server refuses it: it is never guessed (the weight chooses the dose). */
+function typedNumber(id) {
+  const typed = document.getElementById(id).value.trim();
+  const plain = typed.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[,٫]/, ".");
+  if (typed === "") return null;
+  return /^\d+(\.\d+)?$/.test(plain) ? Number(plain) : typed;
+}
+const withComma = (n) => String(n ?? "").replace(".", ",");
+const NUMBER_FIELD = 'type="text" maxlength="8" autocomplete="off" class="num"';
+
 async function busy(btn, fn) {
   if (btn) { btn.setAttribute("aria-busy", "true"); btn.disabled = true; }
   try { return await fn(); } finally { if (btn && btn.isConnected) { btn.removeAttribute("aria-busy"); btn.disabled = false; } }
@@ -565,7 +584,7 @@ function behindModal(on) { document.querySelectorAll(".skip, .topbar, #danger-ba
 function closeModal() { document.getElementById("modal").hidden = true; behindModal(false); }
 
 function langSwitch() {
-  return `<div class="lang-switch" role="group" aria-label="Langue / اللغة">
+  return `<div class="lang-switch" role="group" aria-label="${esc(t("language"))}">
     <button type="button" class="btn ${S.lang === "fr" ? "" : "secondary"}" data-lang="fr" lang="fr" aria-pressed="${S.lang === "fr"}">Français</button>
     <button type="button" class="btn ${S.lang === "ar" ? "" : "secondary"}" data-lang="ar" lang="ar" aria-pressed="${S.lang === "ar"}">العربية</button></div>`;
 }
@@ -754,7 +773,7 @@ function landing(formHtml, bindForm, isLogin, toForm) {
   }
 
   document.body.classList.add("is-landing");
-  document.getElementById("nav").innerHTML = `<div class="nav-lang" role="group" aria-label="Langue / اللغة">
+  document.getElementById("nav").innerHTML = `<div class="nav-lang" role="group" aria-label="${esc(t("language"))}">
     <button type="button" data-lang="fr" lang="fr" aria-pressed="${S.lang === "fr"}">FR</button><button type="button" data-lang="ar" lang="ar" aria-pressed="${S.lang === "ar"}">عربي</button></div>
     <button type="button" class="nav-login" id="nav-other">${esc(t(isLogin ? "noAccount" : "heroLogin"))}</button>`;
   bindLang((inForm) => (isLogin ? login : signup)(inForm));
@@ -1220,8 +1239,8 @@ async function profileEditor(profileId, relation, missing = []) {
           <option value="F" ${p.sex === "F" ? "selected" : ""}>${esc(t("female"))}</option><option value="M" ${p.sex === "M" ? "selected" : ""}>${esc(t("male"))}</option></select></div>
       </div>
       <div class="row2">
-        <div class="field"><label for="weight">${esc(t("weight"))}</label><input id="weight" type="number" inputmode="decimal" step="0.1" lang="en" class="num" value="${esc(p.weightKg)}" required></div>
-        <div class="field"><label for="height">${esc(t("height"))}</label><input id="height" type="number" inputmode="decimal" lang="en" class="num" value="${esc(p.heightCm ?? "")}"></div>
+        <div class="field"><label for="weight">${esc(t("weight"))}</label><input id="weight" ${NUMBER_FIELD} inputmode="decimal" value="${esc(withComma(p.weightKg))}" required></div>
+        <div class="field"><label for="height">${esc(t("height"))}</label><input id="height" ${NUMBER_FIELD} inputmode="decimal" value="${esc(withComma(p.heightCm))}"></div>
       </div>
       <div id="sure" class="field" hidden><span class="label" id="sure-l">${esc(t("sureWeight"))}</span>
         <div class="seg" role="radiogroup" aria-labelledby="sure-l"><label><input type="radio" name="sure" value="yes" ${p.weightUncertain ? "" : "checked"}> ${esc(t("yes"))}</label>
@@ -1275,9 +1294,9 @@ async function profileEditor(profileId, relation, missing = []) {
     const val = (id) => document.getElementById(id).value;
     const body = {
       relation, fullName: val("fullName").trim(), dateOfBirth: val("dob"), sex: val("sex"),
-      weightKg: val("weight") === "" ? null : Number(val("weight")),
+      weightKg: typedNumber("weight"),
       weightUncertain: relation === "CHILD" && document.querySelector("input[name=sure]:checked")?.value === "no",
-      heightCm: val("height") === "" ? null : Number(val("height")),
+      heightCm: typedNumber("height"),
       smokingStatus: val("smoking"), alcoholUse: val("alcohol"),
     };
     if (!document.getElementById("preg").hidden) { body.pregnancyStatus = val("pregnancy") || null; body.breastfeedingStatus = val("breastfeeding") || null; }
@@ -1327,7 +1346,7 @@ async function beforeWeStart(p) {
       next(out.consultationId, out.step);   // the unfinished consultation, where it was left (FR-13)
     } catch (ex) {
       if ((ex.fields || []).includes("weightKg")) {   // asked again, with what is accepted
-        problem = t(p.ageYears >= 18 ? "weightAdultHelp" : "weightChildHelp"); steps.unshift("weight");
+        problem = accepted; steps.unshift("weight");
         return nextCheck();
       }
       render(`<p class="error" role="alert">${esc(ex.message)}</p><div class="actions"><button class="btn" id="again">${esc(t("retry"))}</button><button class="btn quiet" id="leave">${esc(t("back"))}</button></div>`);
@@ -1336,6 +1355,7 @@ async function beforeWeStart(p) {
     }
   };
   let problem = "";
+  const accepted = t(p.ageYears >= 18 ? "weightAdultHelp" : "weightChildHelp");
   const head = `<span class="tag">${esc(t("beforeTitle"))} · ${esc(p.fullName)}</span>`;
   const nextCheck = () => {
     const step = steps.shift();
@@ -1346,12 +1366,14 @@ async function beforeWeStart(p) {
       document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { extra.pregnancyReconfirmed = b.dataset.v; nextCheck(); });
     } else if (step === "weight") {
       render(`${head}<h1 class="question"><label for="w">${esc(t("childWeightNow"))}</label></h1>
-        <div class="number-entry"><input id="w" type="number" inputmode="decimal" step="0.1" lang="en" class="num"><span class="muted">kg</span></div>${problem ? `<p class="error" role="alert">${esc(problem)}</p>` : ""}
+        <div class="number-entry"><input id="w" ${NUMBER_FIELD} inputmode="decimal"><span class="muted">${esc(t("kg"))}</span></div>${problem ? `<p class="error" role="alert">${esc(problem)}</p>` : ""}
         <p class="question" style="font-size:1.25rem;margin-top:var(--s6)">${esc(t("sureWeight"))}</p><p class="hint">${esc(t("sureWeightHelp"))}</p>
         <div class="answers"><button class="answer" data-sure="yes"><span class="dot"></span>${esc(t("yes"))}</button><button class="answer" data-sure="no"><span class="dot"></span>${esc(t("no"))}</button></div>`, stepOpts);
       document.querySelectorAll("[data-sure]").forEach((b) => b.onclick = () => {
-        const w = document.getElementById("w").value;
-        if (w !== "") extra.weightKg = Number(w);
+        const w = typedNumber("w");
+        if (typeof w === "string") { problem = accepted; steps.unshift("weight"); return nextCheck(); }
+        if (w !== null) extra.weightKg = w;
+        problem = "";
         extra.weightUncertain = b.dataset.sure === "no";
         nextCheck();
       });
@@ -1443,7 +1465,7 @@ async function question(cid, step) {
   const n = step.index || 1;
   const pct = Math.min(92, 8 + n * 7);   // indicative only: the number of questions is adaptive
   const answers = q.answerType === "NUMBER"
-    ? `<div class="number-entry"><input id="num" type="number" inputmode="numeric" enterkeyhint="done" lang="en" class="num" min="${q.min ?? ""}" max="${q.max ?? ""}" aria-labelledby="qtext">
+    ? `<div class="number-entry"><input id="num" ${NUMBER_FIELD} inputmode="numeric" enterkeyhint="done" aria-labelledby="qtext">
        <span class="muted">${esc(q.unit)}</span></div><button class="btn block lg" id="num-ok" style="margin-top:var(--s4)">${esc(t("continue"))}</button>`
     : `<div class="answers">${["YES", "NO", "UNSURE"].map((v) => `<button class="answer" data-v="${v}"><span class="dot"></span>${esc(t(v.toLowerCase()))}</button>`).join("")}</div>`;
   render(`${forChild(cid)}${important ? `<span class="tag important">${icon("alert")} ${esc(t("importantQ"))}</span>`
@@ -1460,7 +1482,12 @@ async function question(cid, step) {
   });
   document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => answer(b.dataset.v, b));
   const numOk = document.getElementById("num-ok");
-  if (numOk) numOk.onclick = () => { const v = document.getElementById("num").value; if (v !== "") answer(Number(v), numOk); else document.getElementById("num").focus(); };
+  if (numOk) numOk.onclick = () => {
+    const days = typedNumber("num");
+    if (typeof days === "number") return answer(days, numOk);
+    document.getElementById("err").textContent = days === null ? "" : t("numberHelp");
+    document.getElementById("num").focus();
+  };
   const num = document.getElementById("num");
   if (num) num.onkeydown = (e) => { if (e.key === "Enter") numOk.click(); };   // the "OK" key of a phone keyboard
   const undo = document.getElementById("undo");
