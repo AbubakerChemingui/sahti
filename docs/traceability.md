@@ -4,7 +4,7 @@ Every requirement of the [SRS](reference/SRS.md), whether it is built, and the t
 
 ✅ built and tested · 🟡 partly · ⏳ not built, or not measured yet
 
-**71 of 91 done, 10 partly, 10 open.**
+**75 of 91 done, 10 partly, 6 open.**
 
 `backend/tests/test_traceability.py` keeps this page honest: it fails when a requirement is missing, when a test named here does not exist, or when a requirement is marked done without a test. Names ending in `.spec.js` are browser tests in `e2e/tests/`.
 
@@ -64,11 +64,11 @@ Every requirement of the [SRS](reference/SRS.md), whether it is built, and the t
 
 | ID | Requirement | Status | Tests | Note |
 |---|---|---|---|---|
-| NFR-01 | Next question within 3 s on 3G | ⏳ | — | Next question within 3 s on 3G: not measured (TC-PERF-01) → [#42](https://github.com/AbubakerChemingui/sahti/issues/42) |
-| NFR-02 | Result within 5 s on 3G | ⏳ | — | Result within 5 s on 3G: not measured (TC-PERF-02, 04, 06) → [#42](https://github.com/AbubakerChemingui/sahti/issues/42) |
-| NFR-03 | At most 500 KB per consultation | ⏳ | — | At most 500 KB per consultation: not measured (TC-PERF-03) → [#42](https://github.com/AbubakerChemingui/sahti/issues/42) |
+| NFR-01 | Next question within 3 s on 3G | ✅ | `slow-network.spec.js` | Measured: 0.4 s at p95, on a 3G profile (`scripts/perf/slow_network.js`) |
+| NFR-02 | Result within 5 s on 3G | ✅ | `slow-network.spec.js`<br>`test_many_at_once.py::test_tc_perf_05_twenty_people_at_once_each_get_what_they_get_alone` | Measured: 0.7 s at p95, own words 0.4 s, 11 ms in the server |
+| NFR-03 | At most 500 KB per consultation | ✅ | `slow-network.spec.js` | Measured: 22 KB at most |
 | NFR-04 | Available 99 % of the time | ⏳ | — | 99 % availability: applies from hosting onwards (OQ-08) → [#59](https://github.com/AbubakerChemingui/sahti/issues/59) |
-| NFR-05 | 100 consultations at the same time | ⏳ | — | 100 consultations at once: not measured (TC-PERF-05) → [#42](https://github.com/AbubakerChemingui/sahti/issues/42) |
+| NFR-05 | 100 consultations at the same time | ✅ | `test_many_at_once.py::test_tc_perf_05_twenty_people_at_once_each_get_what_they_get_alone`<br>`test_hardening.py::test_passwords_are_hashed_a_few_at_a_time_and_only_with_a_slot` | Measured: 21,113 requests, no error (`scripts/perf/load_test.py`). SQLite and the demo models |
 | NFR-06 | Passwords stored as strong salted hashes | ✅ | `test_security_suite.py::test_tc_sec_01_passwords_are_8_to_128_characters_stored_salted_and_never_returned`<br>`test_data_at_rest.py::test_a_password_that_everyone_tries_first_is_refused` |  |
 | NFR-07 | Encryption in transit and at rest | ✅ | `test_security_suite.py::test_tc_sec_03_health_data_is_unreadable_in_a_raw_copy_of_the_database`<br>`test_data_at_rest.py::test_a_stolen_copy_shows_no_email_no_name_no_answer_and_no_result`<br>`test_data_at_rest.py::test_the_answers_cannot_be_guessed_from_the_records_kept_for_retries`<br>`test_security_suite.py::test_tc_sec_02_a_public_deployment_sends_hsts_on_every_response` | TLS itself belongs to the host → [#59](https://github.com/AbubakerChemingui/sahti/issues/59) |
 | NFR-08 | Each user sees only their own data | ✅ | `test_security_suite.py::test_tc_sec_04_another_user_s_profile_or_consultation_is_never_found`<br>`test_api.py::test_profiles_are_private_to_their_owner` |  |

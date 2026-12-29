@@ -47,8 +47,8 @@ from app.schemas import (AnswerIn, ConfirmationsIn, ConsentGrantIn, DescriptionI
                          LanguageIn, LoginIn, LogoutIn, PasswordIn, PasswordResetIn, PasswordResetRequestIn, ProfileIn,
                          ProfileUpdateIn, RefreshIn, RegisterIn, StartIn, TermSearchIn)
 from app.security import (ACCESS_SECONDS, RESET_DIGITS, easy_to_guess, hash_password, keyed_hash, new_reset_code,
-                          new_token, outdated, read_access_token, sign_access_token, token_hash, typed_code,
-                          verify_password)
+                          new_token, outdated, password_slot, read_access_token, sign_access_token, token_hash,
+                          typed_code, verify_password)
 from app.terms import close_names, common_first, matched_name, recognise, search
 from app.vault import tidy_email, unlock
 
@@ -624,7 +624,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "dataStatus": snap.review_status if snap else None, "modelVersion": cons.MODEL_VERSION}
 
     @app.post("/api/v1/auth/register", status_code=201, responses={201: {"model": RegisterOut}},
-              dependencies=[Depends(throttle_ip)])
+              dependencies=[Depends(throttle_ip), Depends(password_slot)])
     def register(body: RegisterIn, request: Request):
         """API-01. The schema has checked the fields and the language (E-VAL-003)."""
         lang = request.state.lang = body.language
@@ -658,7 +658,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         security_log.info("register account=%s", account_hash(email))
         return {"userId": user_id, **tokens, "consentActive": consented}
 
-    @app.post("/api/v1/auth/login", responses={200: {"model": TokensOut}}, dependencies=[Depends(throttle_ip)])
+    @app.post("/api/v1/auth/login", responses={200: {"model": TokensOut}},
+              dependencies=[Depends(throttle_ip), Depends(password_slot)])
     def login(body: LoginIn):
         """API-02, with the lockout of SEC-02."""
         account, now = account_hash(tidy_email(body.email)), _now()
@@ -731,7 +732,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             background.add_task(api.mailer.send_code, email, user["language"], code, RESET_MINUTES)
         return {"codeValidMinutes": RESET_MINUTES, "delivery": api.mailer.delivery}
 
-    @app.post("/api/v1/auth/password-resets", status_code=204, dependencies=[Depends(throttle_ip)])
+    @app.post("/api/v1/auth/password-resets", status_code=204, dependencies=[Depends(throttle_ip), Depends(password_slot)])
     def reset_password(body: PasswordResetIn, background: BackgroundTasks):
         """API-31: a new password with the code of the message. The code serves once, for 15 minutes, and allows 5 tries.
         Every device is signed out, and the owner is told by email. A wrong code, an old one, one tried too often and an
@@ -802,7 +803,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"ackId": ack_id}
 
     @app.delete("/api/v1/me", status_code=204)
-    def delete_me(body: PasswordIn, user=ACCOUNT):
+    def delete_me(body: PasswordIn, user=ACCOUNT, _slot=Depends(password_slot)):
         """API-09 / FR-04: with the password, everything of the user is erased in one transaction (AC-03), with the
         consent withdrawal and the deletion audited (SEC-14). The account row goes with its audit key, so its audit
         events, these two included, can no longer be linked to anyone."""

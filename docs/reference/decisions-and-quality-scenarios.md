@@ -430,7 +430,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 **Non-risks** (decisions examined and judged sound, with confidence):
 | ID | Non-risk | Reason | Confidence |
 |---|---|---|---|
-| NR-1 | 100 concurrent consultations on one modular monolith | Per step: one model call + rule evaluation in memory + a few DB writes (INFERENCE) | Medium — confirm with TC-PERF-05 |
+| NR-1 | 100 concurrent consultations on one modular monolith | Per step: one model call + rule evaluation in memory + a few DB writes (INFERENCE) | High — measured on 2026-12-27 (TC-PERF-05, SQLite, demo models): 11 ms at p95, no error. To measure again with PostgreSQL and the trained models |
 | NR-2 | Safety suite independent of the model | Stub `IllnessClassifier` and `TextConverter` (SDD §3.1b) | High |
 | NR-3 | Clinical data updates without code | ADR-06, SD-03 | High |
 

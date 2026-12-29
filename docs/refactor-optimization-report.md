@@ -147,6 +147,42 @@ radon cc backend/app -a -s -n C                       # no E or F block
 coverage run --branch -m pytest && coverage report --include='backend/app/*'
 python scripts/perf/bench_classifier.py               # next_step at demo and v1 size
 python scripts/perf/bench_api.py --runs 50            # per-endpoint p50/p95 and peak memory
+python scripts/perf/load_test.py                      # section 8: 100 people for 10 minutes; --logins 100
+node scripts/perf/slow_network.js 30                  # section 8: waits and data on 3G (see its first lines)
 ```
 
-The numbers in this report are those of the refactor itself. Later changes added tests (480 on 2026-12-22).
+The numbers of sections 1 to 6 are those of the refactor itself. Later changes added tests.
+
+## 8. Speed on a slow network and under load (27 December 2026)
+
+The limits of the SRS, measured for the first time ([#42](https://github.com/AbubakerChemingui/sahti/issues/42)). One laptop-class machine (2 cores at 2.3 GHz, 8 GB) runs the server and the people at the same time, so a real server has more room.
+
+| Requirement | Limit | Measured | Test |
+|---|---|---|---|
+| NFR-01: next question, 3G | 3,000 ms for 95 % | **395 ms** (180 answers, longest 406 ms) | TC-PERF-01 |
+| NFR-02: result, 3G | 5,000 ms for 95 % | **711 ms** (30 results, longest 712 ms) | TC-PERF-02 |
+| NFR-02b: own words understood, 3G | 5,000 ms for 95 % | **385 ms** (30 texts) | TC-PERF-06 |
+| NFR-03: data of one consultation | 500 KB | **22 KB** at most (7 questions in the median, 12 at most) | TC-PERF-03 |
+| NFR-02a: time in the server | 800 ms for 95 % | **11 ms** for an answer, 8 ms for the result, with 100 people | TC-PERF-04 |
+| NFR-05: 100 people for 10 minutes | less than 1 % of errors | **0 errors** in 21,113 requests, 3,221 consultations finished | TC-PERF-05 |
+
+- **3G** is the profile of NFR-01: 1 Mbit/s down, 300 kbit/s up, 300 ms of latency, applied by Chrome. Each wait runs from the tap until the next screen is shown. Almost all of it is the network. The first opening of the app takes 2.3 s on this network; the phone then keeps the files.
+- **Under load,** each person thinks for 3 to 8 seconds before an answer: 31 requests a second. The server used 71 MB.
+- **Not measured:** a real phone network, a hosted server, PostgreSQL. The text reader is a keyword stand-in: a fine-tuned model will need more time and memory, and these tests must be run again with it.
+
+### What the load test found: 100 logins at once took 5 GB and stopped everybody else
+
+A password hash takes 128 MB on purpose, so that guessing the passwords of a stolen database is expensive (scrypt, N = 2¹⁷). FastAPI works on up to 40 requests at the same moment, and nothing limited the hashes: 40 × 128 MB. A small server would have been stopped by its system. The logins also held all 40 threads, so a person in the middle of a consultation waited 12 seconds for the next question.
+
+Now as many passwords are hashed at once as there are processors, four at most, and the other logins wait their turn without holding a thread (`password_slot` in `security.py`).
+
+| 100 people log in at the same moment, 5 others answer questions | Before | After |
+|---|---|---|
+| Memory of the server, highest | 4,744 MB | **328 MB** |
+| Longest wait of the others | 12.3 s | **0.13 s** |
+| Wait of a login, median | 10.8 s | 8.0 s |
+| Everyone is logged in after | 17 s | 16 s |
+
+One login alone still takes half a second: that is the price of the protection, not a fault. Ten at once take 0.9 s in the median.
+
+Small versions of these tests run in CI: `test_many_at_once.py` (20 people at once get the same results as one after the other), `test_hardening.py` (no password is hashed without a turn) and `slow-network.spec.js` (one consultation on 3G).

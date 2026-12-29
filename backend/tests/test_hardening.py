@@ -1,14 +1,16 @@
 """Points T1 – T6 of the review of 2026-12-26: two requests at once, password guessing, headers, weights."""
 from __future__ import annotations
 
+import hashlib
 import re
 import threading
+import time
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import clinical, profiles
+from app import clinical, profiles, security
 from app.config import Settings
 from app.engine import rules
 from app.main import create_app
@@ -108,3 +110,32 @@ def test_t6_no_weight_falls_between_two_dose_bands(uncertain):
         weight, _ = rules._dose_weight(SNAP, profile, 60)
         bands = [r for r in SNAP.dose_rules if r.medicine == "MED_PARA_SYRUP" and r.matches(60, weight)]
         assert len(bands) == (10 <= round(tenths / 10 - margin, 1) <= 39.9), tenths / 10
+
+
+# ------------------------------------------------------------------ many people log in at once (2026-12-27)
+def test_passwords_are_hashed_a_few_at_a_time_and_only_with_a_slot(client, monkeypatch):
+    """One hash takes 128 MB: 100 people who logged in at the same moment took 5 GB, and made everybody else wait
+    (scripts/perf/load_test.py --logins 100). Every endpoint that hashes a password must wait for a slot first."""
+    real, running, highest, without, lock = hashlib.scrypt, 0, 0, 0, threading.Lock()
+    slots = security._SLOTS._value
+
+    def slow(*args, **kwargs):
+        nonlocal running, highest, without
+        with lock:
+            running, without = running + 1, without + (security._SLOTS._value == slots)
+            highest = max(highest, running)
+        time.sleep(0.02)
+        with lock:
+            running -= 1
+        return real(*args, **kwargs)
+    monkeypatch.setattr(security.hashlib, "scrypt", slow)
+
+    head, who = signed_in(client), {"email": ACCOUNT["email"], "password": ACCOUNT["password"]}
+    assert together(lambda: client.post("/api/v1/auth/login", json=who), times=12) == [200] * 12
+    assert 1 < highest <= slots <= 4 or highest == slots == 1
+    client.post("/api/v1/auth/login", json={**who, "email": "nobody@example.tn"})
+    client.post("/api/v1/auth/password-resets", json={"email": who["email"], "code": "12345678", "newPassword": "another-horse-9"})
+    assert client.request("DELETE", "/api/v1/me", json={"password": "wrong"}, headers=head).status_code == 401
+    assert client.request("DELETE", "/api/v1/me", json={"password": who["password"]}, headers=head).status_code == 204
+    assert without == 0, "a password was hashed without waiting for a slot"
+    assert security._SLOTS._value == slots   # all given back, also after an error

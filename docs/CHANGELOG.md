@@ -6,6 +6,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Speed on 3G and 100 people at once (2026-12-27, [#42](https://github.com/AbubakerChemingui/sahti/issues/42))
+
+- **Measured for the first time** ([report §8](refactor-optimization-report.md#8-speed-on-a-slow-network-and-under-load-27-december-2026)): on 3G the next question comes in 0.4 s and the result in 0.7 s (limits: 3 and 5), for at most 22 KB (limit: 500). 100 people for 10 minutes: 21,113 requests, no error.
+- **Fixed:** 100 logins at the same moment took 5 GB of memory, enough to stop a small server, and made everybody else wait 12 seconds. They now take 0.3 GB, and the others wait 0.1 second: a few password hashes at a time, the rest in a queue.
+- Added: `scripts/perf/load_test.py`, `scripts/perf/slow_network.js`, and small versions of both in CI (`test_many_at_once.py`, `slow-network.spec.js`).
+
 ### User data and forgotten passwords (2026-12-27, [#40](https://github.com/AbubakerChemingui/sahti/issues/40), [#41](https://github.com/AbubakerChemingui/sahti/issues/41), [ADR 0014](decisions/0014-data-in-a-stolen-database-and-password-reset.md))
 
 A copy of the database was attacked without its key. It gave every email, the type of each result, the illness of a person when combined with the log, and 10 of 10 medical answers. It now gives none of them.
