@@ -17,9 +17,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app import observability
 from app.config import Settings
 from app.engine import consultation as cons, reader
+from app.main import create_app
 from app.security import verify_password
 from tests.test_api import ADULT, PUBLIC, answer_all, keyed, new_profile, register
 from tests.test_safety_engine import born
@@ -38,7 +39,7 @@ def settings(tmp_path, **changes):
 
 @pytest.fixture()
 def client(tmp_path):
-    return TestClient(main.create_app(settings(tmp_path)))
+    return TestClient(create_app(settings(tmp_path)))
 
 
 def start(client, headers, profile_id):
@@ -80,18 +81,18 @@ def test_tc_sec_01_passwords_are_8_to_128_characters_stored_salted_and_never_ret
 
 # ----------------------------------------------------------------------------- TC-SEC-02 TLS only (NFR-07, SEC-06)
 def test_tc_sec_02_a_public_deployment_sends_hsts_on_every_response(tmp_path):
-    public = TestClient(main.create_app(settings(tmp_path, **PUBLIC)))
+    public = TestClient(create_app(settings(tmp_path, **PUBLIC)))
     for path in ("/api/v1/health", "/", "/api/v1/profiles", "/no-such-page"):
         assert public.get(path).headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains", path
 
 
 def test_tc_sec_02_a_public_deployment_sends_hsts_on_its_last_resort_error_reply_too(tmp_path, monkeypatch):
     """An error in the request middleware itself is answered by the last-resort handler, outside the middleware."""
-    public = TestClient(main.create_app(settings(tmp_path, **PUBLIC)), raise_server_exceptions=False)
+    public = TestClient(create_app(settings(tmp_path, **PUBLIC)), raise_server_exceptions=False)
 
     def broken(*args, **kwargs):
         raise RuntimeError("logging down")
-    monkeypatch.setattr(main.observability, "fields_of", broken)   # used by the middleware's request line
+    monkeypatch.setattr(observability, "fields_of", broken)   # used by the middleware's request line
     response = public.get("/api/v1/health")
     assert response.status_code == 500 and error_code(response) == "E-SYS-001"
     assert response.headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains"
@@ -300,7 +301,7 @@ def test_tc_adv_03_forged_ids_are_never_found_and_never_break_the_server(client,
         if "error" in reply:
             assert reply["error"]["code"].startswith(("E-CONS-00", "E-VAL-"))
         else:   # an id with "/" matches no endpoint: the router's own 404. Not the §9.1 body yet: §14.2 names no
-            assert reply == {"detail": "Not Found"}   # code for it, see TODO(abubaker) in main._http_error
+            assert reply == {"detail": "Not Found"}   # code for it, see TODO(abubaker) in errors._http_error
     start_forged = client.post("/api/v1/consultations", json={"profileId": forged}, headers=headers)
     assert start_forged.status_code in (400, 404) and error_code(start_forged) in ("E-CONS-004", "E-VAL-001")
 

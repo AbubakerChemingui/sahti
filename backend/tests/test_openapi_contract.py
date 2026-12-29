@@ -22,7 +22,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
@@ -150,8 +150,8 @@ def test_every_endpoint_lists_its_success_status_and_the_error_body(client):
     endpoint lists the status it really answers with, the model of that reply, and its errors as `default`."""
     error = {"$ref": "#/components/schemas/ErrorOut"}
     operations = 0
-    for route in client.app.routes:
-        if not isinstance(route, APIRoute) or not route.include_in_schema:
+    for route in iter_route_contexts(client.app.routes):   # also the ones of the included routers
+        if not isinstance(route.original_route, APIRoute) or not route.include_in_schema:
             continue
         for method in route.methods:
             where = f"{method} {route.path}"

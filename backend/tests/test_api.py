@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app.engine import consultation as cons
 from app.config import Settings
 from app.main import create_app
 
@@ -235,7 +235,7 @@ def test_an_unexpected_error_is_logged_once_with_ids_hashed_and_without_its_mess
 
     def broken(*args, **kwargs):
         raise ValueError("could not read the answer '38,5 SECRETMARK'")
-    monkeypatch.setattr(main.cons, "step_view", broken)
+    monkeypatch.setattr(cons, "step_view", broken)
     caplog.set_level("INFO")
     response = client.get(f"/api/v1/consultations/{cid}", headers=headers)
 
@@ -249,7 +249,7 @@ def test_an_unexpected_error_is_logged_once_with_ids_hashed_and_without_its_mess
     errors = [r.getMessage() for r in records if r.levelname == "ERROR"]
     assert len(errors) == 1, errors
     assert all(part in errors[0] for part in ("E-SYS-001", f"GET /api/v1/consultations/{hashed}", "ValueError",
-                                              "app/main.py:", "consultation_reply", f"trace={trace}")), errors[0]
+                                              "app/routes/consultations.py:", "consultation_reply", f"trace={trace}")), errors[0]
     assert any(r.getMessage().startswith(f"GET /api/v1/consultations/{hashed} 500 ") and f"trace={trace}" in
                r.getMessage() for r in records if r.levelname == "INFO")
 

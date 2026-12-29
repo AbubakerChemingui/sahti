@@ -238,6 +238,7 @@ scripts/build_review_pack.py
 scripts/build_web.py
 scripts/capture_user_guide.js
 scripts/check-docs.sh
+scripts/compare_versions.py
 scripts/critical_css.py
 scripts/export_openapi.py
 scripts/metrics_report.py

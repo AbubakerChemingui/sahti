@@ -99,7 +99,7 @@ Every diagram's source text and PNG are listed in [`diagrams/README.md`](diagram
 
 | Module (planned package) | Responsibility | Requirements | Lives in |
 |---|---|---|---|
-| API layer | Auth check, consent/disclaimer gates, schema validation, rate limits, error format | NFR-08, SEC-01 – SEC-09 | `backend/app/` (`main.py` today) |
+| API layer | Auth check, consent/disclaimer gates, schema validation, rate limits, error format | NFR-08, SEC-01 – SEC-09 | `backend/app/routes/`, `gates.py`, `errors.py`, `middleware.py` |
 | `auth` | Accounts (email + password), tokens, consent, disclaimer, deletion | FR-01 – FR-05 | `backend/app/auth/` |
 | `profiles` | Patient profiles, encrypted health fields, uncertain child weight | FR-06 – FR-12, FR-44 | `backend/app/profiles/` |
 | `consultation` | Orchestrator: every answer → store → danger check → next step; pending confirmations; undo | FR-13 – FR-23, FR-41 – FR-43, FR-47 | `backend/app/consultation/` |

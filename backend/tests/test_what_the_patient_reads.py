@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from app import clinical, main
+from app import clinical, clock
 from app.engine import classifier, danger, rules
 from app.engine import consultation as cons
 from tests.test_api import answer_all, client, new_profile, register  # noqa: F401 (client is a fixture)
@@ -183,8 +183,8 @@ def consult(client, headers, profile_id, yes):  # noqa: F811
 
 
 def test_fr36_the_history_shows_the_newest_consultation_first(client, monkeypatch):  # noqa: F811
-    real, later = main._now, []   # one minute more for each consultation made: dates are stored to the second
-    monkeypatch.setattr(main, "_now", lambda: real() + timedelta(minutes=len(later)))
+    real, later = clock.now, []   # one minute more for each consultation made: dates are stored to the second
+    monkeypatch.setattr(clock, "now", lambda: real() + timedelta(minutes=len(later)))
     headers, _ = register(client)
     pid = new_profile(client, headers)
     made = later

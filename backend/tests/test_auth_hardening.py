@@ -1,6 +1,6 @@
 """Authentication hardening (SRS SEC-01, SEC-02, SEC-09, SEC-12, SEC-13, §9.1, API-02, API-03; TC-SEC-07, TC-SEC-09).
 
-Written before the code. Time is moved by replacing `app.main._now`, so no test sleeps.
+Written before the code. Time is moved by replacing `app.clock.now`, so no test sleeps.
 """
 import base64
 import json
@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-import app.main as main
+from app import clock as app_clock
 from app.config import Settings
 from app.main import create_app
 from tests.test_api import PUBLIC
@@ -32,7 +32,7 @@ class Clock:
 @pytest.fixture()
 def clock(monkeypatch):
     c = Clock()
-    monkeypatch.setattr(main, "_now", c)
+    monkeypatch.setattr(app_clock, "now", c)
     return c
 
 

@@ -21,5 +21,5 @@
 ## Consequences
 
 - New code above complexity 15, or with one of these bug patterns, fails CI.
-- `create_app` is still one large function. Splitting it into `APIRouter` modules is the next refactor (report §5).
+- `create_app` is still one large function. Splitting it into `APIRouter` modules is the next refactor (report §5). **Done on 2026-12-27** (report §9): the exception for `main.py` is gone.
 - Details and measurements: [`docs/refactor-optimization-report.md`](../refactor-optimization-report.md).

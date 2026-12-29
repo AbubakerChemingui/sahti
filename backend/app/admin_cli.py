@@ -78,7 +78,7 @@ def _error(body) -> str:
 def promote(email: str, settings=None, out=sys.stdout) -> int:
     """Give an existing account the ADMIN role, directly in the database (SEC-03: no API can do this).
     An account with health profiles is refused: an ADMIN account must not hold patient data."""
-    from app.clinical_service import write_audit
+    from app.audit import write_audit
     from app.config import DEMO_ENCRYPTION_KEY, Settings
     from app.db import Database
     from app.vault import unlock

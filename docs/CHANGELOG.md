@@ -6,6 +6,11 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### `main.py` in modules (2026-12-27, [#45](https://github.com/AbubakerChemingui/sahti/issues/45))
+
+- **One function of 1,000 lines is now 15 modules** ([report §9](refactor-optimization-report.md#9-one-function-of-1000-lines-becomes-15-modules-27-december-2026)): endpoints by group in `backend/app/routes/`, and who may call, errors, storage, audit and events each in their own file. Nothing changes for a user: same contract byte for byte, same replies in 401 random visits.
+- `scripts/compare_versions.py` gives that proof for any later refactor. The complexity rule has no exception left in the app.
+
 ### Speed on 3G and 100 people at once (2026-12-27, [#42](https://github.com/AbubakerChemingui/sahti/issues/42))
 
 - **Measured for the first time** ([report §8](refactor-optimization-report.md#8-speed-on-a-slow-network-and-under-load-27-december-2026)): on 3G the next question comes in 0.4 s and the result in 0.7 s (limits: 3 and 5), for at most 22 KB (limit: 500). 100 people for 10 minutes: 21,113 requests, no error.

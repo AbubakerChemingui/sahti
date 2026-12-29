@@ -123,6 +123,19 @@ def _said_no(before: list) -> bool:
     return bool(_NOT_ME & set(near)) or near[-1:] == ["لا"] or any(a == "لا" and b in _HAVE | _TAKE for a, b in zip(near, near[1:], strict=False))
 
 
+def _name_at(names: dict, words: list, i: int, kinds: tuple, symptoms) -> tuple:
+    """The longest name that starts at this word: ((kind, code), how many words it has). (None, 1) when there is none."""
+    for size in range(min(_LONGEST, len(words) - i), 0, -1):
+        tries = [" ".join([first, *words[i + 1:i + size]]) for first in _unjoined(words[i])]
+        tries += [name[:-1] for name in tries if len(name) > 5 and name[-1] in "sx"]   # « 2 dolipranes »
+        for name in tries:
+            if len(name) > 2 and name not in _EVERYDAY and name not in symptoms:
+                for kind in kinds:
+                    if (kind, name) in names:
+                        return (kind, names[kind, name]), size
+    return None, 1
+
+
 def mentioned(names: dict, text: str, symptoms: frozenset | set = frozenset()) -> list:
     """The illnesses, allergies and medicines named inside a sentence: [(kind, code)], in the order of the text.
 
@@ -144,17 +157,10 @@ def mentioned(names: dict, text: str, symptoms: frozenset | set = frozenset()) -
                 allergic, denied = True, _said_no(words[:i])
             denied = denied and words[i] not in _EXCEPT
             kinds = ("CONDITION", "MEDICATION") if not allergic else ("ALLERGY", "CONDITION", "MEDICATION") if listed else ("ALLERGY", "CONDITION")
-            for size in range(min(_LONGEST, len(words) - i), 0, -1):
-                tries = [" ".join([first, *words[i + 1:i + size]]) for first in _unjoined(words[i])]
-                tries += [name[:-1] for name in tries if len(name) > 5 and name[-1] in "sx"]   # « 2 dolipranes »
-                hit = next(((kind, names[kind, name]) for name in tries for kind in kinds
-                            if (kind, name) in names and len(name) > 2 and name not in _EVERYDAY and name not in symptoms), None)
-                if hit:
-                    if not (_said_no(words[:i]) or denied and hit[0] == "ALLERGY") and hit not in found:
-                        found.append(hit)
-                    i += size - 1
-                    break
-            i += 1
+            hit, size = _name_at(names, words, i, kinds, symptoms)
+            if hit and hit not in found and not (_said_no(words[:i]) or denied and hit[0] == "ALLERGY"):
+                found.append(hit)
+            i += size
         separator = parts[n + 1] if n + 1 < len(parts) else ""
     return found
 

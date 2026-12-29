@@ -7,7 +7,7 @@ from email.message import EmailMessage
 import pytest
 from fastapi.testclient import TestClient
 
-from app import mailer, main, security
+from app import clock, mailer, security
 from app.config import Settings
 from app.main import create_app
 from tests.test_api import PUBLIC, new_profile, register
@@ -51,8 +51,8 @@ def login(client, email, password):
 
 
 def later(monkeypatch, **delta):
-    moment = main._now() + timedelta(**delta)
-    monkeypatch.setattr(main, "_now", lambda: moment)
+    moment = clock.now() + timedelta(**delta)
+    monkeypatch.setattr(clock, "now", lambda: moment)
 
 
 # ------------------------------------------------------------------ the whole way

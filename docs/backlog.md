@@ -16,7 +16,6 @@ In order inside each milestone. **Priority** is MoSCoW. **Size:** S = 1 day or l
 | [#46](https://github.com/AbubakerChemingui/sahti/issues/46) | Check the UML diagrams against the code | Must | S | — |
 | [#43](https://github.com/AbubakerChemingui/sahti/issues/43) | Measure fairness: French and Arabic, age bands, women and men | Should | S | AI-11 |
 | [#44](https://github.com/AbubakerChemingui/sahti/issues/44) | Model card, data sheet and responsible AI checklist | Should | S | AI-17 |
-| [#45](https://github.com/AbubakerChemingui/sahti/issues/45) | Split `main.py` into one module per group of endpoints | Should | M | — |
 | [#47](https://github.com/AbubakerChemingui/sahti/issues/47) | 👤 Slides: new numbers, then export to PDF | Must | S | — |
 | [#48](https://github.com/AbubakerChemingui/sahti/issues/48) | 👤 Ethics reflection, proposal and honesty statement in my own words | Must | S | — |
 | [#49](https://github.com/AbubakerChemingui/sahti/issues/49) | 👤 Try the app on a real phone; Arabic read by a native speaker | Must | S | NFR-13, FR-38 |
