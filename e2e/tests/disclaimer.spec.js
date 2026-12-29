@@ -9,7 +9,7 @@ test.use({ viewport: { width: 412, height: 900 } });
 async function staleAccount(request, language = "fr") {
   const account = await register(request, language);
   await api(request, "POST", "/profiles", ADULT, account.accessToken);
-  sql("UPDATE users SET disclaimer_version = 'd-0' WHERE email = ?", [account.email]);
+  sql("UPDATE users SET disclaimer_version = 'd-0' WHERE id = ?", [account.userId]);
   return account;
 }
 
@@ -48,9 +48,9 @@ test("a deep link shows the disclaimer first, sends nothing else, then opens the
     expect(ack.request().postDataJSON()).toEqual({ version: "d-1" });
     await expect(page.locator("#del")).toBeVisible();
     expect(await page.evaluate(() => location.hash)).toBe("#/settings");
-    expect(sql("SELECT disclaimer_version FROM users WHERE email = ?", [account.email])[0].disclaimer_version)
+    expect(sql("SELECT disclaimer_version FROM users WHERE id = ?", [account.userId])[0].disclaimer_version)
       .toBe("d-1");
-    expect(auditEvents(account.email, "DISCLAIMER_ACK")).toHaveLength(2);   // at sign-up, then now
+    expect(auditEvents(account.userId, "DISCLAIMER_ACK")).toHaveLength(2);   // at sign-up, then now
     expect(seen.errors).toEqual([]);
   });
 
@@ -64,7 +64,7 @@ test("logging out from the disclaimer opens the login screen and acknowledges no
     await page.click('#nav [data-nav="logout"]');
     await expect(page.locator("#submit")).toBeVisible();
     expect(await page.evaluate(() => location.hash)).toBe("#/login");
-    expect(auditEvents(account.email, "DISCLAIMER_ACK")).toHaveLength(1);   // only the one at sign-up
+    expect(auditEvents(account.userId, "DISCLAIMER_ACK")).toHaveLength(1);   // only the one at sign-up
     expect(seen.errors).toEqual([]);
   });
 

@@ -15,15 +15,16 @@ from app import clinical, clinical_service
 from app.config import Settings
 from app.engine import model_registry, rules
 from app.main import create_app
-from tests.test_api import keyed, new_profile, register
+from tests.test_api import PUBLIC, keyed, new_profile, register
 from tests.test_safety_engine import born
 
 IMPORTS = "/api/v1/admin/clinical-data/imports"
 
 
 def make_client(tmp_path, public=False, **kwargs):
-    settings = Settings(database_url=f"sqlite:///{tmp_path}/test.db", public_deployment=public,
-                        encryption_secret="test-only-key", clinical_bundle="demo_v1", jwt_secret="test-only-jwt-secret")
+    keys = PUBLIC if public else {"public_deployment": False, "encryption_secret": "test-only-key",
+                                  "jwt_secret": "test-only-jwt-secret"}   # the same for two processes of one server
+    settings = Settings(database_url=f"sqlite:///{tmp_path}/test.db", clinical_bundle="demo_v1", **keys)
     return TestClient(create_app(settings), **kwargs)
 
 
@@ -34,8 +35,9 @@ def client(tmp_path):
 
 def make_admin(client):
     """Direct provisioning (SEC-03): the CLI's `promote` does the same in the database."""
-    headers, body = register(client)
-    client.app.state.api.db.execute("UPDATE users SET role = 'ADMIN' WHERE email = ?", (body["email"],))
+    headers, _ = register(client)
+    user_id = client.get("/api/v1/me", headers=headers).json()["userId"]
+    client.app.state.api.db.execute("UPDATE users SET role = 'ADMIN' WHERE id = ?", (user_id,))
     return headers
 
 
@@ -265,8 +267,7 @@ def test_in_progress_consultations_keep_their_version_and_new_ones_use_the_new_o
     fresh = client.post("/api/v1/consultations", json={"profileId": child}, headers=user).json()
     assert fresh["step"]["question"]["text"].startswith("[v2]")
     api = client.app.state.api
-    states = {r["id"]: api.cipher.decrypt(r["state_enc"])["dataVersion"]
-              for r in api.db.all("SELECT id, state_enc FROM consultations")}
+    states = {r["id"]: api.open_consultation(r)["dataVersion"] for r in api.db.all("SELECT * FROM consultations")}
     assert states == {cid: "demo_v1", fresh["consultationId"]: version}
 
 
@@ -380,8 +381,8 @@ def test_every_server_process_follows_the_active_version_in_the_database(tmp_pat
     profile_id = new_profile(second, user)
     started = second.post("/api/v1/consultations", json={"profileId": profile_id}, headers=user).json()
     api = second.app.state.api
-    row = api.db.one("SELECT state_enc FROM consultations WHERE id = ?", (started["consultationId"],))
-    assert api.cipher.decrypt(row["state_enc"])["dataVersion"] == version
+    row = api.db.one("SELECT * FROM consultations WHERE id = ?", (started["consultationId"],))
+    assert api.open_consultation(row)["dataVersion"] == version
 
 
 def test_the_import_limit_is_shared_by_every_process_and_says_when_to_retry(tmp_path):

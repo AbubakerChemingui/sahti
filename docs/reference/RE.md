@@ -510,7 +510,7 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | OQ-10 | How long are consultations kept, and is there an automatic deletion period? | FR-35, NFR-22 |
 | OQ-11 | Android only, or Android and iOS? | NFR-20 |
 | OQ-12 | What is the current text of Tunisian data-protection law, and is registration with INPDP required? | NFR-22 |
-| OQ-13 | ~~Sign-up method~~ — **resolved: email + password** (`I5-Q4`). Remaining: free password-reset email service. | FR-01 |
+| OQ-13 | ~~Sign-up method~~ — **resolved: email + password** (`I5-Q4`); password reset by a code sent from any mailbox (`I11-Q13`). | FR-01 |
 | OQ-14 | Allowed weight and height ranges for children and adults? | FR-08 – FR-10 |
 | OQ-15 | How must recommendations behave when the profile contains free-text (uncoded) items the rules cannot check? **Decided for v1 (`I6-Q2`):** no medicine is shown while a medication or allergy item is uncoded (since `I8-Q1`, an illness too); brand names are stored as synonyms of coded terms. | FR-11, FR-26, FR-27 |
 | OQ-16 | Which source confirms the frequency order of the 20 illnesses in Tunisia? | §1.1 |

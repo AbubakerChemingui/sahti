@@ -3,6 +3,7 @@ flowchart LR
   s2 -- "I already have an account" --> s3["SCR-03 Login"]
   s5a --> s4["SCR-04 Home<br/>(+ expired-consultation message)"]
   s3 --> s4
+  s3 -- "Forgot password" --> s3r["SCR-03 Email, then code<br/>and new password"] --> s3
   s4 --> s5["SCR-05 Add / edit profile"]
   s4 --> s15["SCR-15 Before we start<br/>pregnancy · child weight + 'sure?' ·<br/>new medicines?"]
   s15 -- "new medicines: yes" --> s5

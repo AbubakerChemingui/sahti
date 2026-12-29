@@ -170,7 +170,7 @@ These are **choices made in this document** to make the specification precise. E
 | System | Interaction | Status |
 |---|---|---|
 | Free hosting / database provider | Runs backend and database | [OPEN: OQ-08]; course demo runs locally [Proposed: PD-15] |
-| Email service (free tier) | Password reset emails | Sign-up by email decided (`I5-Q4`); free sending service [OPEN: OQ-13 remainder] |
+| Email service (free tier) | Password reset emails | Sign-up by email decided (`I5-Q4`); any mailbox with SMTP over TLS (`I11-Q13`) |
 | External AI service | **None.** Both models run on the project's own server (SDD ADR-05, `I4-Q3`); no text or health data is sent to an outside AI service | Decided |
 
 **APIs.** One backend REST API (`/api/v1`, §9) used by the app and by the administrator. The triage model is an internal interface (§10.3), not public.
@@ -218,7 +218,8 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Alternative flows:** Consent not given → account created, but no health data can be stored until consent (FR-03).
 - **Exception handling:** Email already used → E-AUTH-004. Invalid field → E-VAL-001. Network loss → no partial account (single database transaction).
 - **Acceptance criteria:** AC-01.
-- **Traceability:** UN-06 · `I1-Q8` · UC-01 · CMP-AUTH · API-01 · SCR-02 · TC-FR-01.
+- **Forgotten password** (`I11-Q13`): a code sent to the account's email lets the user choose a new password (API-04, API-31, SCR-03). Every device is then signed out and the user is told by email.
+- **Traceability:** UN-06 · `I1-Q8` · `I11-Q13` · UC-01 · CMP-AUTH · API-01, API-04, API-31 · SCR-02, SCR-03 · TC-FR-01.
 
 #### FR-02 — Adults only
 - **Requirement:** The system shall require the user to confirm that they are 18 or older before the account is created.
@@ -938,7 +939,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | Entity | Attribute | Type | Notes |
 |---|---|---|---|
 | User | id | UUID | PK |
-| | email | string(254) | unique among non-deleted users; replaced by a hash on deletion (FR-04) |
+| | email | string(254) (E) | sealed; unique through `emailKey`, a keyed hash of it (ADR 0014); deleted with the account (FR-04) |
 | | passwordHash | string(255) | NFR-06 |
 | | language | enum{fr, ar} | FR-38 |
 | | role | enum{USER, ADMIN} | ADMIN only by direct provisioning [Proposed] |
@@ -951,6 +952,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | | grantedAt, withdrawnAt | timestamp | withdrawnAt null while active |
 | DisclaimerAck | id, userId, version, acknowledgedAt | UUID, UUID, string(20), timestamp | append-only |
 | RefreshToken | id, userId, tokenHash, expiresAt, revokedAt | UUID, UUID, string(64), timestamp, timestamp | [Proposed: PD-08] |
+| PasswordReset | emailKey, codeHash, expiresAt, tries | string(64), string(64), timestamp, int | one per email; the code itself is never stored (API-04, `I11-Q13`) |
 
 **Patient data**
 
@@ -992,7 +994,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | | status | enum{IN_PROGRESS, AWAITING_ACK, COMPLETED, ABANDONED} | §8.4 |
 | | pendingStep | enum{NONE, DANGER_CONFIRMATION, CONVERTED_CONFIRMATION} | own-words sub-state while `IN_PROGRESS` (FR-41, FR-42) [EV1] |
 | | version | int | optimistic lock; a stale write returns 409 (SDD DR-12) |
-| | resultType | enum{ILLNESS, UNCERTAIN, REFERRAL_OUT_OF_SCOPE, REFERRAL_AGE, REFERRAL_DANGER, REFERRAL_FAILURE}, nullable | `REFERRAL_DANGER` removed in v0.4 (`I7-Q4`), back since `I10-Q6` for signs that can be fatal |
+| | resultType | enum{ILLNESS, UNCERTAIN, REFERRAL_OUT_OF_SCOPE, REFERRAL_AGE, REFERRAL_DANGER, REFERRAL_FAILURE} (E), nullable | `REFERRAL_DANGER` removed in v0.4 (`I7-Q4`), back since `I10-Q6` for signs that can be fatal |
 | | illness | string(40), nullable | code from `Illness` (PD-16) |
 | | probabilities | json (E) | per-illness probabilities (FR-22) |
 | | ownWordsText | text (E), nullable | FR-41; never logged or sent externally unredacted |
@@ -1067,7 +1069,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | Field | Rule | Error |
 |---|---|---|
 | email | RFC 5322 format, ≤ 254 chars, lower-cased | E-VAL-001 |
-| password | 8–128 chars with Argon2id; ≤ 72 bytes if bcrypt is used (OWASP) [Proposed] | E-VAL-001 |
+| password | 8–128 chars with Argon2id; ≤ 72 bytes if bcrypt is used (OWASP) [Proposed]; not one that everyone tries first, nor the email (`I11-Q13`) | E-VAL-001, E-VAL-004 |
 | language | `fr` or `ar` | E-VAL-003 |
 | dateOfBirth | not in the future; SELF: age 18–120; CHILD: age < 18 | E-VAL-002 |
 | weightKg | CHILD 8–150, adult 30–300 (defaults) [OPEN: OQ-14] | E-VAL-002 |
@@ -1148,7 +1150,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 | API-01 | POST /auth/register | Create account (+ consent, disclaimer) | none | FR-01, FR-02, FR-03, FR-05 |
 | API-02 | POST /auth/login | Get tokens | none | FR-01 |
 | API-03 | POST /auth/refresh | New access token | refresh token | FR-01 |
-| API-04 | POST /auth/password-reset-requests | Start password reset | none | FR-01 (free email service [OPEN: OQ-13 remainder]) |
+| API-04 | POST /auth/password-reset-requests | Send a reset code by email | none | FR-01 (`I11-Q13`) |
 | API-05 | GET /me | Account summary | user | FR-38 |
 | API-06 | PATCH /me | Change language | user | FR-38 |
 | API-07 | POST /me/consent | Give consent | user | FR-03 |
@@ -1175,6 +1177,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 | API-28 | POST /consultations/{consultationId}/description/confirmations | Confirm or reject converted answers | owner | FR-41 |
 | API-29 | POST /consultations/{consultationId}/answers/undo | Undo the last button answer | owner | FR-15 (RV-35) |
 | API-30 | POST /reference/terms/search | Find the terms a typed text can name | user | FR-11 (`I11-Q1`) |
+| API-31 | POST /auth/password-resets | New password with the code | none | FR-01 (`I11-Q13`) |
 
 ### 9.3 Endpoint details
 
@@ -1189,7 +1192,9 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 
 **API-03 POST /auth/refresh** — Request `{"refreshToken"}` → 200 new pair (rotation; old token revoked). Errors: 401 E-AUTH-001.
 
-**API-04 POST /auth/password-reset-requests** — Request `{"email"}` → always 202 (no account enumeration). Mechanism [OPEN: OQ-13].
+**API-04 POST /auth/password-reset-requests** — Request `{"email"}` → 202 `{"codeValidMinutes":15,"delivery":"EMAIL"|"OUTBOX"}`, the same whether the email has an account or not. If it has one, a code of 8 digits is sent to it, in the account's language. `OUTBOX`: no mailbox is set, the message is in a folder on the server (never in a public deployment). Errors: 400 E-VAL-001; 429 after 3 codes an hour for one email, with or without an account. Mechanism: `I11-Q13`, ADR 0014.
+
+**API-31 POST /auth/password-resets** — Request `{"email","code","newPassword"}` → 204. The code serves once, for 15 minutes, with 5 tries. Every sign-in of the account ends, a lockout is lifted, `PASSWORD_CHANGED` is audited, and the owner is told by email. Errors: 400 E-VAL-001 (email, code or password badly formed: not counted as a try) or E-VAL-004; 401 E-AUTH-006 (wrong, too old, tried too often, or no such account: the same answer); 429.
 
 **API-05 GET /me** → 200 `{"userId","email","language","consentActive","disclaimerVersionAcknowledged","currentDisclaimerVersion"}`.
 
@@ -1439,15 +1444,15 @@ No name, email, exact date of birth, weight, profile items, smoking, alcohol or 
 | Authorization | SEC-03 | Roles: USER, ADMIN. ADMIN endpoints reject USER tokens (403). ADMIN accounts cannot read patient data. | FR-39, NFR-08 |
 | Authorization | SEC-04 | Ownership check on every profile/consultation resource; non-owned → 404. | NFR-08 |
 | Identity management | SEC-05 | One account per email; adult self-declaration (FR-02); parent–child link is self-declared [OPEN: OQ-09]; account deletion per FR-04. | FR-02, FR-04, FR-07 |
-| Encryption | SEC-06 | TLS 1.2+ only; HSTS on any web endpoint. AES-256-GCM field encryption for P3 data with per-record nonce; key rotation possible by re-encryption job. | NFR-07 |
-| Secrets | SEC-07 | Keys, token secrets, database credentials read from environment variables or a secrets store; never in the repository, logs or app binary. Repository scanned for secrets in CI [Proposed]. | NFR-07 |
+| Encryption | SEC-06 | TLS 1.2+ only; HSTS on any web endpoint. AES-256-GCM field encryption for P3 data and emails, with a nonce per record and the record's place authenticated; no hash without a key over a value that can be guessed (ADR 0014); key rotation at start-up with the former key in `SAHTI_FIELD_ENCRYPTION_KEY_OLD`. | NFR-07 |
+| Secrets | SEC-07 | Keys, token secrets, database credentials read from environment variables or a secrets store; never in the repository, logs or app binary. A local installation makes its own at its first start, in a file that git ignores (ADR 0014). Repository scanned for secrets in CI [Proposed]. | NFR-07 |
 | Input validation | SEC-08 | All requests validated server-side against JSON schemas (types, ranges, lengths, enums); unknown fields rejected; CSV import validated per §8.7; text output escaped in the app. | §8.5 |
 | API security | SEC-09 | Rate limits (§9.1); CORS disabled (the mobile app and the admin command-line tool are not browser origins, `I5-Q7`); request body ≤ 1 MB (imports ≤ 10 MB) [Proposed]. | NFR-05 |
 | Prompt injection | SEC-10 | The text reader is a classifier with no instruction prompt, so typed text cannot change its instructions; its output can only be labels for bank questions, which the user confirms; danger detection does not depend on it (FR-42). If the optional generative challenger is used: delimited data field, schema-constrained output, TC-ADV-05. | AI-15 |
-| Data leakage | SEC-11 | Only AI-02 fields leave CMP-CONS, and only to the models inside the backend (no external AI service, ADR-05); no personal data in logs (NFR-09); API errors never include stack traces or other users' data; the only external service, the password-reset email service, receives only the email address and the reset link. | NFR-09, NFR-10 |
+| Data leakage | SEC-11 | Only AI-02 fields leave CMP-CONS, and only to the models inside the backend (no external AI service, ADR-05); no personal data in logs (NFR-09); API errors never include stack traces or other users' data; the only external service, the password-reset email service, receives only the email address and the reset code. | NFR-09, NFR-10 |
 | Model abuse | SEC-12 | 10 consultations/hour per user (§9.1); repeated identical consultations flagged in metrics; model files not downloadable by clients. | AI-15 |
-| Logging | SEC-13 | Security events logged without personal data: login success/failure (hashed id), token refresh, consent change, account deletion, admin import/activation, 401/403/429 counts. | NFR-09 |
-| Auditability | SEC-14 | AuditEvent (append-only) for: consent granted/withdrawn, disclaimer ack, account deletion, clinical data import/activation (incl. refused activations), model version deployment, every danger notice (with sign codes, no answers). `actorHash` is unlinked on account deletion by deleting the per-user audit key (§8.1, FR-04) [Approved `I6-Q5`]. | FR-40 |
+| Logging | SEC-13 | Security events logged without personal data: login success/failure (hashed id), token refresh, password reset asked, refused and done, consent change, account deletion, admin import/activation, 401/403/429 counts. | NFR-09 |
+| Auditability | SEC-14 | AuditEvent (append-only) for: consent granted/withdrawn, disclaimer ack, password change (`I11-Q13`), account deletion, clinical data import/activation (incl. refused activations), model version deployment, every danger notice (with sign codes, no answers). `actorHash` is unlinked on account deletion by deleting the per-user audit key (§8.1, FR-04) [Approved `I6-Q5`]. | FR-40 |
 
 ---
 
@@ -1459,7 +1464,7 @@ All screens: chosen language; RTL for Arabic (NFR-14); text ≥ 18 sp, contrast 
 |---|---|---|---|---|---|---|---|
 | SCR-01 — merged into SCR-02 (`I7-Q2`, RV-28) | — | Language choice moved to the bottom of SCR-02 | — | — | — | — | ID kept so that later screen IDs do not change |
 | SCR-02 Sign-up (first screen) | Create an account | Email, password, "I am 18 or older" checkbox, consent text + checkbox, disclaimer text + "I understand" button; "I already have an account" → SCR-03; **language choice "Français" / "العربية" at the bottom** (`I7-Q2`) | Fill, confirm, submit; switch language | Account created → SCR-05 (first profile); language switch re-renders the screen (RTL for Arabic) | §8.5; adult box required | E-AUTH-004, E-AUTH-005, E-VAL-001 shown next to the field | Error text, not colour only; language buttons readable by a screen reader in both languages |
-| SCR-03 Login | Sign in | Email, password, "Forgot password" | Submit | Tokens stored securely → SCR-04 | Non-empty | E-AUTH-003, E-SYS-002 | Password visibility toggle |
+| SCR-03 Login | Sign in | Email, password, "Forgot password" → email, then code + new password (API-04, API-31; also from the settings) | Submit | Tokens stored securely → SCR-04 | Non-empty | E-AUTH-003, E-SYS-002 | Password visibility toggle |
 | SCR-04 Home | Start or review | Profile cards (me, children), big "I feel sick" button, "History", "Settings"; consent prompt if missing; one-time message for an expired consultation (FR-23, RV-32) | Pick profile, start | → SCR-15 "Before we start" → SCR-13; or SCR-07 (age < 2) (RV-33) | Profile selected | E-CONS-001 → consent prompt; E-DATA-002 | Cards announced with name and age |
 | SCR-05 Profile editor | Enter health information (first setup and later) | One field per step: full name, date of birth, sex, weight, height, smoking, alcohol, optional substance-use question with "prefer not to say" and a privacy note, pregnancy/breastfeeding (if applicable), searchable lists + "Other / أخرى" free text, "None" toggles | Add, remove, save | Saved summary; uncoded items marked | FR-08 – FR-12, FR-44 rules inline | E-VAL-001/002 per field | Steppers usable without typing; designed for first-time smartphone users |
 | SCR-06 Question | Answer a symptom question | Question text, large answer buttons (Yes / No / Not sure, or number stepper / options), progress shown as a bar without a total (the number of questions is not fixed, FR-16), "Back" undoes the last answer (API-29, RV-35); a danger confirmation question (FR-42) is shown with a red "Important question" header (RV-34); red danger banner while a danger notice is active (FR-18) | Tap an answer; go back | Next question or result; state saved each time | Answer type per question | Network loss → "Connection lost — your answers are saved" + Retry | One question per screen; screen reader reads question then options |
@@ -1488,11 +1493,13 @@ User messages are drafts; Arabic requires native review (DQ-03).
 | E-VAL-001 | 400 | Missing or invalid field | Vérifiez ce champ. | يرجى التحقق من هذا الحقل. | Fix field |
 | E-VAL-002 | 400 | Value out of range | Cette valeur n'est pas acceptée. | هذه القيمة غير مقبولة. | Fix value |
 | E-VAL-003 | 400 | Unsupported language | Langue non prise en charge. | اللغة غير مدعومة. | Choose fr/ar |
+| E-VAL-004 | 400 | Password too common (`I11-Q13`) | Ce mot de passe est trop facile à deviner. Choisissez-en un autre. | كلمة المرور هذه سهلة التخمين. اختر كلمة أخرى. | Choose another password |
 | E-AUTH-001 | 401 | Not authenticated / token expired | Veuillez vous reconnecter. | يرجى تسجيل الدخول مجددًا. | Refresh or login |
 | E-AUTH-002 | 403 | Role not allowed | Accès refusé. | الوصول مرفوض. | — |
 | E-AUTH-003 | 401 | Wrong credentials | Email ou mot de passe incorrect. | البريد الإلكتروني أو كلمة المرور غير صحيحة. | Retry |
 | E-AUTH-004 | 409 | Email already registered | Ce compte existe déjà. | هذا الحساب موجود بالفعل. | Login |
 | E-AUTH-005 | 403 | Under 18 | Cette application est réservée aux adultes. | هذا التطبيق مخصص للبالغين فقط. | — |
+| E-AUTH-006 | 401 | Reset code wrong, expired or used up (API-31, `I11-Q13`) | Code incorrect ou expiré. Vérifiez-le ou demandez-en un autre. | الرمز غير صحيح أو انتهت صلاحيته. تحقق منه أو اطلب رمزًا آخر. | Ask for another code |
 | E-CONS-001 | 403 | Consent missing | Votre accord est nécessaire pour enregistrer vos données de santé. | موافقتك ضرورية لحفظ بياناتك الصحية. | Give consent |
 | E-CONS-002 | 403 | Disclaimer not acknowledged | Veuillez lire et accepter l'avertissement. | يرجى قراءة التنبيه والموافقة عليه. | Acknowledge |
 | E-CONS-003 | 404 | Consultation not found | Consultation introuvable. | الاستشارة غير موجودة. | — |
@@ -1712,7 +1719,7 @@ TC-USA-01 usability (SUS, time, answer comprehension per language); TC-A11Y-01 a
 
 | Requirement | Specification | Component | API/UI | Test Case | Acceptance Criterion |
 |---|---|---|---|---|---|
-| FR-01 | §6.1 FR-01 | CMP-AUTH | API-01, API-02, API-03 / SCR-02, SCR-03 | TC-FR-01 | AC-01 |
+| FR-01 | §6.1 FR-01 | CMP-AUTH | API-01 – API-04, API-31 / SCR-02, SCR-03 | TC-FR-01 | AC-01 |
 | FR-02 | §6.1 FR-02 | CMP-AUTH | API-01 / SCR-02 | TC-FR-02 | AC-01 |
 | FR-03 | §6.1 FR-03 | CMP-AUTH, CMP-AUDIT | API-01, API-07 / SCR-02, SCR-04 | TC-FR-03 | AC-02 |
 | FR-04 | §6.1 FR-04 | CMP-AUTH, CMP-PROF, CMP-HIST | API-09 / SCR-11 | TC-FR-04 | AC-03 |
@@ -1844,7 +1851,7 @@ TC-USA-01 usability (SUS, time, answer comprehension per language); TC-A11Y-01 a
 | OQ-01 | Clinical reviewer | NFR-23, any real use |
 | OQ-02 – OQ-04 | Sources for medicines, doses/timing, natural remedies; definition of "natural remedy" | Clinical data content |
 | OQ-05 | Danger-sign list and levels | FR-17, FR-18 content; TC-SAFE-DANGER |
-| OQ-13 | ~~Sign-up method~~ — **resolved: email + password** (`I5-Q4`); password reset by email at zero cost still to confirm | FR-01, API-04 |
+| OQ-13 | ~~Sign-up method~~ — **resolved: email + password** (`I5-Q4`); password reset by a code sent from any mailbox (`I11-Q13`, ADR 0014) | FR-01, API-04, API-31 |
 | OQ-14 | Allowed weight and height ranges | FR-08 – FR-10, §8.5 |
 | OQ-15 | ~~Behaviour with uncoded items~~ — **decided for v1 (`I6-Q2`)**: no medicine while a medication, allergy or condition item is uncoded (condition: `I8-Q1`); a finer rule may come later | — |
 | OQ-16 | Source confirming the frequency order of the 20 illnesses in Tunisia | RE §1.1 |
@@ -1875,7 +1882,7 @@ All risks R-01 – R-16 of the RE document remain. Added by this specification (
 | SR-04 | The fine-tuned model cannot be trained or served at zero cost with ~6 GB free disk | Train on a free cloud GPU; small base model (≤ 2 GB, SDD ADR AR-2); serve quantised on the project's own server; keep the rule-based baseline as fallback |
 
 ### 19.6 Unresolved decisions
-OQ-01 – OQ-17 that remain open (notably OQ-05 clinical content, OQ-07 base model, OQ-08 hosting, OQ-13 free email service), and the **Proposed** decisions PD-01, PD-03, PD-07 – PD-09, PD-11, PD-14 – PD-16, PD-19, PD-20. The EV1 suggestions were all approved on 2026-11-03 (`I6-Q1` – `I6-Q10`).
+OQ-01 – OQ-17 that remain open (notably OQ-05 clinical content, OQ-07 base model, OQ-08 hosting), and the **Proposed** decisions PD-01, PD-03, PD-07 – PD-09, PD-11, PD-14 – PD-16, PD-19, PD-20. The EV1 suggestions were all approved on 2026-11-03 (`I6-Q1` – `I6-Q10`).
 
 ### 19.7 Requires stakeholder approval
 - Proposed decisions PD-16 – PD-20 (new in v0.2) and the remaining proposed decisions of §1.6.

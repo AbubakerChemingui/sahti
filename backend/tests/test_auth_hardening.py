@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 import app.main as main
 from app.config import Settings
 from app.main import create_app
+from tests.test_api import PUBLIC
 
 PASSWORD = "correct-horse-1"
 
@@ -193,14 +194,12 @@ def test_account_deletion_revokes_every_token(client):
 
 def test_a_public_deployment_refuses_the_demo_secrets(tmp_path):
     """SEC-07: a real deployment must set its own token secret and encryption key."""
-    with pytest.raises(RuntimeError, match="SAHTI_JWT_SECRET"):
-        Settings(database_url="sqlite:///:memory:", public_deployment=True, encryption_secret="a-real-key-1",
-                 clinical_bundle="demo_v1").check()
-    with pytest.raises(RuntimeError, match="SAHTI_FIELD_ENCRYPTION_KEY"):
-        Settings(database_url="sqlite:///:memory:", public_deployment=True, encryption_secret="local-demo-key-change-me",
-                 clinical_bundle="demo_v1", jwt_secret="a-real-secret-1").check()
-    Settings(database_url="sqlite:///:memory:", public_deployment=True, encryption_secret="a-real-key-1",
-             clinical_bundle="demo_v1", jwt_secret="a-real-secret-1").check()
+    public = {**PUBLIC, "database_url": "sqlite:///:memory:", "clinical_bundle": "demo_v1"}
+    Settings(**public).check()
+    for name, setting in (("jwt_secret", "SAHTI_JWT_SECRET"), ("encryption_secret", "SAHTI_FIELD_ENCRYPTION_KEY")):
+        for weak in ("", "change-me", "local-demo-key-change-me-local-demo-key", "x" * 31):
+            with pytest.raises(RuntimeError, match=setting):
+                Settings(**{**public, name: weak}).check()
 
 
 # ------------------------------------------------------------------ SEC-02 / TC-SEC-07: brute-force lockout

@@ -255,8 +255,8 @@ def test_consent_is_checked_before_a_health_data_body(client):
 
 
 def test_an_admin_token_is_refused_before_a_patient_body_is_read(client):
-    admin, body, _ = register(client)
-    client.app.state.api.db.execute("UPDATE users SET role = 'ADMIN' WHERE email = ?", (body["email"],))
+    admin, _, reply = register(client)
+    client.app.state.api.db.execute("UPDATE users SET role = 'ADMIN' WHERE id = ?", (reply["userId"],))
     response = client.post("/api/v1/profiles", json={"zzz": 1}, headers=admin)
     assert response.status_code == 403 and response.json()["error"]["code"] == "E-AUTH-002"
 

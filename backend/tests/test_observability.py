@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app import main, observability
 from app.config import Settings
-from tests.test_api import keyed, new_profile, register
+from tests.test_api import PUBLIC, keyed, new_profile, register
 
 ROOT = Path(__file__).resolve().parents[2]
 FIFTEEN_ONE = {"traceId", "consultationHash", "dataVersion", "modelVersion"}
@@ -213,8 +213,9 @@ def test_the_server_writes_json_lines_in_a_public_deployment(tmp_path):
     """§15.1 by default where it matters: SAHTI_PUBLIC_DEPLOYMENT=true and no SAHTI_LOG_FORMAT → JSON. The settings
     go in the environment, never into the code: a Windows path such as C:\\Users\\… would be read as escapes there."""
     env = {k: v for k, v in os.environ.items() if k != "SAHTI_LOG_FORMAT"}
-    env.update(SAHTI_PUBLIC_DEPLOYMENT="true", SAHTI_FIELD_ENCRYPTION_KEY="a-real-key-1",
-               SAHTI_JWT_SECRET="a-real-secret-1", SAHTI_DATABASE_URL=f"sqlite:///{tmp_path / 'p.db'}")
+    env.update(SAHTI_PUBLIC_DEPLOYMENT="true", SAHTI_FIELD_ENCRYPTION_KEY=PUBLIC["encryption_secret"],
+               SAHTI_JWT_SECRET=PUBLIC["jwt_secret"], SAHTI_SMTP_HOST=PUBLIC["smtp_host"],
+               SAHTI_MAIL_FROM=PUBLIC["mail_from"], SAHTI_DATABASE_URL=f"sqlite:///{tmp_path / 'p.db'}")
     code = ("import logging, sys; sys.path.insert(0, 'backend'); import app.main; "
             "print(type(logging.getLogger().handlers[0].formatter).__name__)")
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)

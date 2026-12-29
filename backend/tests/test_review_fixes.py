@@ -52,14 +52,15 @@ def add_profile(client, headers, body=ADULT, **changes):
 
 def stored(client, profile_id):
     api = client.app.state.api
-    return api.cipher.decrypt(api.db.one("SELECT data_enc FROM profiles WHERE id = ?", (profile_id,))["data_enc"])
+    return api.open_profile(api.db.one("SELECT * FROM profiles WHERE id = ?", (profile_id,)))
 
 
 def rewrite(client, profile_id, **changes):
     """Change the stored profile directly: time that passes, or a profile saved before a fix."""
     api = client.app.state.api
+    owner = api.db.one("SELECT user_id FROM profiles WHERE id = ?", (profile_id,))["user_id"]
     api.db.execute("UPDATE profiles SET data_enc = ? WHERE id = ?",
-                   (api.cipher.encrypt({**stored(client, profile_id), **changes}), profile_id))
+                   (api.seal_profile({**stored(client, profile_id), **changes}, profile_id, owner), profile_id))
 
 
 def start(client, headers, profile_id, **extra):
@@ -262,13 +263,13 @@ def test_i10q3_an_update_must_say_which_version_it_read(client):
 def test_i10q3_two_saves_at_the_same_moment_keep_only_one(client):
     headers = sign_up(client)
     profile_id = add_profile(client, headers)
-    cipher, gate = client.app.state.api.cipher, threading.Barrier(2, timeout=5)
-    encrypt, statuses = cipher.encrypt, []
+    api, gate = client.app.state.api, threading.Barrier(2, timeout=5)
+    seal, statuses = api.seal_profile, []
 
-    def together(value):
+    def together(*args):
         gate.wait()
-        return encrypt(value)
-    cipher.encrypt = together
+        return seal(*args)
+    api.seal_profile = together
     save = lambda w: statuses.append(client.put(f"/api/v1/profiles/{profile_id}", headers=headers,   # noqa: E731
                                                 json={**ADULT, "weightKg": w, "version": 1}).status_code)
     threads = [threading.Thread(target=save, args=(w,)) for w in (63, 64)]

@@ -88,6 +88,18 @@ class LoginIn(Body):
     password: str
 
 
+class PasswordResetRequestIn(Body):
+    """API-04."""
+    email: str
+
+
+class PasswordResetIn(Body):
+    """API-31. The code is accepted as it is written in the message ("1234 5678") or without the space."""
+    email: str
+    code: str = Field(max_length=40)
+    newPassword: str
+
+
 class RefreshIn(Body):
     refreshToken: str
 

@@ -25,7 +25,7 @@ created: 2026-11-03
 - No ASR catalogue exists in the course material or the project; §3 is **derived** (INFERENCE).
 - No measured inference speed, size or accuracy for any candidate model: base model not chosen (SRS §19.6, OQ-07). Every latency number below is an [ESTIMATE].
 - Decisions D-1 and D-2: answered 2026-11-03 (ADR-03, ADR-04).
-- Hosting (OQ-08) is open; sign-up method decided (ADR-17), free email service still open (OQ-13 remainder).
+- Hosting (OQ-08) is open; sign-up method decided (ADR-17), password reset by a code from any mailbox (`I11-Q13`).
 
 ---
 
@@ -464,7 +464,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 | Repository write | Database error | Transaction rolled back; E-SYS-001 or REFERRAL_FAILURE inside a consultation | SRS §14.3 |
 | Audit write | Failure | Whole action rolled back | SRS FR-40 |
 | Phone dialer (`tel:190`) | No dialer / no signal | Number shown as text as well [RECOMMENDATION — not in SRS] | — |
-| Email (password reset) | Service down | API-04 still returns 202; retry queue [UNKNOWN — OQ-13] | SRS §9.3 |
+| Email (password reset) | Service down | API-04 still returns 202 and the failure is logged without the address; the user asks for another code (`I11-Q13`, ADR 0014) | SRS §9.3 |
 
 ### 7.3 Data ownership, lifecycle, retention
 FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. Gaps:
@@ -567,7 +567,7 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 
 **Assumptions:** jury audience; per-call model time 20–50 ms; ~100 bank questions × 3 answer values; target users' phones are modest; Flutter RTL support adequate (not verified).
 
-**Open questions:** OQ-07 (base model for text reading), OQ-08 (hosting), OQ-12 (legal), OQ-13 remainder (free email service); Proposed decisions in §8 C-3.
+**Open questions:** OQ-07 (base model for text reading), OQ-08 (hosting), OQ-12 (legal); Proposed decisions in §8 C-3.
 
 **Top 3 ways this could be wrong**
 1. Per-call latency is off by an order of magnitude, which would change ADR-03 and ADR-05.

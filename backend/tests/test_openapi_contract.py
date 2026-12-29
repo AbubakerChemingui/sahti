@@ -235,6 +235,20 @@ def account_replies(client):
     return headers, body
 
 
+def password_replies(client, body):
+    """API-04 and API-31, with the code of the message that the server wrote to its folder."""
+    asked = client.post("/api/v1/auth/password-reset-requests", json={"email": body["email"]})
+    assert asked.status_code == 202
+    [message] = client.app.state.api.mailer.outbox.glob("*code*.txt")
+    code = re.search(r"\d{4} \d{4}", message.read_text(encoding="utf-8")).group()
+    change = {"email": body["email"], "code": code, "newPassword": body["password"]}
+    wrong = client.post("/api/v1/auth/password-resets", json={**change, "code": "1"})
+    assert wrong.status_code == 400
+    assert client.post("/api/v1/auth/password-resets", json=change).status_code == 204
+    login = client.post("/api/v1/auth/login", json={"email": body["email"], "password": body["password"]})
+    return {"Authorization": "Bearer " + login.json()["accessToken"]}
+
+
 def profile_replies(client, headers):
     """API-10 – API-14, with coded items and a typed medication, so both kinds of list item are checked. The asthma
     and the NSAID allergy both block ibuprofen only (CR1, CR4), so paracetamol stays."""
@@ -366,9 +380,9 @@ def consultation_replies(client, headers, adult, child, baby, monkeypatch):
     client.app.state.api.db.execute("UPDATE consultations SET started_at = '2020-01-01T00:00:00+00:00' WHERE id = ?",
                                     (unfinished,))
     api = client.app.state.api   # a profile saved before a blank list was refused (I10-Q2)
-    old = api.cipher.decrypt(api.db.one("SELECT data_enc FROM profiles WHERE id = ?", (adult,))["data_enc"])
+    row = api.db.one("SELECT * FROM profiles WHERE id = ?", (adult,))
     api.db.execute("UPDATE profiles SET data_enc = ? WHERE id = ?",
-                   (api.cipher.encrypt({**old, "medicationsNone": False}), adult))
+                   (api.seal_profile({**api.open_profile(row), "medicationsNone": False}, adult, row["user_id"]), adult))
     listed = client.get("/api/v1/profiles", headers=headers).json()["items"]
     assert listed[0]["missingAnswers"] == ["medications"]
     assert [expired["consultationId"] for expired in listed[0]["expiredConsultations"]] == [unfinished]
@@ -403,6 +417,7 @@ def administration_replies(client):
 
 def test_every_reply_matches_the_contract(client, monkeypatch):
     headers, body = account_replies(client)
+    headers = password_replies(client, body)
     adult, child, baby = profile_replies(client, headers)
     consultation_replies(client, headers, adult, child, baby, monkeypatch)
     administration_replies(client)

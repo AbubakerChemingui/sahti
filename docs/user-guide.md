@@ -14,7 +14,7 @@ The app is in **French** or **Modern Standard Arabic** (right-to-left). The scre
 
 1. Open the app. Choose **FR** or **عربي** at the top; you can change it later.
 2. Press **Créer mon compte** (Create my account).
-3. Enter an email and a password of at least 8 characters.
+3. Enter an email and a password of at least 8 characters. Check the email: a code is sent there if you forget your password. Very common passwords, such as `12345678`, are refused.
 4. Confirm that you are **18 or older**. Sahti is for adults; a parent uses it for a child.
 5. Read and accept the **consent** (your health information is stored, encrypted, so the advice fits you) and the **disclaimer** (Sahti does not replace a doctor).
 
@@ -24,7 +24,13 @@ The app is in **French** or **Modern Standard Arabic** (right-to-left). The scre
 
 *On a phone,* "Add to Home Screen" in the browser's menu gives Sahti its own icon.
 
-*Demo:* no email is sent, so any address works (for example `you@example.tn`). Next time, press **Se connecter** (Log in).
+Next time, press **Se connecter** (Log in).
+
+**You forgot your password?** Under the login form, press **Mot de passe oublié ?**, enter your email and press **Recevoir le code**. You get a code of 8 digits, valid for 15 minutes. Type it with your new password. Your profiles and past consultations are still there, and every device is signed out.
+
+![Forgotten password](images/user-guide/15_forgot_password.jpg)
+
+*Demo:* unless a mailbox is set, no email is sent, so any address works (for example `you@example.tn`). The message with the code is then in the folder `outbox` on the computer that runs Sahti.
 
 ## 2. Your profile and your children's
 
@@ -111,6 +117,7 @@ Press **Historique** under a person to see their past consultations, newest firs
 Open the **gear icon** at the top.
 
 - **Langue** (language): Français or العربية. In Arabic the whole app is right-to-left; numbers stay as 0–9.
+- **Mot de passe** (password): press **Changer le mot de passe** to receive a code and choose a new one.
 - **Accord pour vos données de santé** (consent): says whether you gave it. To take it back, delete the account.
 - **Supprimer mon compte** (delete my account): enter your password to confirm. Your account, every profile and every consultation are deleted for good.
 
@@ -128,7 +135,8 @@ Open the **gear icon** at the top.
 
 ## 9. Questions
 
-- **Is my data private?** Health information is encrypted in the database, and logs never contain your name, email or answers. You can delete everything at any time (§7).
+- **Is my data private?** Your email and health information are encrypted in the database, your password is never stored as you typed it, and logs never contain your name, email or answers. You can delete everything at any time (§7).
+- **I asked for a code and nothing came.** Look in the spam folder and check the email you typed. For your privacy, this screen does not say whether an email has an account.
 - **Can I trust the doses?** Not in this demo: the data is made up and marked DRAFT. In the real version, a pharmacist validates every dose and rule before it is switched on.
 - **Can I use Sahti for a baby?** No. Under 2 years, always see a doctor.
 - **Darija, English, voice?** Not in this version.

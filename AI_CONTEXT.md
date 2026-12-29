@@ -55,9 +55,9 @@ Design documents (source of truth for behaviour):
 - **Requirement IDs:** cite the SRS ID in docstrings and test names (e.g. `"""SRS FR-28 …"""`, `test_fr28_…`).
 - **Comments:** explain *why*, not *what*.
 - **Dependencies:** standard library first. No new library without a note in the PR. No paid services of any kind (zero budget).
-- **Secrets:** never in code, logs or the app binary — environment variables only (`.env`, see `.env.example`).
+- **Secrets:** never in code, logs or the app binary — environment variables only (`.env`, see `.env.example`); a local installation makes its own in `sahti.key` (ADR 0014).
 - **Tests first for safety code:** every rule, dose band, danger sign and screening question has tests before it is used (NFR-16).
-- **Personal data:** never in logs, metrics or AI inputs (NFR-09, AI-02). Health fields are encrypted per field (AES-256-GCM).
+- **Personal data:** never in logs, metrics or AI inputs (NFR-09, AI-02). Emails and health fields are encrypted per record (AES-256-GCM, `app/vault.py`); never store or log a hash without a key of something short enough to guess (ADR 0014).
 - **Commits:** small, Conventional Commits style (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). Update `docs/CHANGELOG.md` when behaviour changes.
 
 ## 5. What NOT to do (safety rules — non-negotiable)

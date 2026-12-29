@@ -21,7 +21,7 @@ from app import main
 from app.config import Settings
 from app.engine import consultation as cons, reader
 from app.security import verify_password
-from tests.test_api import ADULT, answer_all, keyed, new_profile, register
+from tests.test_api import ADULT, PUBLIC, answer_all, keyed, new_profile, register
 from tests.test_safety_engine import born
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,16 +80,14 @@ def test_tc_sec_01_passwords_are_8_to_128_characters_stored_salted_and_never_ret
 
 # ----------------------------------------------------------------------------- TC-SEC-02 TLS only (NFR-07, SEC-06)
 def test_tc_sec_02_a_public_deployment_sends_hsts_on_every_response(tmp_path):
-    public = TestClient(main.create_app(settings(tmp_path, public_deployment=True, encryption_secret="a-real-key-1",
-                                                 jwt_secret="a-real-secret-1")))
+    public = TestClient(main.create_app(settings(tmp_path, **PUBLIC)))
     for path in ("/api/v1/health", "/", "/api/v1/profiles", "/no-such-page"):
         assert public.get(path).headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains", path
 
 
 def test_tc_sec_02_a_public_deployment_sends_hsts_on_its_last_resort_error_reply_too(tmp_path, monkeypatch):
     """An error in the request middleware itself is answered by the last-resort handler, outside the middleware."""
-    public = TestClient(main.create_app(settings(tmp_path, public_deployment=True, encryption_secret="a-real-key-1",
-                                                 jwt_secret="a-real-secret-1")), raise_server_exceptions=False)
+    public = TestClient(main.create_app(settings(tmp_path, **PUBLIC)), raise_server_exceptions=False)
 
     def broken(*args, **kwargs):
         raise RuntimeError("logging down")
@@ -375,13 +373,13 @@ def test_tc_rel_01_an_unreadable_data_version_of_an_open_consultation_answers_50
     started = start(client, headers, new_profile(client, headers))
     cid, first = started["consultationId"], started["step"]["question"]["code"]
     api = client.app.state.api
-    row = api.db.one("SELECT state_enc FROM consultations WHERE id = ?", (cid,))
-    state = api.cipher.decrypt(row["state_enc"])
+    row = api.db.one("SELECT * FROM consultations WHERE id = ?", (cid,))
+    state = api.open_consultation(row)
     state["dataVersion"] = "v999"   # a version that is neither active nor stored
-    api.db.execute("UPDATE consultations SET state_enc = ? WHERE id = ?", (api.cipher.encrypt(state), cid))
+    api.db.execute("UPDATE consultations SET state_enc = ? WHERE id = ?", (api.seal_consultation(state, cid, row["user_id"]), cid))
     refused = answer(client, headers, cid, first, "NO")
     assert refused.status_code == 503 and error_code(refused) == "E-DATA-002"
-    assert api.cipher.decrypt(api.db.one("SELECT state_enc FROM consultations WHERE id = ?", (cid,))["state_enc"]) \
+    assert api.open_consultation(api.db.one("SELECT * FROM consultations WHERE id = ?", (cid,))) \
         == state
 
 
