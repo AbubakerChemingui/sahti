@@ -6,6 +6,13 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Responsible AI, measured (2026-12-27, [#43](https://github.com/AbubakerChemingui/sahti/issues/43), [#44](https://github.com/AbubakerChemingui/sahti/issues/44))
+
+- **[Responsible AI](responsible-ai.md):** model card, measurements, data sheet, the checklist of the course lecture and the questions of law. [Licences](third-party-licences.md) of every library, font and list.
+- **Measured on 18,000 simulated people** (`python -m ml.evaluation.run`): macro-F1 0.885 (target 0.80), 0.848 for a simple rule; the confidence is wrong by 0.03 on average (limit 0.10); about 1 point between French and Arabic, women and men, and age groups.
+- **A limit found, and written down:** 71 % of the people with an illness outside the list are sent to a doctor; the target is 90 %. It is now part of [#56](https://github.com/AbubakerChemingui/sahti/issues/56).
+- A test fails when the clinical data changes and the measurements are not made again.
+
 ### `main.py` in modules (2026-12-27, [#45](https://github.com/AbubakerChemingui/sahti/issues/45))
 
 - **One function of 1,000 lines is now 15 modules** ([report §9](refactor-optimization-report.md#9-one-function-of-1000-lines-becomes-15-modules-27-december-2026)): endpoints by group in `backend/app/routes/`, and who may call, errors, storage, audit and events each in their own file. Nothing changes for a user: same contract byte for byte, same replies in 401 random visits.
