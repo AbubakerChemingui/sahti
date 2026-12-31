@@ -13,6 +13,7 @@ from app.events import events_safely
 from app.state import Api
 
 EXPIRY_HOURS = 24
+UNFINISHED_DAYS = 30                  # an unfinished consultation is deleted 30 days after it expired (§8.6)
 IDEMPOTENCY_HOURS = 24                # stored replies kept for retries (§14.3); a consultation expires after 24 h
 
 
@@ -49,6 +50,17 @@ def expire_old(api: Api, user) -> None:
                 abandoned.append(row["id"])
     events_safely(lambda: [observability.emit("consultation.abandoned", consultationHash=api.log_hash(c))
                            for c in abandoned])
+
+
+def housekeeping(api: Api) -> None:
+    """SRS §8.6: delete what is no longer needed, for every account: some people never come back. Called when the server
+    starts and at each sign-in, so nothing has to run on a schedule."""
+    now = clock.now()
+    with api.db.transaction() as tx:
+        tx.execute("DELETE FROM refresh_tokens WHERE expires_at <= ?", (clock.iso(now),))
+        tx.execute("DELETE FROM idempotency_keys WHERE created_at < ?", (clock.iso(now - timedelta(hours=IDEMPOTENCY_HOURS)),))
+        tx.execute("DELETE FROM consultations WHERE status IN ('IN_PROGRESS', 'ABANDONED') AND started_at < ?",
+                   (clock.iso(now - timedelta(hours=EXPIRY_HOURS, days=UNFINISHED_DAYS)),))
 
 
 def load_consultation(api: Api, user, consultation_id: str):

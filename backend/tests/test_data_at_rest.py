@@ -8,12 +8,13 @@ import hashlib
 import json
 import os
 import sqlite3
+from datetime import timedelta
 
 import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi.testclient import TestClient
 
-from app import config, security
+from app import clock, config, security
 from app.config import Settings
 from app.main import create_app
 from tests.test_api import ADULT, answer_all, new_profile, register
@@ -45,6 +46,10 @@ def rows(tmp_path, sql):
         return [dict(r) for r in con.execute(sql)]
     finally:
         con.close()
+
+
+def days_ago(days):
+    return clock.iso(clock.now() - timedelta(days=days))
 
 
 def consult(client, headers, profile_id, yes):
@@ -145,6 +150,30 @@ def test_a_deleted_account_is_gone_from_the_file_too(client, tmp_path):
     assert client.request("DELETE", "/api/v1/me", json={"password": account["password"]}, headers=headers).status_code == 204
     for column, value in before.items():
         assert value.encode()[:40] not in raw(tmp_path), column
+
+
+# ------------------------------------------------------------------ what nobody finished (SRS §8.6)
+@pytest.mark.parametrize("when", ["at the next sign-in, of anybody", "at the next start of the server"])
+def test_an_unfinished_consultation_is_deleted_30_days_after_it_expired(client, tmp_path, when):
+    """Its owner may never come back, so this does not wait for him. A finished consultation stays until he deletes it."""
+    headers, _ = register(client)
+    profile = new_profile(client, headers)
+    ids = {"finished": consult(client, headers, profile, BELLY)}
+    for name, days in (("old", 32), ("recent", 30)):   # it expires after 1 day, and is kept 30 more
+        started = client.post("/api/v1/consultations", json={"profileId": profile, "pregnancyReconfirmed": "NO"}, headers=headers)
+        ids[name] = started.json()["consultationId"]
+        client.app.state.api.db.execute("UPDATE consultations SET started_at = ? WHERE id = ?", (days_ago(days), ids[name]))
+        assert client.get("/api/v1/profiles", headers=headers).json()["items"][0]["expiredConsultations"]
+    client.app.state.api.db.execute("UPDATE consultations SET started_at = ? WHERE id = ?", (days_ago(900), ids["finished"]))
+    old = rows(tmp_path, f"SELECT state_enc FROM consultations WHERE id = '{ids['old']}'")[0]["state_enc"].encode()[:40]
+    if when.startswith("at the next sign-in"):
+        _, somebody = register(client)
+        assert {r["id"] for r in rows(tmp_path, "SELECT id FROM consultations")} == set(ids.values())
+        assert client.post("/api/v1/auth/login", json={k: somebody[k] for k in ("email", "password")}).status_code == 200
+    else:
+        app_on(tmp_path / "test.db")
+    assert {r["id"] for r in rows(tmp_path, "SELECT id FROM consultations")} == {ids["finished"], ids["recent"]}
+    assert old not in raw(tmp_path)
 
 
 # ------------------------------------------------------------------ the key

@@ -22,6 +22,7 @@ from app.middleware import log_requests
 from app.responses import ErrorOut
 from app.routes import account, admin, consultations, profiles, web
 from app.state import Api
+from app.store import housekeeping
 
 # The OpenAPI contract (NFR-19a, ADR 0008): docs/api/openapi.json, written by scripts/export_openapi.py. Each
 # endpoint names its reply model in `responses=` (app/responses.py): documentation only, the reply itself is
@@ -33,6 +34,7 @@ ERROR_REPLY = {"model": ErrorOut, "description": "An error, always with this bod
 def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Sahti API", version=__version__, responses={"default": ERROR_REPLY})
     app.state.api = Api(settings or Settings.from_env())
+    housekeeping(app.state.api)
     app.add_middleware(GZipMiddleware, minimum_size=1024)   # text assets and JSON are sent compressed
     # NFR-09 / §14.4: uvicorn's access log prints the client's IP address and the raw ids in the path. The request
     # log of app/middleware.py replaces it with the ids hashed. uvicorn sets up its loggers before it loads the
