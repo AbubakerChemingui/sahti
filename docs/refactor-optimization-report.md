@@ -26,6 +26,8 @@
 
 The course asks for ≥ 60 % coverage; the backend stays above 93 % (95 % today), and CI now enforces 90 % on the whole backend as well as 95 % on the safety modules.
 
+"After" is the day of the change, 20 December. Features added since then brought the most complex piece of each of the four functions to 11 or 12 on 31 December: `_safety_metrics` 11, `_manifest` 11, `_medicine_exclusion` 12, `_health_list` 11 (radon). CI still refuses a function above 15 (ruff `C901`).
+
 ## 2. Method
 
 - **Same machine, same day, back to back.** "Before" is `main` at commit `21e6e33`, checked out in a separate worktree. "After" is the refactor branch. Python 3.13, 2 CPU cores, no GPU. Absolute times differ between machines, so only the ratios are meant to carry over.
