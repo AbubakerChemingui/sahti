@@ -24,7 +24,7 @@ skinparam ranksep 60
 
 actor "Adult user" as user
 actor "Parent" as parent
-parent -left-|> user
+parent -right-|> user
 
 rectangle "Sahti" {
   usecase "<b>UC-01</b> Register\n18+ · consent · disclaimer · language" as UC1
@@ -32,15 +32,14 @@ rectangle "Sahti" {
   usecase "<b>UC-02</b> Manage patient profiles\nallergies · conditions · medicines" as UC2
   usecase "Add a child of 2 – 17\n(weight required)" as UC2C
   usecase "<b>UC-03</b> Run a consultation" as UC3
-  usecase "Describe in own words\n(each answer confirmed)" as UC3W
-  usecase "Answer the danger questions\n(FR-47)" as UC3S
   usecase "See the result: remedies first,\nthen medicines with the exact dose" as UC3R
+  usecase "Answer the danger questions\n(FR-47)" as UC3S
   usecase "<b>UC-04</b> Danger-sign notice\n190 · 198" as UC4
+  usecase "Describe in own words\n(each answer confirmed)" as UC3W
   usecase "<b>UC-05</b> View the history" as UC5
   usecase "<b>UC-07</b> Delete the account" as UC7
   usecase "<b>UC-06</b> Update the clinical data\nimport · validate · activate" as UC6
   usecase "Run the safety suite\n(100 % must pass)" as UC6S
-  label " " as pad
 }
 
 actor "Administrator" as admin
@@ -53,9 +52,6 @@ user -- UC3
 user -- UC5
 user -- UC7
 parent -- UC2C
-' an empty label keeps the line of the parent inside the frame
-parent -[hidden]- pad
-pad -[hidden]- UC2C
 
 UC2 <.. UC2C : <<extend>>
 UC3 <.. UC3W : <<extend>>

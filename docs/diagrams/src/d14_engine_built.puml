@@ -5,7 +5,6 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 14
 skinparam ArrowColor #0F1F1A
-skinparam packageStyle rectangle
 skinparam package {
   BackgroundColor #F6F8F6
   BorderColor #0F1F1A

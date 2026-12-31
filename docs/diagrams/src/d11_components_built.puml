@@ -6,7 +6,6 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 14
 skinparam ArrowColor #0F1F1A
-skinparam packageStyle rectangle
 skinparam package {
   BackgroundColor #F6F8F6
   BorderColor #0F1F1A
@@ -53,19 +52,21 @@ package "Application" as g1 {
   component "events.py" as m_events
 }
 package "Domain core: no AI" as g2 {
+  label "                  " as room2
   component "engine/consultation.py" as m_engine_consultation
   component "engine/danger.py" as m_engine_danger
   component "engine/rules.py" as m_engine_rules
   component "engine/safety_suite.py" as m_engine_safety_suite
   component "clinical.py" as m_clinical
 }
-package "AI: reads text, estimates illnesses" as g3 {
+package "AI" as g3 {
   component "engine/reader.py" as m_engine_reader
   component "engine/classifier.py" as m_engine_classifier
   component "engine/model_registry.py" as m_engine_model_registry
   component "terms.py" as m_terms
 }
 package "Infrastructure" as g4 {
+  label "            " as room4
   component "db.py" as m_db
   component "vault.py" as m_vault
   component "security.py" as m_security
@@ -78,6 +79,8 @@ package "Infrastructure" as g4 {
 database "sahti.db" as database
 database "clinical_data\n(CSV, DRAFT)" as data
 component "Email server, or\nthe folder outbox" as mail <<external>>
+room2 -[hidden]right- m_engine_safety_suite
+room4 -[hidden]right- m_observability
 m_clinical --> m_engine_danger
 m_clinical --> m_terms
 m_clinical_service --> m_audit

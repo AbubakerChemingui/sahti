@@ -8,7 +8,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ### The hand-in read as a professor would read it (2026-12-31)
 
-- **Changed: every UML diagram was drawn again**, in PlantUML. On an A4 page the words of most of them were 2 to 5 points high; now they are 6 to 9. The class diagram of the services and the one drawn from the code are each cut in two (`d3b_rules_data`, `d14_engine_built`). The design and the code did not change. The documents show the same pictures, so there is no second copy to keep up to date.
+- **Changed: every UML diagram was drawn again**, in PlantUML. On an A4 page the words of most of them were 2 to 5 points high; now they are 6 to 9. The class diagram of the services and the one drawn from the code are each cut in two (`d3b_rules_data`, `d14_engine_built`). The design and the code did not change. The documents show the same pictures, so there is no second copy to keep up to date. Packages have the standard UML shape, and no line crosses their names.
 - **Added:** [every request of the API on one page](api/README.md), with an example to run. A test compares it with the contract and with the IDs of the SRS.
 - **Added:** [deployment](deployment.md), the steps for a public server, with backup, update and going back. Every step was run.
 - **Changed in the submission PDF:** the two pages above, larger pictures, wider columns for the names of the tests, room for the signature.
