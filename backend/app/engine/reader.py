@@ -10,6 +10,7 @@ remedy.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from app.clinical import NO, YES, Snapshot
 from app.engine.danger import normalise
@@ -30,15 +31,27 @@ def _keywords(snap: Snapshot) -> list:
     return [(code, _same_in(normalise(keyword))) for code, _language, keyword in snap.keywords]
 
 
+# Common Tunisian, Arabic and French first names (`I6-Q4`). A name that is also a word of a complaint is left out: « عمر »
+# (age), « علي » (on me), « ليلى » (written like « ليلي », at night), « Claire » (clear urine), « Adam » (his apple).
+_FIRST_NAMES = frozenset(normalise((Path(__file__).parents[1] / "first_names.txt").read_text(encoding="utf-8")).split())
+_WORD = re.compile(r"[\w\u064b-\u0652-]+")   # with the Arabic vowel signs, and the hyphen of « Marie-Claire »
+
+
+def is_first_name(word: str) -> bool:
+    """A listed name, alone or behind one joined Arabic letter: « وأحمد » (and Ahmed), « ليوسف » (to Youssef)."""
+    plain = normalise(word)
+    return plain in _FIRST_NAMES or (len(plain) > 4 and plain[0] in "وفبلك" and plain[1:] in _FIRST_NAMES)
+
+
 def redact(text: str, known_names: list) -> str:
-    """Remove emails, phone numbers and the names in the user's profiles (FR-41 step 2, best effort)."""
+    """Remove emails, phone numbers, the names in the user's profiles and common first names (FR-41 step 2, best effort)."""
     text = _EMAIL.sub("[…]", text)
     text = _PHONE.sub("[…]", text)
     for name in known_names:
         for part in (name or "").split():
             if len(part) >= 3:
                 text = re.sub(re.escape(part), "[…]", text, flags=re.IGNORECASE)
-    return text
+    return _WORD.sub(lambda word: "[…]" if any(map(is_first_name, word[0].split("-"))) else word[0], text)
 
 
 _FR_NE = re.compile(r"(?:^|\s)(?:ne\s|n')")
