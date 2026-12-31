@@ -6,6 +6,12 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ## [Unreleased]
 
+### Everything checked again (2026-12-31)
+
+- **Corrected on the slides:** slide 4 gave 86 % for the sore throat; the app and slide 3 give 88 %. Slide 12 and the refactoring report say on which day the complexity was measured, and what it is today.
+- **Corrected in the design decisions:** the four signs of `I11-Q6` were accepted on 27 December, but ADR-31 still said "owner to confirm".
+- **Changed:** the six pictures of the user guide with a date or a last button come from the final version.
+
 ### Final check before the submission (2026-12-29)
 
 - **Fixed on Windows:** seven Python tests and three browser tests failed there, never the app. Line endings are now the same on every computer (`.gitattributes`). CI also starts the app with the README's commands and runs every test on Windows.
