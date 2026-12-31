@@ -5,10 +5,10 @@
 ## Demo script (5 minutes)
 
 **Setup, before the defense:**
-1. Delete `sahti.db` and `sahti.key` for a clean start.
-2. Run `python -m uvicorn app.main:app --app-dir backend --port 8001`.
+1. With the server stopped, delete `sahti.db` and `sahti.key` for a clean start.
+2. In the `sahti` folder, start the app. Windows: `.\.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --port 8001`. macOS and Linux: the same with `.venv/bin/python`.
 3. Open http://127.0.0.1:8001/ in a phone-size browser window (DevTools → device toolbar, 412 px wide).
-4. Have the [refactor report](../refactor-optimization-report.md) and a green CI run open in other tabs.
+4. Have the [refactor report](../refactor-optimization-report.md) and a green CI run open in other tabs, and the code in your editor.
 
 | Time | Show | Say (one line) |
 |---|---|---|
@@ -22,6 +22,24 @@
 | 4:30 | CI page or the report | "More than 1,800 tests, 95 % coverage, a safety suite that gates every data activation, and the refactors measured before and after." |
 
 **If something fails live:** stay calm, open the [user guide](../user-guide.md), which has screenshots of every step, and continue from it.
+
+## If they ask to see the code
+
+Read these functions once before the defense. All are in `backend/app/`; search for the name in the file.
+
+| They ask | Open | Say |
+|---|---|---|
+| Where are the danger signs checked? | `engine/danger.py`, `check_answers` | One line: it keeps the signs whose rule matches the answers. The rules are rows of `danger_signs.csv`. It runs after every answer, before anything else (`_danger_checked` in `engine/consultation.py`). |
+| What stops the consultation? | `engine/consultation.py`, `_danger_checked` | A sign marked as fatal in the data ends it with a referral and no medicine. If the check itself fails, it ends too: nobody could say that there is no danger. |
+| Which question comes next? | `engine/classifier.py`, `next_step` | First the danger questions for everyone. Then the question that tells the most (`expected_gain`), until 85 % or until no question helps. Then the danger questions of the illnesses still likely. |
+| How is the illness estimated? | `engine/classifier.py`, `probabilities` | Naive Bayes. Every illness starts with the same chance, and each yes or no makes it more or less likely. The code adds logarithms instead of multiplying small numbers. |
+| Where is the medicine chosen? | `engine/rules.py`, `recommend` | No AI. It takes the medicines of the illness, removes those the profile forbids (`_medicine_exclusion`), and reads the dose in the one band that fits the age and the weight (`_medicine_with_dose`). No band: the medicine is not shown. |
+| And something the app does not know? | `engine/rules.py`, `_medicine_exclusion` | Its first lines: an unknown or unchecked item in the profile blocks every medicine. |
+| How are own words read? | `engine/reader.py`, `convert` | The danger words are looked for before (`scan_text` in `engine/danger.py`). Then phone numbers, emails and the names it knows are removed (`redact`), and it looks for key words in each part of the sentence, with a negation around them (`_label`). The user confirms each answer. |
+| How is the data protected? | `vault.py`, `seal` | AES-256-GCM, with a new random number for each record. The place of the record is sealed with it, so a record copied to another account does not open. The key is not in the database. |
+| And the passwords? | `security.py`, `hash_password` | scrypt, slow on purpose, with a different salt for each password. |
+| Can I read the profile of somebody else? | `store.py`, `load_profile_version` | The query asks for the profile **and** its owner. Otherwise the answer is 404. |
+| How is the safety tested? | `engine/safety_suite.py`, `coverage` and `run` | The cases are made from the medical data: each rule, and each dose band at its edges. New data that fails one case, or that has an item without cases, cannot be activated. |
 
 ## Likely defense questions
 
@@ -51,6 +69,8 @@
   All 20 are drafts, and every screen says so. The 15 added last come from ameli.fr and NHS pages, row by row, and I added no medicine and no dose. On 18,000 simulated people who only press the buttons, the app finds the right illness 83 % of the time, after 13 to 14 questions on average. Someone who starts with their own words answers fewer. That simulation is optimistic, because it uses the same estimates as the classifier. The cold is the hardest, because it looks like an allergy, a sinusitis or a cough.
 - **What if the user types an allergy, an illness or a medicine the app doesn't know?**
   It's saved, but because Sahti can't check it, no medicine is suggested at all; only safe remedies. Fail closed.
+- **And if the network is lost in the middle?**
+  The answers are on the server, so the consultation continues where it was. An answer that could not be sent was checked by nobody, so the app says so and shows 190 and 198. If the AI or the rules engine fails, the result is "see a doctor", without any medicine.
 - **A child's weight is uncertain?**
   The band for weight − 3 kg is used, so the dose can never be too high.
 
@@ -75,7 +95,7 @@
 **Ethics and privacy**
 
 - **Where is health data, and who can read it?**
-  In the database, sealed: emails, profiles, own words, answers and results are encrypted (AES-256-GCM), with a key kept outside the database. Logs hold only hashed ids and codes, never names, emails or answers. No text goes to an outside AI. A user can delete everything.
+  In the database, sealed: emails, profiles, own words, answers and results are encrypted (AES-256-GCM), with a key kept outside the database. Logs hold only hashed ids and codes, never names, emails or answers. No text goes to an outside AI. A user can delete everything, and a consultation that nobody finished is deleted 30 days after it expired.
 - **What would a thief find in a stolen database?**
   Nothing that can be read or guessed without the key: no name, email, illness, answer or result. A password is kept only as a scrypt hash with its own salt, so each guess is slow. This was tried on a copy of the file, before and after the change ([ADR 0014](../decisions/0014-data-in-a-stolen-database-and-password-reset.md)).
 - **How does a forgotten password work?**

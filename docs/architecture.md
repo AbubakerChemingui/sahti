@@ -63,7 +63,7 @@ Other diagrams (classes, clinical data, data update, screen flow): PNG files and
 
 | Model | What goes in | What comes out | If it fails |
 |---|---|---|---|
-| **Text reader** — fine-tuned multilingual encoder (mmBERT-base, chosen after the bake-off) | Own-words text with names, phone numbers and emails removed; the question bank | One yes / no / not-mentioned label per bank question (precision ≥ 0.90); numbers read by fixed patterns | Timeout (3 s) or invalid output → fall back to button questions (E-AI-004) |
+| **Text reader** — fine-tuned multilingual encoder (mmBERT-base, chosen after the bake-off) | Own-words text without the phone numbers, the emails and the names it knows; the question bank | One yes / no / not-mentioned label per bank question (precision ≥ 0.90); numbers read by fixed patterns | Timeout (3 s) or invalid output → fall back to button questions (E-AI-004) |
 | **Illness classifier** — fast trained classifier (e.g. logistic regression / gradient boosting), calibrated | Age band, sex, pregnancy, language, confirmed answers (no identity data) | Probabilities over the 20 illnesses + out-of-scope, a confidence of 0–100, 2–4 reasons; next question by expected information gain | Timeout (2 s), exception or invalid output → `REFERRAL_FAILURE`, no medicines (NFR-17) |
 
 Both models run in the backend on our own server; no text or health data goes to an external AI service. Neither model can produce a medicine, dose or remedy: the rules engine chooses those from the clinical data.

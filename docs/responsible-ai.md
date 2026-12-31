@@ -17,7 +17,7 @@ What the AI of Sahti may do, how good it is, on whom it was tried, what is still
 | **Job** | Turns a sentence in French or Arabic into answers to yes/no questions | Estimates which of 20 common minor illnesses fits, and chooses the next question |
 | **Model today** | `keyword-reader-1`: a list of words and rules for negation | `naive-bayes-demo-1`: Bayes' rule on a table of probabilities |
 | **Model planned** | A fine-tuned language model ([ADR 0012](decisions/0012-text-reader-base-model.md), [#55](https://github.com/AbubakerChemingui/sahti/issues/55)) | A trained and calibrated classifier ([#56](https://github.com/AbubakerChemingui/sahti/issues/56)) |
-| **Input** | The sentence, once names, phone numbers and emails are removed | The answers, plus age and sex to leave out illnesses that do not apply |
+| **Input** | The sentence, without the phone numbers, the emails and the names it knows | The answers, plus age and sex to leave out illnesses that do not apply |
 | **Output** | Question codes with yes or no. **The user confirms each one** | A probability for each illness, and the four answers that count most |
 | **Never** | Invents an answer; sends the text to another company | Names a medicine, a dose or a remedy. Decides about danger signs |
 | **When it fails** | The app asks its questions with buttons | The result is "see a doctor", without any medicine |

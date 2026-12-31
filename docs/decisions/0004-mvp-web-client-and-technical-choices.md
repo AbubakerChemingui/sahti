@@ -22,9 +22,9 @@ The course requires a runnable MVP covering the core user stories, which can be 
    - logs: method, path with ids hashed, status and latency only. They never contain request bodies.
 5. **Deferred in the MVP (still required for v1):**
    - refresh tokens and rate limits. *Done since: see [ADR 0006](0006-api-hardening.md)*;
-   - `Idempotency-Key` handling;
+   - `Idempotency-Key` handling. *Done since: see [ADR 0006](0006-api-hardening.md)*;
    - the admin import and activation API (API-22 – API-25) and the activation gate. The bundle is loaded at start-up and validated with the same §8.7 checks. *Done since: see [ADR 0005](0005-clinical-data-import-and-activation.md)*;
-   - the first-name lexicon for redaction. Only the profile names, emails and phone numbers are removed;
+   - the first-name lexicon for redaction. Only the profile names, emails and phone numbers are removed. *Done on 2026-12-31: `backend/app/first_names.txt`, a file of the app and not of the clinical data, because a pharmacist has nothing to check in it*;
    - one-question-per-step profile editing;
    - the password-reset flow (OQ-13). *Since 2026-12-27: [ADR 0014](0014-data-in-a-stolen-database-and-password-reset.md).*
 6. **New error code [Proposed]:** `E-CONS-004` (404, profile not found or not owned). The SRS only says "404" for this case.

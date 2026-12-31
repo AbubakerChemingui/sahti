@@ -8,11 +8,18 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 
 ### The hand-in read as a professor would read it (2026-12-31)
 
-- **Changed: every UML diagram was drawn again**, in PlantUML. On an A4 page the words of most of them were 2 to 5 points high; now they are 6 to 9. The class diagram of the services and the one drawn from the code are each cut in two (`d3b_rules_data`, `d14_engine_built`). The design and the code did not change. The documents show the same pictures, so there is no second copy to keep up to date. Packages have the standard UML shape, and no line crosses their names.
+- **Changed: every UML diagram was drawn again**, in PlantUML. On an A4 page the words of most of them were 2 to 5 points high; now they are 6 to 9. The class diagram of the services and the one drawn from the code are each cut in two (`d3b_rules_data`, `d14_engine_built`). The design and the code did not change. The documents show the same pictures, so there is no second copy to keep up to date. Packages have the standard UML shape.
+- **Corrected in the component diagram drawn from the code:** the consultation and the safety suite were drawn inside "Domain core: no AI", with arrows to the AI. They belong to the application layer, as in the design. A new test checks that the domain core imports nothing of the AI, and that the AI does not import the rules engine.
 - **Added:** [every request of the API on one page](api/README.md), with an example to run. A test compares it with the contract and with the IDs of the SRS.
 - **Added:** [deployment](deployment.md), the steps for a public server, with backup, update and going back. Every step was run.
 - **Changed in the submission PDF:** the two pages above, larger pictures, wider columns for the names of the tests, room for the signature.
 - **Corrected:** sentences that had aged (the architecture page still said that there was no medical data), and sentences about the author that nobody can check (reviews "after a break", numbers measured again on his own computer).
+- **Added: common first names are taken out of the own words** before the reader sees them (`backend/app/first_names.txt`, about 1,000 Tunisian, Arabic and French names). The owner had approved it in November (`I6-Q4`), but the code only knew the names of the profiles, and the table of requirements said "done". A name that is also a word of a complaint is not in the list: « عمر » (age), « Claire » (clear urine). The danger words are still looked for in the whole sentence, and the measurements give the same numbers.
+- **Added: 190 and 198 when an answer cannot be sent.** If the network is lost, or if the server cannot save, nobody has checked the answer, and it may be "I cannot breathe". The error used to say only "try again"; now it adds « Si c'est urgent, n'attendez pas, appelez : 190, 198 », in both languages.
+- **Added: an unfinished consultation is deleted** 30 days after it expired (SRS §8.6), at the start of the server and at each sign-in. It stayed in the database until its owner deleted the account.
+- **Added: every test run looks for keys, tokens and private files** in the repository, which is public (SEC-07). There are none, today or in its history.
+- **Added to the logs:** how many reasons a result showed (FR-21).
+- **Corrected in the RE, SRS, SDD and design decisions:** sentences written before there was any code ("no component has been built"), decisions of November still marked "Proposed", the list of data files, one missing error code, and what happens in some exceptions (a profile of somebody else, a step that cannot be saved). No functional requirement and no decision changed.
 - **On GitHub:** 25 older pull requests did not say how AI had helped. The section was added to them, with today's date.
 
 ### Everything checked again (2026-12-31)

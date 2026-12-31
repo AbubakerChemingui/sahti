@@ -11,7 +11,7 @@ created: 2026-11-03
 
 > **Decisions and quality scenarios:** [Decisions and quality scenarios](decisions-and-quality-scenarios.md) (ADRs, six-part QAS, trade-offs, complexity bill).
 >
-> **v0.7 (2026-12-27):** answers of the December reviews: a sign that can be fatal ends the consultation (ADR-31, `I10-Q6`); password reset and sealed records (`I11-Q13`). How the code differs from this design, class by class, and the diagrams drawn from the code: [`docs/diagrams/README.md`](../diagrams/README.md#design-and-code). On 2026-12-31 the diagrams were redrawn in PlantUML so that they can be read on paper; the design is the same.
+> **v0.7 (2026-12-27):** answers of the December reviews: a sign that can be fatal ends the consultation (ADR-31, `I10-Q6`); password reset and sealed records (`I11-Q13`). How the code differs from this design, class by class, and the diagrams drawn from the code: [`docs/diagrams/README.md`](../diagrams/README.md#design-and-code). On 2026-12-31 the diagrams were redrawn in PlantUML so that they can be read on paper, and sentences that had aged were corrected; the design is the same.
 >
 > **v0.6 (2026-11-03):** product owner's own review RV-27 – RV-35 (LOG round 7): danger sign → persistent notice and the consultation continues (ADR-31, `I7-Q4`); uncertain child weight → lower band; 190 + 198; language on the sign-up screen; SCR-15 "Before we start"; undo of the last answer (ADR-32, API-29); expiry message on Home. SD-01, SD-02 and the screen flow redrawn.
 >
@@ -29,7 +29,7 @@ created: 2026-11-03
 This document describes **how** Sahti will be built to satisfy the SRS: architecture, components, classes, data, interfaces, behaviour and the reasons behind each choice. It is the bridge between the specification and the code, and the reference for AI-assisted implementation.
 
 ### 1.2 Scope
-Version 1 of the Sahti Android app and its backend: accounts and consent, patient profiles, consultation (own words + button questions until confident), danger-sign referral, classification among 20 common illnesses by a fine-tuned model, deterministic selection of natural remedies and OTC medicines with exact doses, history, French and Modern Standard Arabic, and clinical-data administration. Out of scope as in SRS §2.2.
+Version 1 of the Sahti Android app and its backend: accounts and consent, patient profiles, consultation (own words + button questions until confident), danger-sign referral, classification among 20 common illnesses by a trained classifier (a fine-tuned model reads the own words only, ADR-04), deterministic selection of natural remedies and OTC medicines with exact doses, history, French and Modern Standard Arabic, and clinical-data administration. Out of scope as in SRS §2.2.
 
 ### 1.3 Definitions, acronyms, abbreviations
 As in SRS §1.4, plus:
@@ -88,7 +88,7 @@ SRS v0.5 (requirements, data and API specification) · RE v0.5 · [Interview log
 | Danger-sign checker | Deterministic danger signs, danger words, age rule; returns the danger level that the orchestrator keeps as a persistent notice (ADR-31) | Snapshot | FR-14, FR-17, FR-18, FR-42, AI-09 |
 | Rules engine | Safety filters, dose bands, remedies, uncertain path, prescription patterns, ordering | Snapshot | FR-22, FR-24 – FR-34, FR-43, FR-45 |
 | Clinical data snapshot | Read-only clinical data of one version in memory; recent versions cached so open consultations keep theirs | — | PD-07, PD-16, FR-39 |
-| Redaction service | Removes profile names, first-name lexicon words (`I6-Q4`), phone numbers and emails from own-words text (best effort) | Snapshot (name lexicon) | AI-16 |
+| Redaction service | Removes profile names, first-name lexicon words (`I6-Q4`), phone numbers and emails from own-words text (best effort) | Name lexicon | AI-16 |
 | Triage service | Redacts text; calls the fine-tuned **text converter** (own words only) and the trained **illness classifier** (once per step); validates outputs; **asks required screening questions first and never classifies before they are answered** (FR-47); applies the stop rule; selects the next question and explains reasons with the same classifier | Text converter, classifier | AI-01, AI-07, AI-08, AI-10, FR-16, FR-21, FR-47 |
 | Rule-based baseline | Same interface as the model, for evaluation (AI-06) | — | AI-06 |
 | Repositories + field encryption | Persistence through one data-access layer; AES-256-GCM on P3 fields; SQLite for the demo, PostgreSQL from the pilot (`I5-Q3`) | Database | NFR-07, NFR-18 |
@@ -150,7 +150,7 @@ Two pictures: first the consultation and the AI, then the rules engine and the c
 | QuestionSelector | — | best() | IllnessClassifier | Expected-information-gain choice (deterministic) using the same classifier that decides (ADR-03) |
 | ReasonExplainer | — | reasons() | IllnessClassifier | Answers whose removal lowers the top illness most, computed with the deciding classifier, so reasons are faithful (FR-21, C-2 resolved) |
 | OutputValidator | — | validate() | ClinicalDataSnapshot | Schema and code checks on AI output (AI-08) |
-| RedactionService | — | redact() | ClinicalDataSnapshot (name lexicon) | Privacy before the AI (AI-16), best effort |
+| RedactionService | name lexicon | redact() | TriageService | Privacy before the AI (AI-16), best effort |
 | ResultAssembler | — | assemble(), failureView() | Result, Recommendation | Builds the result view (remedies first, FR-45); returns the failure guidance view if a stored result cannot be read (E-SYS-003, NFR-17, EV1 F-08) |
 | RulesEngine | filters | recommend(), uncheckedItems() | SafetyFilter, DoseBandResolver, UncertainPathSelector | Order of the recommendation pipeline; reports uncoded profile items (FR-11, DR-10) |
 | SafetyFilter (interface) + 6 filters | — | apply() | SafetyRule | One rule family each |
@@ -203,7 +203,7 @@ UI design rules applied everywhere: one decision per screen; large buttons; Arab
 
 ### 5.2 API / integration points
 - **Public API:** 32 REST operations, SRS §9 (API-01 – API-31).
-- **Internal AI contracts:** `TextConverter.convert()` (fine-tuned model) and `IllnessClassifier.predict()` (trained classifier; the rule-based baseline implements the same interface), with the de-identified request of SRS §10.3. Both the fine-tuned model and the baseline implement it.
+- **Internal AI contracts:** `TextConverter.convert()` (fine-tuned model) and `IllnessClassifier.predict()` (trained classifier; the rule-based baseline implements the same interface), with the de-identified request of SRS §10.3.
 - **Clinical data import:** CSV bundle, SRS §8.7.
 - **External:** phone dialer (`tel:190`), any mailbox with SMTP over TLS for the password reset (`I11-Q13`), model runtime (local).
 
@@ -251,7 +251,7 @@ Design choices visible here: **activation runs four gate checks automatically** 
 |---|---|---|
 | Modular monolith | Microservices | Ops cost, zero budget, solo developer; no scale need |
 | Model on the server | Model on the phone | Phones of the target users are modest; the model and its updates would make the app heavy; a server keeps one model version for everyone. Cost: needs internet (accepted: no offline mode, C-05) |
-| Fine-tuned model proposes, rules decide | Model decides medicines | Safety, legality, testability (AI-03, BR-06, BR-16) |
+| The AI proposes, rules decide | Model decides medicines | Safety, legality, testability (AI-03, BR-06, BR-16) |
 | Deterministic question selection over model probabilities | Model generates the next question | Questions stay reviewed in both languages; stop rule is measurable (FR-16) |
 | Injected `SnapshotProvider` | Singleton for the active clinical data | A singleton hides a global dependency and makes tests share state; injection keeps tests isolated (review issue RV-03) |
 | Trained classifier for deciding and choosing questions; fine-tuned model only for reading text (ADR-03, ADR-04) | Fine-tuned model for every expected-gain calculation | ~300 predictions per step would break the 0.8 s server budget (NFR-02a) (DR-02, decision D-1) |
@@ -332,7 +332,7 @@ Design choices visible here: **activation runs four gate checks automatically** 
 | Components/classes have high cohesion | ✅ | One responsibility per class (§3.2) |
 | Coupling minimised | ✅ after review | Orchestrator dependencies reduced from 8 to 6 (RV-02); domain core has no dependency on the AI |
 | Safety invariants hold on every path | ✅ after Design Review 1 | DR-01 fixed: one `afterAnswersAdded()` path for all answers |
-| Feasible within performance budget | ✅ after Design Review 1 (Proposed) | DR-02: one fast classifier call per step (ADR-03 accepted) |
+| Feasible within performance budget | ✅ after Design Review 1, then measured | DR-02: one fast classifier ranks and decides (ADR-03). First version, with its simple models: 11 ms in the server for 95 % of the answers, limit 800 ms ([report §8](../refactor-optimization-report.md#8-speed-on-a-slow-network-and-under-load-27-december-2026)) |
 | Follows SOLID | ✅ | §7.3 |
 | No requirement over- or under-designed | ⚠️ Watch | Admin interface kept minimal (PD-10); observability limited to what NFR-OBS needs; voice and offline not designed (out of scope) |
 | Supports testability | ✅ | Interfaces for model, stop policy, repositories; safety suite runs with a stub model |
@@ -340,7 +340,7 @@ Design choices visible here: **activation runs four gate checks automatically** 
 
 ### 8.3 Review log (Lab 4 §6.3 / Lab 5 Step 6)
 
-Reviewers: (1) AI-assisted self-review by the design assistant (RV-01 – RV-17); (2) the evaluation run in a fresh session with *Prompt — Architecture Evaluation (Design Phase)* (RV-18 – RV-26, full report *SDD — Evaluation Run 1*; same model family, so not an independent human review); (3) **the product owner's own review after a break** — Lab 4 §6.3 allows "review it yourself after a break" because Sahti is a one-person project with no classmates on it. The product owner's findings are RV-27 – RV-35 (walk-throughs with *Prompt — Owner Review (Walk-through)*, LOG round 7); RV-33 – RV-35 were raised by the facilitator and accepted by the owner, as marked.
+Reviewers: (1) AI-assisted self-review by the design assistant (RV-01 – RV-17); (2) the evaluation run in a fresh session with *Prompt — Architecture Evaluation (Design Phase)* (RV-18 – RV-26, full report *SDD — Evaluation Run 1*; same model family, so not an independent human review); (3) **the product owner's own review**: Sahti is a one-person project with no classmates on it, and Lab 4 §6.3 allows a self-review in that case. The product owner's findings are RV-27 – RV-35 (walk-throughs with *Prompt — Owner Review (Walk-through)*, LOG round 7); RV-33 – RV-35 were raised by the facilitator and accepted by the owner, as marked.
 
 | ID | Issue found | Fix |
 |---|---|---|
@@ -397,7 +397,7 @@ Sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them 
 | Class diagram + class design table | §3.1, §3.2 |
 | 2 sequence diagrams for key use cases | §6.1 – §6.3 (three) |
 | Design pattern justification table | §7.1 |
-| Peer review feedback log and revisions | §8.3 — one-person project: self-review after a break replaces the team swap (Lab 4 §6.3); evaluation run RV-18 – RV-26; product owner's review RV-27 – RV-35 |
+| Peer review feedback log and revisions | §8.3 — one-person project: self-review replaces the team swap (Lab 4 §6.3); evaluation run RV-18 – RV-26; product owner's review RV-27 – RV-35 |
 | SDD skeleton (Sections 1–2) | §1 – §2 (full SDD delivered) |
 
 ### 9.3 Open design decisions
@@ -407,23 +407,22 @@ Sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them 
 
 ## 10. Quality Report
 
-**Decision this enables:** submitting the design for Labs 4–5 and starting implementation of the non-clinical parts.
+Written on 2026-11-03 to decide whether the design could be submitted for Labs 4–5 and the build could start. Brought up to date on 2026-12-31, after the first version.
 
 **Strengths**
 - Every component, class and diagram traces to an SRS requirement (§8.1 covers FR-01 – FR-47, every NFR, AI requirement and business rule); orphans are listed in the decisions note §9.
 - Safety invariants were tested by tracing paths twice (Design Review 1; Evaluation Run 1); the three critical gaps found (DR-01, EV1 F-01, F-02) are fixed in the design.
-- 30 architecture decisions recorded with alternatives, negative consequences and reversal cost ([Decisions and quality scenarios](decisions-and-quality-scenarios.md)).
+- 32 architecture decisions recorded with alternatives, negative consequences and reversal cost ([Decisions and quality scenarios](decisions-and-quality-scenarios.md)).
 
 **Weaknesses (honest)**
-- No component has been built or measured: every performance claim is an estimate until a model is chosen and benchmarked.
-- All clinical content (danger signs, medicines, dose bands, remedies, prescription patterns) is still missing; the design only defines its structure.
+- The first version runs with simple models: a table of probabilities instead of the trained classifier, keywords instead of the fine-tuned reader. Speed is measured with them ([report §8](../refactor-optimization-report.md#8-speed-on-a-slow-network-and-under-load-27-december-2026)), and for the reader alone ([ADR 0012](../decisions/0012-text-reader-base-model.md)); it must be measured again with both trained models.
+- The clinical content (danger signs, medicines, dose bands, remedies, prescription patterns) is a draft for the demo; no clinician or pharmacist has validated it.
 - Reviews so far are self-reviews or reviews by the same model family (Evaluation Run 1); no independent human reviewer.
-- The EV1 fixes are design changes only: none is implemented or tested yet; TC-SAFE-SCREEN and the pending-state tests are the first things to build (EV1 experiment 1).
-- The EV1 suggestions were approved by the product owner on 2026-11-03 (`I6-Q1` – `I6-Q10`).
+- The EV1 fixes were approved by the product owner on 2026-11-03 (`I6-Q1` – `I6-Q10`), then built and tested: the screening gate (TC-SAFE-SCREEN) and the pending confirmation (TC-SAFE-DANGERWORD) are in the safety suite. The model registry has nothing to pin yet: the simple models are built from the active clinical data.
 - **Most danger signs do not stop the consultation (ADR-31, `I7-Q4`); those that can be fatal do (`I10-Q6`, `I11-Q6`, 2026-12-26).** The first part was the owner's decision against the analyst's recommendation; medicines may be shown under the notice of a sign that is not on the fatal list, which a clinical reviewer or jury may challenge (RE R-17).
 
 **Top 3 ways this design could be wrong**
-1. The text-reader model is too slow or too imprecise in MSA, forcing changes to ADR-04/ADR-05.
+1. The text-reader model is too slow or too imprecise in MSA, forcing changes to ADR-04/ADR-05. *Measured on 2026-12-13 on 100 synthetic descriptions: 38 ms each and a precision of 0.92 in both languages, but a recall of 0.55 against the target of 0.70.*
 2. The danger-word lexicon misses real phrasings, leaving typed danger signs to the button questions only.
 3. Clinical reviewers ask for rules the data model cannot express (e.g. combinations of conditions), requiring changes to `SafetyRule`.
 

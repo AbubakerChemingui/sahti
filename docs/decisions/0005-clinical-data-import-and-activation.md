@@ -59,5 +59,5 @@ In-progress consultations keep their version, and every import and activation is
 - Open points for Abubaker (marked `TODO(abubaker)` in the code):
   - §8.7 rule 10 (an URGENT duration danger sign for every illness) is not checked, because danger signs have no illness column. The demo has one global duration sign;
   - the §16.2 minimums are [Proposed];
-  - SRS §8.7's file list differs from the files the engine uses (no `substances.csv`, `names.csv` or `illness_defaults.csv` yet; `symptom_likelihoods.csv` and `reader_keywords.csv` are not listed);
+  - SRS §8.7's file list differs from the files the engine uses (no `substances.csv`, `names.csv` or `illness_defaults.csv` yet; `symptom_likelihoods.csv` and `reader_keywords.csv` are not listed). *Settled on 2026-12-31: §8.7 lists the files as they are; only `substances.csv` is still to come (OQ-17)*;
   - the meaning of the `MEDICINE`, `AGE_ABOVE_MONTHS` and `SUBSTANCE` rule targets is still open.
