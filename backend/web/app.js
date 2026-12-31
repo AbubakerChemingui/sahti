@@ -58,7 +58,7 @@ const T = {
     skipLink: "Aller au contenu", brandLabel: "Sahti — accueil", menu: "Menu", warning: "Avertissement", kg: "kg",
     language: "Langue", consentMissing: "Votre accord est nécessaire pour enregistrer des données de santé.", giveConsent: "Donner mon accord",
     dataVersion: "Données :", genericError: "Erreur technique. Réessayez.",
-    netError: "Connexion perdue. Vos réponses sont enregistrées.",
+    netError: "Connexion perdue. Vos réponses sont enregistrées.", urgentHelp: "Si c'est urgent, n'attendez pas, appelez :",
     offlineTitle: "Pas de connexion", retrying: "Connexion difficile… nouvel essai.", offline: "Sahti n'arrive pas à joindre le serveur. Vous êtes toujours connecté(e) à votre compte.", retry: "Réessayer",
     listNeeded: "Pour chaque liste, choisissez au moins un élément ou cochez « Aucun(e) » :",
     completeProfile: "Avant de continuer, complétez ce profil :", resumeHint: "Une consultation n'est pas terminée.",
@@ -128,7 +128,7 @@ const T = {
     skipLink: "تخطَّ إلى المحتوى", brandLabel: "Sahti — الصفحة الرئيسية", menu: "القائمة", warning: "تنبيه", kg: "كغ",
     language: "اللغة", consentMissing: "موافقتك ضرورية لحفظ البيانات الصحية.", giveConsent: "أعطي موافقتي",
     dataVersion: "البيانات:", genericError: "خطأ تقني. حاول مرة أخرى.",
-    netError: "انقطع الاتصال. إجاباتك محفوظة.",
+    netError: "انقطع الاتصال. إجاباتك محفوظة.", urgentHelp: "إذا كانت الحالة مستعجلة فلا تنتظر، اتصل بـ:",
     offlineTitle: "لا يوجد اتصال", retrying: "الاتصال ضعيف… إعادة المحاولة.", offline: "تعذر على صحتي الوصول إلى الخادم. ما زلت مسجلًا في حسابك.", retry: "إعادة المحاولة",
     listNeeded: "في كل قائمة، اختر عنصرًا واحدًا على الأقل أو ضع علامة على «لا شيء»:",
     completeProfile: "قبل المتابعة، أكمل هذا الملف:", resumeHint: "توجد استشارة لم تكتمل.",
@@ -1433,6 +1433,10 @@ async function beforeWeStart(p) {
    an error the consultation is read again and shown where it really is. */
 async function catchUp(cid, ex, stillHere) {
   showError("#err", ex);   // at once: reading the consultation can take seconds on a bad network
+  if (["E-NET-001", "E-SYS-001", "E-DATA-002"].includes(ex.code)) {   // nobody checked the answer: it may be "I cannot breathe" (NFR-17)
+    document.getElementById("err").insertAdjacentHTML("beforeend",
+      `<span class="urgent-help">${esc(t("urgentHelp"))} <span><a href="tel:190" class="num">190</a> <a href="tel:198" class="num">198</a></span></span>`);
+  }
   if (!["E-NET-001", "E-CONS-005", "E-CONS-006", "E-VAL-001"].includes(ex.code)) return;   // E-VAL-001: no longer this question
   try {
     const s = await read("/consultations/" + cid);

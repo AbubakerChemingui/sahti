@@ -4,7 +4,6 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 14
 skinparam ArrowColor #0F1F1A
-skinparam packageStyle rectangle
 skinparam package {
   BackgroundColor #F6F8F6
   BorderColor #0F1F1A
@@ -191,19 +190,19 @@ class Term {
   +checked
   +quick
 }
-Api "1" *-- "1" Settings
-Api "1" *-- "1" Database
-Api "1" *-- "1" Vault
-Api "1" *-- "1" Mailer
-Api "1" *-- "1" ClinicalDataService
-Snapshot "1" *--- "1..*" Illness
-Snapshot "1" *-- "1..*" Question
-Snapshot "1" *-- "1..*" DangerSign
-Snapshot "1" *-- "1..*" Medicine
-Snapshot "1" *-- "1..*" Remedy
-Snapshot "1" *--- "1..*" Term
-Snapshot "1" *-- "1..*" DoseRule
-Snapshot "1" *-- "1..*" Rule
+Api *-- "1" Settings
+Api *-- "1" Database
+Api *-- "1" Vault
+Api *-- "1" Mailer
+Api *-- "1" ClinicalDataService
+Snapshot *--- "1..*" Illness
+Snapshot *-- "1..*" Question
+Snapshot *-- "1..*" DangerSign
+Snapshot *-- "1..*" Medicine
+Snapshot *-- "1..*" Remedy
+Snapshot *--- "1..*" Term
+Snapshot *-- "1..*" DoseRule
+Snapshot *-- "1..*" Rule
 DoseRule ..> Medicine : doses
 Rule ..> Medicine : forbids
 Rule ..> Remedy : forbids

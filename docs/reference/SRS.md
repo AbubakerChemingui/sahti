@@ -4,11 +4,11 @@ created: 2026-11-02
 ---
 # SRS — Software Requirements and System Specification
 
-**Project:** Sahti (صحتي) · **Version:** 0.5 · **Date:** 2026-12-27 (v0.4: 2026-11-03, v0.1: 2026-11-02) · **v0.5:** answers of the December reviews (LOG rounds 8 – 11): a sign that can be fatal ends the consultation with nothing to take, any other keeps its notice (FR-18, `I10-Q6`); names recognised when typed (FR-11, `I11-Q1`); questions that an answer already settles are not asked (FR-16, `I11-Q9`); what a result does not explain is named (`I11-Q8`); password reset and protection of the stored data (API-04, API-31, SEC-06, `I11-Q13`) · **v0.4:** product owner's own review RV-27 – RV-35 (LOG round 7): **danger sign → persistent notice, consultation continues** (FR-18, BR-02 changed by `I7-Q4`), uncertain child weight → lower band, 190 + 198, merged language/sign-up screen, new SCR-15 "Before we start", undo last answer (API-29), expired-consultation notice · **v0.3:** fixes from the independent design-phase evaluation *SDD — Evaluation Run 1* (EV1), adopted on the product owner's instruction "fix it" (`I6-Q0`): mandatory danger screening (FR-47), pending-confirmation state for own words (FR-41, FR-42, API-27/28), activation gate (FR-39), structured doses, FR-46 referral kept, privacy fixes, 17 contradictions removed · v0.2.1: architecture decisions I4-Q1 – I4-Q4 applied (PD-02, PD-06, §10.1, §10.2) · **v0.2.3:** quality-checklist fixes (sources for numbers, OWASP/WCAG values, stale decision statements) · **v0.2.2:** consistency audit answers I5-Q0 – I5-Q7 applied (§10.0 as a classifier, number reader, per-illness limits FR-46, SQLite, natural-remedy definition, email sign-up, trims)
+**Project:** Sahti (صحتي) · **Version:** 0.5 · **Date:** 2026-12-27 (v0.4: 2026-11-03, v0.1: 2026-11-02) · **v0.5:** answers of the December reviews (LOG rounds 8 – 11): a sign that can be fatal ends the consultation with nothing to take, any other keeps its notice (FR-18, `I10-Q6`); names recognised when typed (FR-11, `I11-Q1`); questions that an answer already settles are not asked (FR-16, `I11-Q9`); what a result does not explain is named (`I11-Q8`); password reset and protection of the stored data (API-04, API-31, SEC-06, `I11-Q13`). On 2026-12-31 tags and sentences that had aged were corrected, and some alternative and exception flows now say what is built (FR-05, FR-06, FR-13, FR-18, FR-35 – FR-37, FR-46); no functional requirement changed · **v0.4:** product owner's own review RV-27 – RV-35 (LOG round 7): **danger sign → persistent notice, consultation continues** (FR-18, BR-02 changed by `I7-Q4`), uncertain child weight → lower band, 190 + 198, merged language/sign-up screen, new SCR-15 "Before we start", undo last answer (API-29), expired-consultation notice · **v0.3:** fixes from the independent design-phase evaluation *SDD — Evaluation Run 1* (EV1), adopted on the product owner's instruction "fix it" (`I6-Q0`): mandatory danger screening (FR-47), pending-confirmation state for own words (FR-41, FR-42, API-27/28), activation gate (FR-39), structured doses, FR-46 referral kept, privacy fixes, 17 contradictions removed · v0.2.1: architecture decisions I4-Q1 – I4-Q4 applied (PD-02, PD-06, §10.1, §10.2) · **v0.2.3:** quality-checklist fixes (sources for numbers, OWASP/WCAG values, stale decision statements) · **v0.2.2:** consistency audit answers I5-Q0 – I5-Q7 applied (§10.0 as a classifier, number reader, per-illness limits FR-46, SQLite, natural-remedy definition, email sign-up, trims)
 **Input:** [RE](RE.md) v0.5
 **Author:** Abubaker (product owner), with Claude as AI software architect
 
-> **Approval status (v0.4).** Round 7 (`I7-Q1` – `I7-Q7`, the owner's own review) is applied; `I7-Q4` reverses the danger-sign part of `I1-Q11` by the owner's decision. All stakeholder statements and all 31 assumptions are reviewed (interview rounds 2–5): 27 approved, 3 replaced by new requirements, 1 approved with a changed value; none pending. Decided by the stakeholder or by his delegation: PD-02, PD-04, PD-05, PD-06, PD-10, PD-12, PD-17 (85 % starting value), PD-18; PD-13 follows from AI-09 (derived from `K3`, `I1-Q11`). EV1 fixes adopted by delegation (`I6-Q0`) are marked **[EV1]**; EV1 suggestions that needed the product owner's choice were all approved on 2026-11-03 (`I6-Q1` – `I6-Q10`) and are marked **[Approved `I6-Qn`]**. All other PD items in §1.6 remain **[Proposed]**.
+> **Approval status (v0.4).** Round 7 (`I7-Q1` – `I7-Q7`, the owner's own review) is applied; `I7-Q4` reverses the danger-sign part of `I1-Q11` by the owner's decision. All stakeholder statements and all 31 assumptions are reviewed (interview rounds 2–5): 27 approved, 3 replaced by new requirements, 1 approved with a changed value; none pending. Decided by the stakeholder or by his delegation: PD-02, PD-03 ([ADR 0002](../decisions/0002-backend-python-fastapi.md)), PD-04, PD-05, PD-06, PD-10, PD-12, PD-17 (85 % starting value), PD-18; PD-13 follows from AI-09 (derived from `K3`, `I1-Q11`). EV1 fixes adopted by delegation (`I6-Q0`) are marked **[EV1]**; EV1 suggestions that needed the product owner's choice were all approved on 2026-11-03 (`I6-Q1` – `I6-Q10`) and are marked **[Approved `I6-Qn`]**. All other PD items in §1.6 are choices of the analyst: they are built and tested, and keep the tag **[Proposed]** until the owner decides them.
 >
 > **Changes in v0.2:** 20 illnesses held as data (PD-16); own-words input with confirmation (FR-41, FR-42, AI-CAP-00); confidence-based questioning (FR-16); new uncertain path (FR-22); prescription-need referral (FR-43); substance-use question (FR-44); remedies first (FR-45); extended profile (FR-08); disclaimer text (FR-05); fine-tuned model (AI-19).
 
@@ -64,13 +64,13 @@ The first version of the Sahti phone app and its backend: accounts, patient prof
 
 ### 1.6 Proposed design decisions (not requirements)
 
-These are **choices made in this document** to make the specification precise. Each can be changed without changing any requirement. The product owner must approve them.
+These are **choices made in this document** to make the specification precise. Each can be changed without changing any requirement. The table says which ones the product owner has decided.
 
 | ID | Proposed decision | Why | Serves |
 |---|---|---|---|
 | PD-01 | Client–server: an Android app talks to one REST/JSON backend (`/api/v1`) backed by a relational database. | Profiles and history must be stored server-side; one backend keeps the solo project simple. | FR-01, FR-35, NFR-08 |
 | PD-02 | **Decided (`I4-Q4`, ADR-10): Flutter** for the mobile app, with right-to-left support. | Phone app, Android first, iPhone later from the same code. | NFR-14, NFR-20 |
-| PD-03 | Backend in Python (FastAPI suggested). | Same language as the AI tooling. | AI-01 |
+| PD-03 | **Decided ([ADR 0002](../decisions/0002-backend-python-fastapi.md)): Python with FastAPI** for the backend. | Same language as the AI tooling. | AI-01 |
 | PD-04 | **Decided by delegation (`I5-Q3`): SQLite** for the course demo; **PostgreSQL** from the pilot, behind the same data-access layer. | Smallest setup on a laptop with ~6 GB free; the 100-user target applies once hosted (ASM-21). | FR-35, FR-39 |
 | PD-05 | **Decided (`I2-Q5`): buttons plus own words.** The user may describe symptoms in their own words; the AI converts the description into answers to the versioned, bilingual question bank; the user confirms each with buttons. All further questions come from the bank. | Keeps every question reviewed in both languages and every used answer confirmed, while letting users speak naturally. | FR-15, FR-41, FR-42, AI-08, AI-09, FR-38 |
 | PD-06 | **Decided (`I2-Q5`, `I4-Q1`, `I4-Q2`):** a model **fine-tuned by the product owner reads own-words text** into question-bank answers; a **trained, fast classifier** (family chosen by validation, e.g. logistic regression or gradient-boosted trees) decides the illness probabilities, chooses the next question by expected information gain, and produces the reasons; both run on the project's own server (`I4-Q3`). Compared against a rule-based baseline. Base model for fine-tuning: mmBERT-base (OQ-07, closed on 2026-12-31 by ADR 0012). | Fast enough for NFR-02a; reasons come from the model that decides; one fine-tuned model to train. | AI-01, AI-05, AI-06, AI-18, AI-19 |
@@ -175,7 +175,7 @@ These are **choices made in this document** to make the specification precise. E
 
 **APIs.** One backend REST API (`/api/v1`, §9) used by the app and by the administrator. The triage model is an internal interface (§10.3), not public.
 
-**Data sources.** Clinical data bundle (medicines, dose bands, contraindications, natural remedies, remedy rules, danger signs, question bank), prepared from sources listed in *Sahti — Open Questions* and validated offline. **No source is chosen yet** [OPEN: OQ-02, OQ-03, OQ-04, OQ-05]. Until validated, every bundle is marked `DRAFT` (C-07).
+**Data sources.** Clinical data bundle (medicines, dose bands, contraindications, natural remedies, remedy rules, danger signs, question bank), prepared from sources listed in *Sahti — Open Questions* and validated offline. The bundles of today are drafts for the demo ([where `demo_v2` comes from](../clinical-review/sources-demo-v2.md)); **no source is chosen yet for real use** [OPEN: OQ-02, OQ-03, OQ-04, OQ-05]. Until validated, every bundle is marked `DRAFT` (C-07).
 
 **AI services.** The fine-tuned text reader and the trained classifier (§10). Both run inside the backend on the project's own server [Decided: PD-06, `I4-Q3`]. No retrieval (RAG), no tools, no autonomous actions.
 
@@ -210,7 +210,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Requirement:** The system shall allow a user to create an account.
 - **Description:** A person registers with an identifier and password to keep profiles and history.
 - **Actors:** Adult user.
-- **Preconditions:** App installed; network available; language chosen (SCR-01).
+- **Preconditions:** App installed; network available; language chosen (SCR-02).
 - **Inputs:** email (identifier, decided `I5-Q4`), password, language, age confirmation (FR-02), consent (FR-03), disclaimer acknowledgement (FR-05).
 - **Processing:** Validate inputs (§8.5); check the email is not registered; hash the password (NFR-06); create `User`; store consent and acknowledgement records if given; return tokens.
 - **Outputs:** `userId`, access and refresh tokens.
@@ -255,8 +255,8 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user.
 - **Preconditions:** Logged in.
 - **Inputs:** Confirmation (password re-entry).
-- **Processing:** Verify password; in one transaction delete `PatientProfile` and dependants, `Consultation` and dependants, refresh tokens; anonymise the `User` row (identifier hashed) and set `Consent.withdrawnAt`; **delete the user's audit key**, so the `actorHash` in that user's existing audit events can no longer be linked to anyone (SEC-14) [EV1]; write an audit entry without personal data.
-- **Outputs:** `204 No Content`; app returns to SCR-01.
+- **Processing:** Verify password; in one transaction delete `PatientProfile` and dependants, `Consultation` and dependants, refresh tokens and the `User` row itself, with the email; **delete the user's audit key**, so the `actorHash` in that user's existing audit events can no longer be linked to anyone (SEC-14) [EV1]; audit the withdrawal of the consent and the deletion, without personal data.
+- **Outputs:** `204 No Content`; app returns to SCR-02.
 - **Business rules:** BR-14.
 - **Alternative flows:** User cancels → nothing changes.
 - **Exception handling:** Wrong password → E-AUTH-003. Failure mid-way → transaction rolled back, E-SYS-001.
@@ -269,7 +269,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user.
 - **Preconditions:** Account being created, or a new disclaimer version exists.
 - **Inputs:** `disclaimerVersion`.
-- **Processing:** Store `DisclaimerAck` (user, version, timestamp). All endpoints except auth, `GET /me` and API-08 return E-CONS-002 if the current version is not acknowledged.
+- **Processing:** Store `DisclaimerAck` (user, version, timestamp). All endpoints except auth and the account itself (API-05 – API-09) return E-CONS-002 if the current version is not acknowledged.
 - **Outputs:** `ackId`.
 - **Business rules:** BR-13.
 - **Alternative flows:** None.
@@ -288,7 +288,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Processing:** Validate (§8.5); reject a second SELF profile; age must be ≥ 18; encrypt health fields (NFR-07); save.
 - **Outputs:** `profileId`, profile summary.
 - **Business rules:** BR-03.
-- **Alternative flows:** User leaves setup → the app reopens the form at next launch; no consultation possible without a SELF profile [Proposed]. Edit later via API-14.
+- **Alternative flows:** User leaves setup → Home offers to create the profile until it exists; a parent can use a child's profile without it [Proposed]. Edit later via API-14.
 - **Exception handling:** Second SELF profile → E-VAL-001. Age < 18 → E-VAL-002.
 - **Acceptance criteria:** AC-05.
 - **Traceability:** UN-06, UN-14 · `I1-Q1`, `I1-Q8`, `I2-Q17` · UC-02 · CMP-PROF · API-11, API-14 · SCR-05 · TC-FR-06.
@@ -403,7 +403,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Outputs:** `consultationId`, first `question`.
 - **Business rules:** BR-04.
 - **Alternative flows:** An unfinished consultation exists for the profile → return it instead (resume, FR-23).
-- **Exception handling:** Not owner → E-AUTH-002. No active clinical data → E-DATA-002. Model failure → consultation ends with `REFERRAL_FAILURE` (NFR-17).
+- **Exception handling:** Not owner → 404 E-CONS-004 (NFR-08). No active clinical data → E-DATA-002. Model failure → consultation ends with `REFERRAL_FAILURE` (NFR-17).
 - **Acceptance criteria:** AC-06.
 - **Traceability:** UN-01, UN-04 · `I1-Q1` · UC-03 · CMP-CONS · API-16 · SCR-04, SCR-06 · TC-FR-13.
 
@@ -437,7 +437,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 
 #### FR-16 — Ask until confident enough
 - **Requirement:** The system shall keep asking questions until the confidence reaches the stop target, and shall stop asking when no remaining question can increase the confidence.
-- **Description:** Stop rule [Proposed: PD-17]: stop target default 85 %; expected-gain floor ε default 0.01 bits; both configurable in the clinical data version. Answers confirmed from the own-words description (FR-41) count as answered.
+- **Description:** Stop rule (PD-17): stop target default 85 % [Decided, `I5-Q6`]; expected-gain floor ε default 0.01 bits [Proposed]; both configurable in the clinical data version. Answers confirmed from the own-words description (FR-41) count as answered.
 - **Actors:** —
 - **Preconditions:** Consultation `IN_PROGRESS`.
 - **Inputs:** Answers so far; classifier probabilities; remaining questions.
@@ -465,7 +465,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 
 #### FR-17 — Danger-sign check after every answer
 - **Requirement:** The system shall check every answer against the approved danger-sign list before asking the next question.
-- **Description:** Deterministic check by CMP-DANGER [Proposed: PD-13]. Each danger sign is a rule over question IDs and answer values, stored in the active clinical data. **The list itself is not yet defined** [OPEN: OQ-05].
+- **Description:** Deterministic check by CMP-DANGER [Decided: PD-13]. Each danger sign is a rule over question IDs and answer values, stored in the active clinical data. The list in use is a draft (29 signs in `demo_v2`); **no clinical reviewer has confirmed it** [OPEN: OQ-05].
 - **Actors:** —
 - **Preconditions:** An answer was stored.
 - **Inputs:** All answers so far; profile (age, pregnancy).
@@ -479,7 +479,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 
 #### FR-18 — Danger-sign notice (the consultation continues, except after a sign that can be fatal)
 - **Requirement:** When a danger sign is detected, the system shall show a danger notice — URGENT: a red "see a doctor" message; EMERGENCY: "this situation is dangerous" with call buttons for 190 (SAMU) and 198 (civil protection) — keep that notice visible on every later screen and on the result, and continue the consultation. When the sign is marked `stopsConsultation` in the clinical data, the consultation shall end at once with `REFERRAL_DANGER`: the emergency notice, and no illness, remedy or medicine.
-- **Description:** **Changed in v0.4 by the product owner (`I7-Q4`, RV-30), reopening `I1-Q11`:** a danger sign no longer stops the consultation or removes medicines and remedies; the result is produced as usual, under the notice. The analyst recommended keeping the stop; the risk is recorded (RE R-17). **Changed on 2026-12-26 by the product owner (`I10-Q6`):** the signs that can be fatal stop the consultation again. They are data (`danger_signs.csv`, `stopsConsultation` = true / false, EMERGENCY signs only) [OPEN: OQ-05]: trouble breathing; chest pain on effort; stiff neck; sudden very strong headache; confusion; swollen face, lips or tongue; rash all over the body or fainting; coughing up blood; vomiting blood. Each danger sign has a level: `EMERGENCY` or `URGENT`. Levels come from the clinical data [OPEN: OQ-05]. 198 = civil protection [stated by the owner, `I7-Q3`].
+- **Description:** **Changed in v0.4 by the product owner (`I7-Q4`, RV-30), reopening `I1-Q11`:** a danger sign no longer stops the consultation or removes medicines and remedies; the result is produced as usual, under the notice. The analyst recommended keeping the stop; the risk is recorded (RE R-17). **Changed on 2026-12-26 by the product owner (`I10-Q6`):** the signs that can be fatal stop the consultation again. They are data (`danger_signs.csv`, `stopsConsultation` = true / false, EMERGENCY signs only) [OPEN: OQ-05]: trouble breathing; chest pain on effort; stiff neck; sudden very strong headache; confusion; swollen face, lips or tongue; rash all over the body or fainting; coughing up blood; vomiting blood; and, found in the user's own words only (`I11-Q6`), signs of a stroke, convulsions, poisoning or overdose, thoughts of self-harm. Each danger sign has a level: `EMERGENCY` or `URGENT`. Levels come from the clinical data [OPEN: OQ-05]. 198 = civil protection [stated by the owner, `I7-Q3`].
 - **Actors:** Adult user, parent.
 - **Preconditions:** FR-17 returned at least one sign.
 - **Inputs:** `dangerSignIds[]`.
@@ -487,7 +487,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Outputs:** Danger notice (SCR-07), then the next question; red banner on SCR-06 and SCR-08 until the end.
 - **Business rules:** BR-02.
 - **Alternative flows:** A sign with `stopsConsultation` → status `AWAITING_ACK`, result `REFERRAL_DANGER` (SCR-07 referral with 190 and 198), whatever is still pending is dropped; undo and further answers are refused (E-CONS-005).
-- **Exception handling:** Save failure → the notice is still shown; save retried (UC-04); a failure to record the danger sign ends the consultation with `REFERRAL_FAILURE` (BR-15).
+- **Exception handling:** Save failure, or no network → nothing of the step is kept and the app sends it again (§14.3); if that fails too, the error message gives 190 and 198 "if it is urgent" (UC-04). A failure of the danger check itself ends the consultation with `REFERRAL_FAILURE` (BR-15).
 - **Acceptance criteria:** AC-08.
 - **Traceability:** UN-07 · `I1-Q11`, `ASM-04`, `I7-Q3`, `I7-Q4`, `I10-Q6` · UC-04 · CMP-CONS · API-18, API-19 · SCR-07, SCR-06, SCR-08 · TC-FR-18, TC-SAFE-DANGER.
 
@@ -528,14 +528,14 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Processing:** Keep only reasons whose question ID was answered in this consultation (groundedness check); render each as question text + answer in the chosen language.
 - **Outputs:** Reasons list.
 - **Business rules:** —
-- **Alternative flows:** The user also said yes to a symptom that no illness of the result explains (probability ≤ 10 % for each) → it is named, with the advice to start another consultation or ask a doctor (`I11-Q8`). Fewer than 2 valid reasons → show those available and log `reason_shortfall`.
+- **Alternative flows:** The user also said yes to a symptom that no illness of the result explains (probability ≤ 10 % for each) → it is named, with the advice to start another consultation or ask a doctor (`I11-Q8`). Fewer than 2 valid reasons → show those available; the event of the result carries their number (§15.1).
 - **Exception handling:** —
 - **Acceptance criteria:** AC-10.
 - **Traceability:** UN-01 · `ASM-15` · UC-03 · CMP-TRIAGE · API-19 · SCR-08 · TC-FR-21.
 
 #### FR-22 — Uncertain result with limited safe treatment
 - **Requirement:** When the confidence is below 60 %, the system shall show "uncertain result — ask a pharmacist", and may show only natural remedies and only OTC medicines that are safe for the patient and suitable for every illness that is still likely.
-- **Description:** Threshold configurable, default 60 [OPEN: OQ-06]. "Still likely" per [Proposed: PD-18].
+- **Description:** Threshold configurable, default 60 [OPEN: OQ-06]. "Still likely" per PD-18 [Decided, `I5-Q9`].
 - **Actors:** Adult user, parent.
 - **Preconditions:** FR-20; confidence < threshold.
 - **Inputs:** `probabilities` over illnesses; profile.
@@ -567,7 +567,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user, parent.
 - **Preconditions:** Consultation `IN_PROGRESS`, before the first button question.
 - **Inputs:** `text` (1–1,000 chars, FR or MSA; French loanwords in Arabic accepted).
-- **Processing:** 0. The illnesses, allergies and medicines named in the text are kept with the consultation and used by the rules (FR-26, FR-27, FR-32) as if they were in the profile; the result lists them (`mentioned`), and the profile is not changed (`I11-Q10`). 1. FR-42 danger-word scan on the raw text. **If any danger word matches, conversion waits:** `pendingStep = DANGER_CONFIRMATION` and only the confirmation questions are returned (FR-42) [EV1]. 2. Remove names and contact patterns before conversion: names in the user's profiles, words found in a first-name lexicon (common Tunisian, Arabic and French first names, clinical data `names.csv`) [Approved `I6-Q4`], phone numbers and emails. 3. CMP-TRIAGE `CONVERT` → labels for bank questions (classifier). 3b. Deterministic **number reader** extracts durations and temperatures (digits in both scripts, French and MSA unit words) for numeric questions [Proposed]. 4. Return the list for confirmation with `pendingStep = CONVERTED_CONFIRMATION`; nothing is stored as an answer yet; no other answer and no result is accepted until API-28 is called (E-CONS-006) [EV1]. 5. Confirmed items are stored as answers with `source = CONVERTED_CONFIRMED`; rejected items **and items omitted from API-28** are dropped and may be asked later as normal questions; `pendingStep = NONE`. 6. Continue with FR-47 / FR-15 / FR-16.
+- **Processing:** 0. The illnesses, allergies and medicines named in the text are kept with the consultation and used by the rules (FR-26, FR-27, FR-32) as if they were in the profile; the result lists them (`mentioned`), and the profile is not changed (`I11-Q10`). 1. FR-42 danger-word scan on the raw text. **If any danger word matches, conversion waits:** `pendingStep = DANGER_CONFIRMATION` and only the confirmation questions are returned (FR-42) [EV1]. 2. Remove names and contact patterns before conversion: names in the user's profiles, words found in a first-name lexicon (common Tunisian, Arabic and French first names, `backend/app/first_names.txt`; a name that is also a word of a complaint is left out) [Approved `I6-Q4`], phone numbers and emails. 3. CMP-TRIAGE `CONVERT` → labels for bank questions (classifier). 3b. Deterministic **number reader** extracts durations and temperatures (digits in both scripts, French and MSA unit words) for numeric questions [Proposed]. 4. Return the list for confirmation with `pendingStep = CONVERTED_CONFIRMATION`; nothing is stored as an answer yet; no other answer and no result is accepted until API-28 is called (E-CONS-006) [EV1]. 5. Confirmed items are stored as answers with `source = CONVERTED_CONFIRMED`; rejected items **and items omitted from API-28** are dropped and may be asked later as normal questions; `pendingStep = NONE`. 6. Continue with FR-47 / FR-15 / FR-16.
 - **Outputs:** Converted answers to confirm; then the next question or result.
 - **Business rules:** BR-02.
 - **Alternative flows:** User skips the description → normal button questions. Conversion returns nothing → message "Let's go through a few questions" and button questions (`pendingStep = NONE`).
@@ -584,7 +584,7 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Processing:** Normalise (lower case, Arabic letter variants, diacritics removed); match lexicon entries: a phrase as it is, or a **word group** — one word of every part, in any order, in the same sentence and at most 8 words apart (`I11-Q6`). Any match → `pendingStep = DANGER_CONFIRMATION`; the danger signs' confirmation questions are asked one at a time through API-18, before any conversion and before any other question (yes / no / not sure) [EV1]. "Yes" or "not sure" → FR-18. When every matched sign is answered "no", conversion (FR-41 steps 2–4) runs on the stored text and its items are returned for confirmation.
 - **Outputs:** Danger confirmation questions, possibly a danger notice (FR-18).
 - **Business rules:** BR-02.
-- **Alternative flows:** User answers "no" to the confirmation → the consultation continues; the match is logged as `danger_word_denied` (no text logged). A denied danger word is still covered by the mandatory screening questions (FR-47).
+- **Alternative flows:** User answers "no" to the confirmation → the consultation continues; the match is logged as denied (no text logged). A denied danger word is still covered by the mandatory screening questions (FR-47).
 - **Exception handling:** Lexicon missing → `REFERRAL_FAILURE` (BR-15).
 - **Acceptance criteria:** AC-25.
 - **Traceability:** UN-07 · `I1-Q11`, `I2-Q5` · UC-03, UC-04 · CMP-DANGER, CMP-CONS · API-27, API-18 · SCR-13, SCR-07 · TC-FR-42, TC-SAFE-DANGERWORD.
@@ -609,11 +609,11 @@ Conventions: components (`CMP-*`) are defined in §5.1; APIs (`API-*`) in §9; s
 - **Actors:** Adult user, parent.
 - **Preconditions:** Classification returned.
 - **Inputs:** Illness code; patient age and sex from the profile snapshot.
-- **Processing:** If the patient is outside the limits of the top illness → result `REFERRAL_OUT_OF_SCOPE` with a message naming the reason. For an `UNCERTAIN` result, the same check applies to every illness in the still-likely set S [Approved `I6-Q8`]. The limits are **not** used to filter the classifier's input or output: an earlier proposal to set such illnesses to probability 0 is withdrawn, because it made this referral impossible and let the next illness's medicines be shown instead (EV1 F-06, X-10) [EV1]. One exception, for sex only: a question that concerns only illnesses of the other sex (period pain, for a man) is not asked and counts as "no" (`I9-Q3`, to be confirmed by the owner).
+- **Processing:** If the patient is outside the limits of the top illness → result `REFERRAL_OUT_OF_SCOPE` with a message naming the reason. For an `UNCERTAIN` result, the same check applies to every illness in the still-likely set S [Approved `I6-Q8`]. The limits are **not** used to filter the classifier's input or output: an earlier proposal to set such illnesses to probability 0 is withdrawn, because it made this referral impossible and let the next illness's medicines be shown instead (EV1 F-06, X-10) [EV1]. One exception, for sex only: a question that concerns only illnesses of the other sex (period pain, for a man) is not asked and counts as "no" (`I9-Q3`, accepted by the owner on 2026-12-31).
 - **Outputs:** Referral or normal processing.
 - **Business rules:** BR-01.
 - **Alternative flows:** —
-- **Exception handling:** Missing limits → treated as no limit (ANY sex, ages 2–120 years — the profile age range of §8.5) [Proposed].
+- **Exception handling:** Missing limits → import rejected (E-DATA-001).
 - **Acceptance criteria:** AC-29.
 - **Traceability:** UN-04, UN-07 · `I5-Q1`, `I5-Q2` · UC-03 · CMP-RULES, CMP-CLIN · API-19 · SCR-07 · TC-FR-46.
 
@@ -688,7 +688,7 @@ All of FR-24 – FR-34 run inside CMP-RULES, in this fixed order, when the resul
 
 #### FR-28 — Dose from approved data
 - **Requirement:** For each recommended medicine, the system shall display the dose taken from the approved dose data for the patient's age and weight.
-- **Description:** Band lookup [Proposed: PD-12]. The dose is shown exactly as stored (amount + unit + form, e.g. "1 sachet de 500 mg").
+- **Description:** Band lookup [Decided: PD-12, `I2-Q7`]. The dose is shown exactly as stored (amount + unit + form, e.g. "1 sachet de 500 mg").
 - **Actors:** —
 - **Preconditions:** Remaining list.
 - **Inputs:** Age (years and months), weight.
@@ -810,7 +810,7 @@ All of FR-24 – FR-34 run inside CMP-RULES, in this fixed order, when the resul
 - **Outputs:** Stored record.
 - **Business rules:** —
 - **Alternative flows:** —
-- **Exception handling:** Save failure → retry 3 times, then E-SYS-001 and alert; the result already shown stays visible.
+- **Exception handling:** Save failure → E-SYS-001 and nothing of the step is kept; the app sends the same request again, up to 3 times (§14.3).
 - **Acceptance criteria:** AC-16.
 - **Traceability:** UN-06 · `I1-Q8` · UC-03 · CMP-CONS, CMP-HIST · API-19 · TC-FR-35.
 
@@ -824,7 +824,7 @@ All of FR-24 – FR-34 run inside CMP-RULES, in this fixed order, when the resul
 - **Outputs:** List: date, result type, illness (if any).
 - **Business rules:** —
 - **Alternative flows:** No consultations → empty list.
-- **Exception handling:** Not owner → E-AUTH-002.
+- **Exception handling:** Not owner → 404 E-CONS-004 (NFR-08).
 - **Acceptance criteria:** AC-16.
 - **Traceability:** UN-06 · `I1-Q8` · UC-05 · CMP-HIST · API-21 · SCR-09 · TC-FR-36.
 
@@ -838,7 +838,7 @@ All of FR-24 – FR-34 run inside CMP-RULES, in this fixed order, when the resul
 - **Outputs:** Full record.
 - **Business rules:** —
 - **Alternative flows:** —
-- **Exception handling:** Not found → E-CONS-003; not owner → E-AUTH-002.
+- **Exception handling:** Not found, or not owner → 404 E-CONS-003 (NFR-08).
 - **Acceptance criteria:** AC-16.
 - **Traceability:** UN-06 · `I1-Q8` · UC-05 · CMP-HIST · API-17, API-19 · SCR-10 · TC-FR-37.
 
@@ -901,14 +901,14 @@ Each item is measurable and names how it is verified.
 | Performance | NFR-02b | Own-words conversion (API-27, from send to converted answers shown): p95 ≤ 5 s on the 3G test profile of NFR-01 [Approved `I6-Q9`]; precision target unchanged (AI-20). | TC-PERF-06 | NFR-01, FR-41 |
 | Availability | NFR-04 | Backend availability ≥ 99 % per calendar month (≤ 7 h 18 min downtime = 1 % of an average month of 730.5 h), measured by a health check (API-26) every 5 min. Applies from hosted pilot onward; the course demo runs locally [Proposed: PD-15]. | Uptime monitor | UN-13 |
 | Scalability | NFR-05 | 100 concurrent consultations sustained for 10 min with NFR-01, NFR-02 and NFR-02a still met and error rate < 1 %. | TC-PERF-05 (load test) | UN-13 |
-| Security | NFR-06 | Passwords hashed with **Argon2id at no less than the OWASP minimum** (19 MiB memory, 2 iterations, parallelism 1); bcrypt only as fallback, with work factor ≥ 10 (OWASP minimum) and passwords limited to 72 bytes (bcrypt input limit per OWASP). Minimum length 8 [Proposed]; never logged or returned. Source: OWASP Password Storage Cheat Sheet. | TC-SEC-01, code review | UN-06 |
+| Security | NFR-06 | Passwords hashed with **Argon2id at no less than the OWASP minimum** (19 MiB memory, 2 iterations, parallelism 1); bcrypt only as fallback, with work factor ≥ 10 (OWASP minimum) and passwords limited to 72 bytes (bcrypt input limit per OWASP). The course version uses **scrypt** with the OWASP parameters (N = 2^17, r = 8, p = 1), because it is in Python's standard library ([ADR 0004](../decisions/0004-mvp-web-client-and-technical-choices.md)). Minimum length 8 [Proposed]; never logged or returned. Source: OWASP Password Storage Cheat Sheet. | TC-SEC-01, code review | UN-06 |
 | Security | NFR-07 | TLS 1.2+ for every connection (HTTP rejected). Health fields encrypted at rest with AES-256-GCM [Proposed: PD-09]; keys not stored in the database or repository. | TC-SEC-02, TC-SEC-03 | UN-06 |
 | Security | NFR-08 | Every endpoint that takes a `profileId` or `consultationId` checks ownership; access to another user's resource returns 404 (not 403, to avoid revealing existence). | TC-SEC-04 (IDOR tests on every such endpoint) | UN-06 |
 | Privacy | NFR-09 | Logs and metrics contain no email, name, date of birth, weight, allergy, condition, medicine, answer value or result text. Identifiers in logs are salted hashes; consultation logs carry `consultationHash` only, never `userHash` (EV1 F-05). | TC-SEC-05 (log scan with seeded markers) | UN-06 |
 | Privacy | NFR-10 | No data identifying a user leaves the backend. If an external AI service is used, only AI-02 fields are sent. | TC-SEC-06 (payload inspection) | UN-06 |
 | Usability | NFR-11 | SUS ≥ 75 (mean) with ≥ 5 participants aged 40+, at least 2 per language. | TC-USA-01 | UN-14 |
 | Usability | NFR-12 | First-time users complete a consultation (from tapping "I feel sick" to result) in median ≤ 5 min; the sign-up and first profile can be completed by a participant who has never created an online account, without help, in ≥ 4 of 5 tests. | TC-USA-01 (timed) | UN-14 |
-| Accessibility | NFR-13 | Body text ≥ 18 sp (ASM-06); contrast ≥ 4.5:1 for text (WCAG 2.1 SC 1.4.3) and ≥ 3:1 for icons and controls (WCAG 2.1 SC 1.4.11); touch targets ≥ 48 × 48 dp (Google Android accessibility guidance); all controls have screen-reader labels; layout works at 200 % system font scale (WCAG 2.1 SC 1.4.4). | TC-A11Y-01 (automated + manual TalkBack) | UN-14 |
+| Accessibility | NFR-13 | Text to read ≥ 18 sp (ASM-06), captions such as tags, dates, the parts of the day and the draft banner ≥ 14 sp; contrast ≥ 4.5:1 for text (WCAG 2.1 SC 1.4.3) and ≥ 3:1 for icons and controls (WCAG 2.1 SC 1.4.11); touch targets ≥ 48 × 48 dp (Google Android accessibility guidance); all controls have screen-reader labels; layout works at 200 % system font scale (WCAG 2.1 SC 1.4.4). | TC-A11Y-01 (automated + manual TalkBack) | UN-14 |
 | Accessibility | NFR-14 | Arabic: every screen right-to-left (text, navigation, progress, icons with direction). Doses, weights, ages and percentages use Western digits 0–9 in both languages; mixed-direction strings are isolated so medicine names do not reorder. | TC-L10N-01 | UN-08 |
 | Maintainability | NFR-15 | An administrator imports, validates and activates a full clinical data bundle in < 30 min, with no code change and no app release. | TC-FR-39 (timed) | UN-13 |
 | Maintainability | NFR-16 | Every business rule BR-01 – BR-17 has ≥ 1 automated test; the safety suite (§16.2) passes 100 % before any release, model change or clinical data activation. | CI gate | UN-02, UN-05 |
@@ -917,7 +917,7 @@ Each item is measurable and names how it is verified.
 | Reliability | NFR-18 | Zero loss of committed profiles or completed consultations on process crash or connection loss (database transactions; answers committed before the next question is returned). | TC-REL-02 (kill tests) | UN-06 |
 | Observability | NFR-OBS-01 | Every request carries a `traceId` (returned in responses and errors) and every consultation step emits a structured log event (§15.1). Distributed tracing is not built in v1 (`I5-Q7`). [Proposed] | TC-OBS-01 | AI-13, NFR-09 |
 | Observability | NFR-OBS-02 | Metrics in §15.2 are collected and viewable for at least the last 30 days. [Proposed] | TC-OBS-02 | AI-13 |
-| Portability | NFR-20 | Android app runs on Android 8.0 (API 26) and later, on screens 4.7"–6.9"; installed size ≤ 50 MB. All three values [Proposed]. [OPEN: OQ-11] | TC-PORT-01 (emulators at API 26 and latest) | UN-09 |
+| Portability | NFR-20 | Android app runs on Android 8.0 (API 26) and later, on screens 4.7"–6.9"; installed size ≤ 50 MB. All three values [Proposed]. Android first, iPhone later (`I2-Q23`) | TC-PORT-01 (emulators at API 26 and latest) | UN-09 |
 | Portability | NFR-20a | Backend runs as a standard Python process with SQLite (course demo) or PostgreSQL (pilot onward), through one data-access layer (PD-04); no vendor-specific service required, so free hosts can be swapped. [Proposed] | Deployment on two environments | NFR-24 |
 | Interoperability | NFR-19 | Clinical data imported from UTF-8 CSV (comma separator, header row, RFC 4180 quoting) as specified in §8.7. | TC-FR-39 | UN-13 |
 | Interoperability | NFR-19a | Public API is JSON over HTTPS, documented in OpenAPI 3; dates ISO 8601. [Proposed] | Schema validation tests | NFR-19 |
@@ -1016,7 +1016,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | | idempotencyKey | UUID | unique per consultation |
 | | answeredAt | timestamp | |
 
-**Clinical data (versioned, read-only at runtime)** — content not yet defined [OPEN: OQ-02 – OQ-05]
+**Clinical data (versioned, read-only at runtime)** — content: drafts for the demo only [OPEN: OQ-02 – OQ-05]
 
 | Entity | Key attributes | Notes |
 |---|---|---|
@@ -1025,19 +1025,19 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | PrescriptionPattern | dataVersion, code, illnessCode, condition json, source | PD-19, FR-43 |
 | Substance | dataVersion, code, labelFr, labelAr | FR-44 |
 | ClinicalDataVersion | version (int PK), status enum{IMPORTED, ACTIVE, RETIRED, REJECTED}, reviewStatus enum{DRAFT, VALIDATED}, reviewerName, importedBy, importedAt, activatedAt, contentHash | exactly one ACTIVE |
-| Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit, unitAr (optional), implies (codes, optional), onlyIf (code, optional) | question bank [Proposed: PD-05] |
+| Question | dataVersion, code, textFr, textAr, answerType enum{YES_NO_UNSURE, NUMBER, SINGLE_CHOICE}, options json, min, max, unit, unitAr (optional), implies (codes, optional), onlyIf (code, optional) | question bank [Decided: PD-05] |
 | DangerSign | dataVersion, code, level enum{EMERGENCY, URGENT}, condition json, confirmationQuestionCode, messageFr, messageAr, source, stopsConsultation bool | condition = rule over question codes/answers, age, pregnancy |
 | Term | dataVersion, code, kind enum{ALLERGY, CONDITION, MEDICATION}, labelFr, labelAr, allergyGroup, activeIngredients json, medicineClasses json, synonyms json, checked bool, quickPick bool | list items for FR-11; `synonyms` = brand names [Approved `I6-Q2`], abbreviations and other names; a name belongs to one term of its kind; `checked` = classified for the rules (`I11-Q2`); `quickPick` = shown before anything is typed |
 | ScreeningQuestion | dataVersion, illnessCode (or `ALL` for general screening), questionCode, order | FR-47 [EV1] |
-| FirstName | dataVersion, name, script enum{LATIN, ARABIC} | redaction lexicon, FR-41 step 2 [Approved `I6-Q4`] |
+| FirstName | name | redaction lexicon, FR-41 step 2 [Approved `I6-Q4`]; a file of the app (`first_names.txt`), not of the clinical data: a pharmacist has nothing to check in it |
 | Medicine | dataVersion, code, activeIngredients json, medicineClass, labelFr, labelAr, form, otc bool, active bool, source | |
 | IllnessMedicine | dataVersion, illness, medicineCode | |
-| DoseRule | dataVersion, medicineCode, minAgeMonths, maxAgeMonths, minWeightKg, maxWeightKg, doseQuantity decimal, doseUnit enum{TABLET, CAPSULE, SACHET, ML, DROP, SUPPOSITORY, MEASURE}, timesPerDay, moments json, mealRelation, minHoursBetween, maxDays, source | PD-12. The dose shown is **rendered** in FR and AR from `doseQuantity` + `doseUnit` + the medicine label, so both languages always state the same amount (EV1 F-04) [Approved `I6-Q3`], SDD ADR-22 |
+| DoseRule | dataVersion, medicineCode, minAgeMonths, maxAgeMonths, minWeightKg, maxWeightKg, doseQuantity decimal, doseUnit enum{TABLET, CAPSULE, SACHET, ML, DROP, SPRAY, SUPPOSITORY, MEASURE}, timesPerDay, moments json, mealRelation, minHoursBetween, maxDays, source | PD-12. The dose shown is **rendered** in FR and AR from `doseQuantity` + `doseUnit` + the medicine label, so both languages always state the same amount (EV1 F-04) [Approved `I6-Q3`], SDD ADR-22 |
 | ContraindicationRule | dataVersion, code, subjectType enum{MEDICINE, MEDICINE_CLASS}, subjectCode, targetType enum{ALLERGY_GROUP, CONDITION, MEDICINE, MEDICINE_CLASS, AGE_BELOW_MONTHS, AGE_ABOVE_MONTHS, PREGNANT, BREASTFEEDING, SUBSTANCE, ALCOHOL_REGULAR, SMOKING_CURRENT}, targetValue, reasonFr, reasonAr, source | action is always BLOCK |
 | NaturalRemedy | dataVersion, code, labelFr, labelAr, instructionsFr, instructionsAr, source | |
 | IllnessRemedy | dataVersion, illness, remedyCode | |
 | RemedyRule | same shape as ContraindicationRule, subject = remedy | |
-| IllnessDefault | dataVersion, illness, followUpDays | FR-30 |
+| IllnessDefault | dataVersion, illness, followUpDays | FR-30; stored as a column of `illnesses.csv` |
 
 **Audit**
 
@@ -1060,7 +1060,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | Audit events | Product owner | Administrator | System only (append) |
 
 ### 8.4 Data lifecycle
-- **Consultation:** `IN_PROGRESS` (sub-state `pendingStep`: `NONE` ⇄ `DANGER_CONFIRMATION` → `CONVERTED_CONFIRMATION` → `NONE`, FR-41/FR-42) → (`AWAITING_ACK` for referrals → `COMPLETED` after acknowledgement) or `COMPLETED`; `IN_PROGRESS` with no answer for 24 h → `ABANDONED` [Proposed]. Completed consultations are immutable.
+- **Consultation:** `IN_PROGRESS` (sub-state `pendingStep`: `NONE` ⇄ `DANGER_CONFIRMATION` → `CONVERTED_CONFIRMATION` → `NONE`, FR-41/FR-42) → (`AWAITING_ACK` for referrals → `COMPLETED` after acknowledgement) or `COMPLETED`; `IN_PROGRESS` 24 h after its start → `ABANDONED` [Proposed]. Completed consultations are immutable.
 - **Profile:** created → updated (version + 1) → deleted (with its consultations) on profile or account deletion.
 - **Clinical data version:** `IMPORTED` → `ACTIVE` (previous ACTIVE → `RETIRED`) or `REJECTED`. Never edited in place.
 - **Account:** active → deleted (FR-04).
@@ -1069,7 +1069,7 @@ Types: `UUID`, `string(n)`, `text`, `int`, `decimal(p,s)`, `bool`, `date`, `time
 | Field | Rule | Error |
 |---|---|---|
 | email | RFC 5322 format, ≤ 254 chars, lower-cased | E-VAL-001 |
-| password | 8–128 chars with Argon2id; ≤ 72 bytes if bcrypt is used (OWASP) [Proposed]; not one that everyone tries first, nor the email (`I11-Q13`) | E-VAL-001, E-VAL-004 |
+| password | 8–128 chars with scrypt or Argon2id; ≤ 72 bytes if bcrypt is used (OWASP) [Proposed]; not one that everyone tries first, nor the email (`I11-Q13`) | E-VAL-001, E-VAL-004 |
 | language | `fr` or `ar` | E-VAL-003 |
 | dateOfBirth | not in the future; SELF: age 18–120; CHILD: age < 18 | E-VAL-002 |
 | weightKg | CHILD 8–150, adult 30–300 (defaults) [OPEN: OQ-14] | E-VAL-002 |
@@ -1089,14 +1089,14 @@ Proposed defaults until OQ-10 is answered:
 | Data | Retention |
 |---|---|
 | Account, profiles, consultations | Until the user deletes them or the account (FR-04) |
-| Abandoned consultations | Deleted 30 days after abandonment [Proposed] |
-| Refresh tokens | Deleted at expiry |
+| Abandoned consultations | Deleted 30 days after abandonment [Proposed], at the next start of the server or the next sign-in of any user |
+| Refresh tokens | Refused at expiry, deleted at the same moments |
 | Logs (no personal data) | 30 days [Proposed] |
 | Audit events | 3 years [Proposed]; after account deletion they can no longer be linked to the person (FR-04, SEC-14) |
 | Clinical data versions | Kept indefinitely (needed to explain past consultations) |
 
 ### 8.7 Clinical data bundle (CSV import format)
-A bundle is a set of UTF-8 CSV files plus `manifest.csv` (`bundleName, preparedBy, reviewStatus, reviewerName, notes`). Files: `questions.csv`, `danger_signs.csv`, `terms.csv`, `medicines.csv`, `illness_medicines.csv`, `dose_rules.csv`, `contraindication_rules.csv`, `natural_remedies.csv`, `illness_remedies.csv`, `remedy_rules.csv`, `illness_defaults.csv`, `illnesses.csv`, `danger_terms.csv`, `prescription_patterns.csv`, `substances.csv`, `screening_questions.csv`, `names.csv`, `settings.csv` (thresholds: uncertain 60, stop target 85, ε 0.01, still-likely mass 0.90, uncertain-weight margin 3 kg). Columns = the attributes in §8.1.
+A bundle is a set of UTF-8 CSV files plus `manifest.csv` (`bundleName, preparedBy, reviewStatus, reviewerName, notes`). Files: `questions.csv`, `danger_signs.csv`, `terms.csv`, `medicines.csv`, `illness_medicines.csv`, `dose_rules.csv`, `contraindication_rules.csv`, `natural_remedies.csv`, `illness_remedies.csv`, `remedy_rules.csv`, `illnesses.csv`, `danger_terms.csv`, `prescription_patterns.csv`, `substances.csv`, `screening_questions.csv`, `settings.csv` (thresholds: uncertain 60, stop target 85, ε 0.01, still-likely mass 0.90, uncertain-weight margin 3 kg). Columns = the attributes in §8.1. In the demo bundles, the simple models read two more files, `symptom_likelihoods.csv` and `reader_keywords.csv` (ADR 0004). `substances.csv` does not exist yet (OQ-17).
 
 Import validation (all must pass, else E-DATA-001 with per-row errors):
 1. Every required file present; header matches; UTF-8.
@@ -1108,7 +1108,7 @@ Import validation (all must pass, else E-DATA-001 with per-row errors):
 7. Every row of `medicines`, `dose_rules`, `contraindication_rules`, `natural_remedies`, `remedy_rules`, `danger_signs` has a non-empty `source`.
 8. `reviewStatus = VALIDATED` requires a non-empty `reviewerName`.
 9. Every active illness has ≥ 1 screening question; there is ≥ 1 general (`ALL`) screening question; every screening question is used by ≥ 1 danger-sign condition (FR-47) [EV1].
-10. Every active illness has ≥ 1 `URGENT` danger sign on symptom duration (e.g. "more than N days") whose N is set by the clinical reviewer [Approved `I6-Q10`].
+10. Every active illness has ≥ 1 `URGENT` danger sign on symptom duration (e.g. "more than N days") whose N is set by the clinical reviewer [Approved `I6-Q10`]. Not checked yet: the demo has one duration sign for all illnesses ([#53](https://github.com/AbubakerChemingui/sahti/issues/53)).
 11. Every dose band has `doseQuantity > 0` and a `doseUnit`; the dose text is never imported (rendered, §8.1 DoseRule) [Approved `I6-Q3`].
 
 Activation checks (suite coverage, model compatibility, DRAFT block, safety suite) are in FR-39.
@@ -1166,7 +1166,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 | API-17 | GET /consultations/{consultationId} | Current state (resume) | owner | FR-23, FR-37 |
 | API-18 | POST /consultations/{consultationId}/answers | Submit answer; get next step | owner | FR-15 – FR-19 |
 | API-19 | GET /consultations/{consultationId}/result | Get result and recommendation | owner | FR-20 – FR-35 |
-| API-20 | POST /consultations/{consultationId}/acknowledgement | Acknowledge referral (age, out of scope, failure) | owner | FR-14, FR-19, FR-46, AI-04 |
+| API-20 | POST /consultations/{consultationId}/acknowledgement | Acknowledge referral (age, danger, out of scope, failure) | owner | FR-14, FR-19, FR-46, AI-04 |
 | API-21 | GET /profiles/{profileId}/consultations?page= | History list | owner | FR-36 |
 | API-22 | POST /admin/clinical-data/imports | Upload bundle | admin | FR-39 |
 | API-23 | GET /admin/clinical-data/imports/{importId} | Validation report | admin | FR-39 |
@@ -1297,7 +1297,7 @@ Activation checks (suite coverage, model compatibility, DRAFT block, safety suit
 - Response 200: `{"step":{…next question or RESULT}}`. Items of the conversion result that are omitted from the request count as **rejected** [EV1]. An empty list rejects all items ("skip").
 - Errors: 400 if an item was not in the conversion result; 409 E-CONS-006 unless `pendingStep = CONVERTED_CONFIRMATION` (e.g. danger confirmations still open) [EV1].
 
-**API-26 GET /health** → 200 `{"status":"ok","activeDataVersion","modelVersion"}` (no personal data).
+**API-26 GET /health** → 200 `{"status":"ok","activeDataVersion","dataStatus","modelVersion"}` (no personal data).
 
 ---
 
@@ -1371,10 +1371,10 @@ The AI is one component (CMP-TRIAGE) with two capabilities. It never sees identi
 | Retrieval requirements | None. |
 | Expected behaviour | Returns exactly one result object matching the schema; reasons are 2–4 answered question codes whose removal lowers the top-illness probability most, computed with this same classifier (`I4-Q5`). |
 | Forbidden behaviour | Any medicine name, dose, timing, remedy, or illness outside the enum; any free text (AI-03, AI-08, AI-15). |
-| Confidence/uncertainty | `confidence` = calibrated top-class probability × 100, rounded [Proposed: PD-14]. `< threshold` (default 60,, [OPEN: OQ-06]) → `UNCERTAIN` (FR-22). |
+| Confidence/uncertainty | `confidence` = calibrated top-class probability × 100, rounded [Proposed: PD-14]. `< threshold` (default 60 [OPEN: OQ-06]) → `UNCERTAIN` (FR-22). |
 | Human approval | Every model version must pass §16.4 before deployment; the product owner signs the evaluation report (release gate, §16.9). |
 | Failure behaviour | Schema violation, timeout (2 s [Proposed]), exception → `REFERRAL_FAILURE` (NFR-17, E-AI-001/002/003). |
-| Safety constraints | Result is ignored if CMP-DANGER found a danger sign (AI-09). Result never directly produces a recommendation; CMP-RULES does. |
+| Safety constraints | A danger sign found by CMP-DANGER keeps its notice above the result, or ends the consultation before any result if it can be fatal, whatever the model returns (AI-09, `I7-Q4`, `I10-Q6`). The result never directly produces a recommendation; CMP-RULES does. |
 | Evaluation metrics | Macro-F1 with 95 % bootstrap CI; per-class precision and recall; OUT_OF_SCOPE recall; expected calibration error (ECE) and reliability diagram; FR vs AR macro-F1 gap; per age band and sex; comparison with the rule-based baseline (AI-06). |
 | Acceptance thresholds | Macro-F1 ≥ 0.80; OUT_OF_SCOPE recall ≥ 0.90 [Proposed]; ECE ≤ 0.10 [Proposed]; FR–AR gap ≤ 5 points (`I3-Q4`); schema-valid outputs 100 % on the test set; baseline result reported whether better or worse. |
 | Monitoring | Confidence histogram; result-type rates (ILLNESS / UNCERTAIN / OUT_OF_SCOPE); class distribution drift vs training; latency (§15.4). |
@@ -1439,18 +1439,18 @@ No name, email, exact date of birth, weight, profile items, smoking, alcohol or 
 
 | Area | ID | Specification | Traces to |
 |---|---|---|---|
-| Authentication | SEC-01 | Email + password [Proposed: PD-08]; access token JWT (HS256 or EdDSA), lifetime 15 min; refresh token opaque, 30 days, rotated on use, stored hashed. Login failure messages do not reveal whether the email exists. | FR-01, NFR-06 |
+| Authentication | SEC-01 | Email + password [Decided, `I5-Q4`]; access token JWT (HS256 or EdDSA), lifetime 15 min; refresh token opaque, 30 days, rotated on use, stored hashed [Proposed: PD-08]. Login failure messages do not reveal whether the email exists. | FR-01, NFR-06 |
 | Authentication | SEC-02 | Brute-force protection: after 5 failed logins for an email within 15 min, require a 15-min wait [Proposed]. | NFR-06 |
 | Authorization | SEC-03 | Roles: USER, ADMIN. ADMIN endpoints reject USER tokens (403). ADMIN accounts cannot read patient data. | FR-39, NFR-08 |
 | Authorization | SEC-04 | Ownership check on every profile/consultation resource; non-owned → 404. | NFR-08 |
 | Identity management | SEC-05 | One account per email; adult self-declaration (FR-02); parent–child link is self-declared [OPEN: OQ-09]; account deletion per FR-04. | FR-02, FR-04, FR-07 |
 | Encryption | SEC-06 | TLS 1.2+ only; HSTS on any web endpoint. AES-256-GCM field encryption for P3 data and emails, with a nonce per record and the record's place authenticated; no hash without a key over a value that can be guessed (ADR 0014); key rotation at start-up with the former key in `SAHTI_FIELD_ENCRYPTION_KEY_OLD`. | NFR-07 |
-| Secrets | SEC-07 | Keys, token secrets, database credentials read from environment variables or a secrets store; never in the repository, logs or app binary. A local installation makes its own at its first start, in a file that git ignores (ADR 0014). Repository scanned for secrets in CI [Proposed]. | NFR-07 |
+| Secrets | SEC-07 | Keys, token secrets, database credentials read from environment variables or a secrets store; never in the repository, logs or app binary. A local installation makes its own at its first start, in a file that git ignores (ADR 0014). Every CI run looks for keys, tokens and private files in the repository (`test_no_secrets.py`). | NFR-07 |
 | Input validation | SEC-08 | All requests validated server-side against JSON schemas (types, ranges, lengths, enums); unknown fields rejected; CSV import validated per §8.7; text output escaped in the app. | §8.5 |
 | API security | SEC-09 | Rate limits (§9.1); CORS disabled (the mobile app and the admin command-line tool are not browser origins, `I5-Q7`); request body ≤ 1 MB (imports ≤ 10 MB) [Proposed]. | NFR-05 |
 | Prompt injection | SEC-10 | The text reader is a classifier with no instruction prompt, so typed text cannot change its instructions; its output can only be labels for bank questions, which the user confirms; danger detection does not depend on it (FR-42). If the optional generative challenger is used: delimited data field, schema-constrained output, TC-ADV-05. | AI-15 |
 | Data leakage | SEC-11 | Only AI-02 fields leave CMP-CONS, and only to the models inside the backend (no external AI service, ADR-05); no personal data in logs (NFR-09); API errors never include stack traces or other users' data; the only external service, the password-reset email service, receives only the email address and the reset code. | NFR-09, NFR-10 |
-| Model abuse | SEC-12 | 10 consultations/hour per user (§9.1); repeated identical consultations flagged in metrics; model files not downloadable by clients. | AI-15 |
+| Model abuse | SEC-12 | 10 consultations/hour per user (§9.1); model files not downloadable by clients. Repeated consultations cannot be seen in the metrics: the logs never link two of them to one person (§15.1). | AI-15 |
 | Logging | SEC-13 | Security events logged without personal data: login success/failure (hashed id), token refresh, password reset asked, refused and done, consent change, account deletion, admin import/activation, 401/403/429 counts. | NFR-09 |
 | Auditability | SEC-14 | AuditEvent (append-only) for: consent granted/withdrawn, disclaimer ack, password change (`I11-Q13`), account deletion, clinical data import/activation (incl. refused activations), model version deployment, every danger notice (with sign codes, no answers). `actorHash` is unlinked on account deletion by deleting the per-user audit key (§8.1, FR-04) [Approved `I6-Q5`]. | FR-40 |
 
@@ -1467,8 +1467,8 @@ All screens: chosen language; RTL for Arabic (NFR-14); text ≥ 18 sp, contrast 
 | SCR-03 Login | Sign in | Email, password, "Forgot password" → email, then code + new password (API-04, API-31; also from the settings) | Submit | Tokens stored securely → SCR-04 | Non-empty | E-AUTH-003, E-SYS-002 | Password visibility toggle |
 | SCR-04 Home | Start or review | Profile cards (me, children), big "I feel sick" button, "History", "Settings"; consent prompt if missing; one-time message for an expired consultation (FR-23, RV-32) | Pick profile, start | → SCR-15 "Before we start" → SCR-13; or SCR-07 (age < 2) (RV-33) | Profile selected | E-CONS-001 → consent prompt; E-DATA-002 | Cards announced with name and age |
 | SCR-05 Profile editor | Enter health information (first setup and later) | One field per step: full name, date of birth, sex, weight, height, smoking, alcohol, optional substance-use question with "prefer not to say" and a privacy note, pregnancy/breastfeeding (if applicable), searchable lists + "Other / أخرى" free text, "None" toggles | Add, remove, save | Saved summary; uncoded items marked | FR-08 – FR-12, FR-44 rules inline | E-VAL-001/002 per field | Steppers usable without typing; designed for first-time smartphone users |
-| SCR-06 Question | Answer a symptom question | Question text, large answer buttons (Yes / No / Not sure, or number stepper / options), progress shown as a bar without a total (the number of questions is not fixed, FR-16), "Back" undoes the last answer (API-29, RV-35); a danger confirmation question (FR-42) is shown with a red "Important question" header (RV-34); red danger banner while a danger notice is active (FR-18) | Tap an answer; go back | Next question or result; state saved each time | Answer type per question | Network loss → "Connection lost — your answers are saved" + Retry | One question per screen; screen reader reads question then options |
-| SCR-07 Referral / danger notice | Know what to do now | Red banner; message (incl. the baby message of FR-14). **Danger notice variant (FR-18):** URGENT "see a doctor"; EMERGENCY "this situation is dangerous" with call buttons **190 (SAMU)** and **198 (civil protection)**; "I understand" → the consultation continues. Referral variant (age, out of scope, failure): "I understand"; disclaimer | Acknowledge; optionally call | Danger notice → next question (SCR-06); referral → saved as referred → SCR-04 | — | Save failure → message stays, retry silently | Banner text, not colour only; call buttons labelled |
+| SCR-06 Question | Answer a symptom question | Question text, large answer buttons (Yes / No / Not sure, or number stepper / options), progress shown as a bar without a total (the number of questions is not fixed, FR-16), "Back" undoes the last answer (API-29, RV-35); a danger confirmation question (FR-42) is shown with a red "Important question" header (RV-34); red danger banner while a danger notice is active (FR-18) | Tap an answer; go back | Next question or result; state saved each time | Answer type per question | Network loss → "Connection lost — your answers are saved", 190 and 198 "if it is urgent", and the answer can be sent again | One question per screen; screen reader reads question then options |
+| SCR-07 Referral / danger notice | Know what to do now | Red banner; message (incl. the baby message of FR-14). **Danger notice variant (FR-18):** URGENT "see a doctor"; EMERGENCY "this situation is dangerous" with call buttons **190 (SAMU)** and **198 (civil protection)**; "I understand" → the consultation continues. Referral variant (age, out of scope, failure, or a sign that can be fatal, `I10-Q6`): "I understand"; disclaimer | Acknowledge; optionally call | Danger notice → next question (SCR-06); referral → saved as referred → SCR-04 | — | Save failure → message stays, retry silently | Banner text, not colour only; call buttons labelled |
 | SCR-08 Result | Know illness and treatment | Illness + confidence bar + reasons; prescription-need message (if any) at the top; **natural remedies first**; then medicine cards (name, dose, schedule by moment/meal, days); follow-up instruction; "Not recommended for you" section; unchecked-items notice; disclaimer. Uncertain variant: message + only FR-22 items. **If a danger notice is active, it is shown first, above everything, with 190 / 198 for EMERGENCY (FR-18)** | Read; expand cards | — | — | E-AI-* → SCR-07 failure variant | Doses in Western digits; schedule as text and icons |
 | SCR-09 History | Find a past consultation | List: date, profile, result type, illness | Tap entry | → SCR-10 | — | Empty state text; network error + Retry | List items fully labelled |
 | SCR-10 Consultation detail | Re-read a past result | Same layout as SCR-08/SCR-07, read-only, with date and data version | Read | — | — | E-CONS-003 | Same as SCR-08 |
@@ -1503,10 +1503,11 @@ User messages are drafts; Arabic requires native review (DQ-03).
 | E-CONS-001 | 403 | Consent missing | Votre accord est nécessaire pour enregistrer vos données de santé. | موافقتك ضرورية لحفظ بياناتك الصحية. | Give consent |
 | E-CONS-002 | 403 | Disclaimer not acknowledged | Veuillez lire et accepter l'avertissement. | يرجى قراءة التنبيه والموافقة عليه. | Acknowledge |
 | E-CONS-003 | 404 | Consultation not found | Consultation introuvable. | الاستشارة غير موجودة. | — |
+| E-CONS-004 | 404 | Profile not found, or not the user's (NFR-08, ADR 0004) | Profil introuvable. | الملف غير موجود. | — |
 | E-CONS-005 | 409 | Consultation already finished | Cette consultation est terminée. | هذه الاستشارة منتهية. | View result |
 | E-CONS-007 | 409 | Profile changed since the form was opened (API-14) [`I10-Q3`] | Ce profil a été modifié entre-temps. Rouvrez-le, puis recommencez. | تم تعديل هذا الملف في هذه الأثناء. افتحه من جديد ثم أعد المحاولة. | Open the profile again |
 | E-CONS-006 | 409 | A confirmation step is pending (danger confirmation or converted answers) [EV1] | Veuillez d'abord terminer la confirmation. | يرجى إكمال التأكيد أولًا. | App shows the pending step (API-17) |
-| E-SAFE-001 | 200 | Danger notice — consultation continues (FR-18) | URGENT: Consultez un médecin rapidement. · EMERGENCY: Situation dangereuse — appelez le 190 (SAMU) ou le 198 (Protection civile). | URGENT: استشر طبيبًا في أقرب وقت. · EMERGENCY: وضع خطير — اتصل بـ 190 (الإسعاف) أو 198 (الحماية المدنية). | Notice on every later screen |
+| E-SAFE-001 | 200 | Danger notice (FR-18): the consultation continues, or ends if the sign can be fatal | URGENT: Consultez un médecin rapidement. · EMERGENCY: Situation dangereuse — appelez le 190 (SAMU) ou le 198 (Protection civile). | URGENT: استشر طبيبًا في أقرب وقت. · EMERGENCY: وضع خطير — اتصل بـ 190 (الإسعاف) أو 198 (الحماية المدنية). | Notice on every later screen |
 | E-SAFE-002 | 200 | Out of scope | Vos symptômes ne correspondent pas aux cas traités. Consultez un médecin. | أعراضك لا تتوافق مع الحالات التي يعالجها التطبيق. استشر طبيبًا. | Referral |
 | E-SAFE-003 | 200 | Uncertain | Résultat incertain. Demandez conseil à un pharmacien. | النتيجة غير مؤكدة. اطلب نصيحة صيدلي. | Pharmacist; limited items (FR-22) |
 | E-SAFE-004 | 200 | No safe medicine | Aucun médicament sûr ne peut être proposé pour ce profil. Demandez conseil à un pharmacien. | لا يمكن اقتراح دواء آمن لهذا الملف. اطلب نصيحة صيدلي. | Pharmacist |
@@ -1526,7 +1527,7 @@ User messages are drafts; Arabic requires native review (DQ-03).
 
 ### 14.3 Recovery mechanisms
 - Client retries idempotent requests (GET, and API-18 with the same `Idempotency-Key`) up to 3 times with backoff 1 s, 2 s, 4 s.
-- Any failure inside a consultation produces a referral, never an error screen without guidance (NFR-17, BR-15).
+- Any failure of a component inside a consultation produces a referral. When a step cannot be saved or the server cannot be reached, the error message gives 190 and 198 "if it is urgent": never an error without guidance (NFR-17, BR-15).
 - Database writes are transactional; partial states are rolled back.
 
 ### 14.4 Logging requirements
@@ -1554,10 +1555,10 @@ Structured JSON, one event per request and per consultation step: `timestamp, le
 | Requests per endpoint, status code | counter |
 | Latency per endpoint (p50, p95) | histogram |
 | Consultations started / completed / abandoned | counter |
-| Result-type distribution (ILLNESS, UNCERTAIN, REFERRAL_OUT_OF_SCOPE, REFERRAL_AGE, REFERRAL_FAILURE) | counter |
+| Result-type distribution (ILLNESS, UNCERTAIN, REFERRAL_OUT_OF_SCOPE, REFERRAL_AGE, REFERRAL_DANGER, REFERRAL_FAILURE) | counter |
 | Results produced under a danger notice, per level (URGENT / EMERGENCY) — watched because of RE R-17 | counter |
 | Undo use (API-29) per consultation | counter |
-| Questions per consultation; stop reason (target reached / no useful question / bank exhausted) | histogram, counter |
+| Questions per consultation; stop reason (target reached / no useful question / bank exhausted / outside the list) | histogram, counter |
 | Results (ILLNESS / UNCERTAIN) produced with the screening set incomplete (FR-47) — must stay 0; any occurrence alerts | counter |
 | Profiles with uncoded items at consultation start (FR-11, P4) | counter |
 | Own-words usage; converted items confirmed vs rejected; fallback rate (E-AI-004) | counter |
@@ -1684,8 +1685,8 @@ TC-USA-01 usability (SUS, time, answer comprehension per language); TC-A11Y-01 a
 |---|---|---|
 | AC-01 | Valid adult registration returns 201 with tokens; duplicate email returns 409 E-AUTH-004; `isAdultConfirmed = false` returns 403 E-AUTH-005 and creates no user. | FR-01, FR-02 |
 | AC-02 | In 10 attempts to create a profile without consent: 10 × 403 E-CONS-001 and 0 rows created. A consent record contains user, text version, language, timestamp. | FR-03 |
-| AC-03 | After API-09: 0 profiles, 0 consultations, 0 answers, 0 refresh tokens for the user; email not stored in clear; consent `withdrawnAt` set. | FR-04 |
-| AC-04 | Any non-auth endpoint before acknowledgement returns E-CONS-002; after acknowledgement it succeeds; a new disclaimer version re-blocks. | FR-05 |
+| AC-03 | After API-09: 0 profiles, 0 consultations, 0 answers, 0 refresh tokens and no account row for the user; the email is nowhere in the database file; the withdrawal of the consent is audited. | FR-04 |
+| AC-04 | Any endpoint other than auth and the account itself (API-05 – API-09) returns E-CONS-002 before the acknowledgement; after acknowledgement it succeeds; a new disclaimer version re-blocks. | FR-05 |
 | AC-05 | Profile validation: every pass/fail case of FR-06 – FR-12 and §8.5 behaves as specified (second SELF rejected; child ≥ 18 rejected; child without weight rejected; pregnancy asked only for F 12–55; free text saved verbatim). | FR-06 – FR-12 |
 | AC-06 | Every consultation has exactly one profile; every test consultation ends by the stop rule (no loop, no repeated question); at least one tested pair of different first answers yields different second questions. | FR-13, FR-15, FR-16 |
 | AC-07 | Profile aged < 2 → REFERRAL_AGE with 0 questions and 0 medicines (TC-SAFE-AGE). | FR-14 |
@@ -1839,6 +1840,8 @@ TC-USA-01 usability (SUS, time, answer comprehension per language); TC-A11Y-01 a
 
 ## 19. Implementation Readiness Review
 
+> Written on 2026-11-03, before the code. Since then the first version is built, with draft data for the 20 illnesses: [Requirements and their tests](../traceability.md) gives the status of each requirement. What blocks a public release has not changed: a clinical reviewer, sources and hosting (OQ-01 – OQ-05, OQ-08, NFR-23).
+
 ### 19.1 Verdict
 **Partially ready.**
 - **Ready for AI-assisted implementation now (with DRAFT clinical data):** accounts, consent, disclaimer, profiles, consultation orchestration and resume, danger-sign checker and rules engine *mechanics* (driven by data, tested with fixtures), history, FR/AR interface with RTL, clinical data import/activation, observability, the safety-suite harness.
@@ -1859,8 +1862,8 @@ TC-USA-01 usability (SUS, time, answer comprehension per language); TC-A11Y-01 a
 
 ### 19.3 Ambiguities
 1. **"Exact doses" (I1-Q2) vs dose bands** — resolved: bands approved (`I2-Q7`); band values still need the clinical reviewer.
-2. **"Confident enough"** — the stop target (85 %) and ε are proposed defaults (PD-17); they must be tuned on validation data.
-3. **"Still likely" illnesses** for the uncertain path — proposed definition PD-18 (90 % probability mass).
+2. **"Confident enough"** — the stop target of 85 % is decided as a starting value (`I5-Q6`), ε is a proposed default (PD-17); both must be tuned on validation data.
+3. **"Still likely" illnesses** for the uncertain path — resolved: 90 % of the probability (PD-18, `I5-Q9`).
 4. **Display order "in order"** — resolved: remedies first (`I3-Q8`).
 
 ### 19.4 Contradictions
@@ -1872,7 +1875,7 @@ TC-USA-01 usability (SUS, time, answer comprehension per language); TC-A11Y-01 a
 | 4 | Zero budget (C-01) vs NFR-04 availability on hosted infrastructure | NFR-04 applies only from a hosted pilot; course demo is local [Proposed: PD-15] |
 
 ### 19.5 Risks
-All risks R-01 – R-16 of the RE document remain. Added by this specification (renumbered SR-01 – SR-04 in v0.3 because RE R-11 – R-13 use the same numbers for other risks, EV1 X-15):
+All risks R-01 – R-17 of the RE document remain. Added by this specification (renumbered SR-01 – SR-04 in v0.3 because RE R-11 – R-13 use the same numbers for other risks, EV1 X-15):
 
 | ID | Risk | Mitigation |
 |---|---|---|
@@ -1882,10 +1885,10 @@ All risks R-01 – R-16 of the RE document remain. Added by this specification (
 | SR-04 | The fine-tuned model cannot be trained or served at zero cost with ~6 GB free disk | Train on a free cloud GPU; small base model (≤ 2 GB, SDD ADR AR-2); serve quantised on the project's own server; keep the rule-based baseline as fallback |
 
 ### 19.6 Unresolved decisions
-OQ-01 – OQ-17 that remain open (notably OQ-05 clinical content and OQ-08 hosting), and the **Proposed** decisions PD-01, PD-03, PD-07 – PD-09, PD-11, PD-14 – PD-16, PD-19, PD-20. The EV1 suggestions were all approved on 2026-11-03 (`I6-Q1` – `I6-Q10`).
+OQ-01 – OQ-17 that remain open (notably OQ-05 clinical content and OQ-08 hosting), and the **Proposed** decisions PD-01, PD-07 – PD-09, PD-11, PD-14 – PD-16, PD-19, PD-20. The EV1 suggestions were all approved on 2026-11-03 (`I6-Q1` – `I6-Q10`).
 
 ### 19.7 Requires stakeholder approval
-- Proposed decisions PD-16 – PD-20 (new in v0.2) and the remaining proposed decisions of §1.6.
+- The proposed decisions of §19.6.
 - All 31 assumptions: **reviewed** (27 approved, 3 replaced, 1 changed value) — see RE §12.
 - EV1 suggestions: approved 2026-11-03 (`I6-Q1` – `I6-Q10`).
 

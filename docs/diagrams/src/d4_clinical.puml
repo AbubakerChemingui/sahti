@@ -5,7 +5,6 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 14
 skinparam ArrowColor #0F1F1A
-skinparam packageStyle rectangle
 skinparam package {
   BackgroundColor #F6F8F6
   BorderColor #0F1F1A
@@ -110,6 +109,7 @@ Medicine <-- ContraindicationRule
 NaturalRemedy <-- RemedyRule
 ContraindicationRule ..|> SafetyRule
 RemedyRule ..|> SafetyRule
-SafetyRule <.[norank]. RuleFactory : creates
+' the spaces after the word keep it off its arrow
+SafetyRule <.[norank]. RuleFactory : creates<U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>
 RemedyRule -[hidden]-> RuleFactory
 @enduml

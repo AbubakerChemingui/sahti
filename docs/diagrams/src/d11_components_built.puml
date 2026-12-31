@@ -6,7 +6,6 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 14
 skinparam ArrowColor #0F1F1A
-skinparam packageStyle rectangle
 skinparam package {
   BackgroundColor #F6F8F6
   BorderColor #0F1F1A
@@ -51,21 +50,23 @@ package "Application" as g1 {
   component "clinical_service.py" as m_clinical_service
   component "audit.py" as m_audit
   component "events.py" as m_events
+  component "engine/consultation.py" as m_engine_consultation
+  component "engine/safety_suite.py" as m_engine_safety_suite
 }
 package "Domain core: no AI" as g2 {
-  component "engine/consultation.py" as m_engine_consultation
+  label "                  " as room2
   component "engine/danger.py" as m_engine_danger
   component "engine/rules.py" as m_engine_rules
-  component "engine/safety_suite.py" as m_engine_safety_suite
   component "clinical.py" as m_clinical
+  component "terms.py" as m_terms
 }
-package "AI: reads text, estimates illnesses" as g3 {
+package "AI" as g3 {
   component "engine/reader.py" as m_engine_reader
   component "engine/classifier.py" as m_engine_classifier
   component "engine/model_registry.py" as m_engine_model_registry
-  component "terms.py" as m_terms
 }
 package "Infrastructure" as g4 {
+  label "            " as room4
   component "db.py" as m_db
   component "vault.py" as m_vault
   component "security.py" as m_security
@@ -78,6 +79,11 @@ package "Infrastructure" as g4 {
 database "sahti.db" as database
 database "clinical_data\n(CSV, DRAFT)" as data
 component "Email server, or\nthe folder outbox" as mail <<external>>
+room2 -[hidden]right- m_engine_rules
+room4 -[hidden]right- m_observability
+m_main -[hidden]right- m_errors
+m_errors -[hidden]right- m_schemas
+m_schemas -[hidden]right- m_responses
 m_clinical --> m_engine_danger
 m_clinical --> m_terms
 m_clinical_service --> m_audit
@@ -107,6 +113,7 @@ m_middleware --> m_observability
 m_middleware --> m_state
 m_profiles --> m_engine_consultation
 m_routes_account --> m_gates
+m_routes_account --> m_store
 m_routes_admin --> m_gates
 m_routes_admin --> m_middleware
 m_routes_consultations --> m_gates

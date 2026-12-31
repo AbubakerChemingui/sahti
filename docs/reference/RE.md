@@ -5,7 +5,7 @@ created: 2026-11-02
 # RE — Requirements Elicitation Document
 
 **Project:** Sahti (صحتي) — AI health assistant for benign illnesses in Tunisia
-**Version:** 0.5 · **Date:** 2026-12-27 (v0.4: 2026-11-03, v0.1: 2026-11-02) · **v0.5:** after the code review, a danger sign that can be fatal ends the consultation (US-05, risk R-17, `I10-Q6`); a forgotten password can be replaced (`I11-Q13`) · **v0.4:** product owner's own review (LOG round 7, `I7-Q1` – `I7-Q7`): **a danger sign now gives a persistent notice and the consultation continues** (FR-17, FR-18, BR-02, AI-09, AI-17, UC-04, US-05 changed by `I7-Q4`; risk R-17); uncertain child weight (FR-09); expiry notice (FR-23); undo (FR-15); future F-07, F-08 · **v0.3:** independent design-phase evaluation (*SDD — Evaluation Run 1*, EV1) fixes adopted on the product owner's instruction "fix it" (`I6-Q0`): FR-47 mandatory danger screening; FR-42 confirmation before conversion; AI-16 and OQ-07 updated to the own-server decision (`I4-Q3`); risks R-14 – R-16 · v0.2.1: round 5 answers (FR-46, OQ-04/OQ-13 resolved, CF-08 resolved — photos in v2)
+**Version:** 0.5 · **Date:** 2026-12-27 (v0.4: 2026-11-03, v0.1: 2026-11-02) · **v0.5:** after the code review, a danger sign that can be fatal ends the consultation (US-05, risk R-17, `I10-Q6`); a forgotten password can be replaced (`I11-Q13`). On 2026-12-31 sentences that had aged were corrected, and UC-04 says what happens when an answer cannot be saved; no requirement changed · **v0.4:** product owner's own review (LOG round 7, `I7-Q1` – `I7-Q7`): **a danger sign now gives a persistent notice and the consultation continues** (FR-17, FR-18, BR-02, AI-09, AI-17, UC-04, US-05 changed by `I7-Q4`; risk R-17); uncertain child weight (FR-09); expiry notice (FR-23); undo (FR-15); future F-07, F-08 · **v0.3:** independent design-phase evaluation (*SDD — Evaluation Run 1*, EV1) fixes adopted on the product owner's instruction "fix it" (`I6-Q0`): FR-47 mandatory danger screening; FR-42 confirmation before conversion; AI-16 and OQ-07 updated to the own-server decision (`I4-Q3`); risks R-14 – R-16 · v0.2.1: round 5 answers (FR-46, OQ-04/OQ-13 resolved, CF-08 resolved — photos in v2)
 **Author:** Abubaker (product owner), with Claude as AI business analyst
 **Status:** Elicited from a single stakeholder. All assumptions reviewed and approved or replaced by the stakeholder on 2026-11-02/03 (interview rounds 2–3). **Not validated by any clinician.**
 
@@ -19,7 +19,7 @@ Every item cites where it came from:
 |---|---|
 | `K1`–`K3` | Kickoff statements in [Interview log](interview-log.md) |
 | `I1-Q1`–`I1-Q13` | Interview answers, round 1, in [Interview log](interview-log.md) |
-| `I2-Q*`, `I3-Q*` | Approvals and decisions, rounds 2–3, in [Interview log](interview-log.md) |
+| `I2-Q*` – `I11-Q*` | Approvals and decisions, rounds 2–11, in [Interview log](interview-log.md) |
 | `LAB` | Required by the course lab (*Lab — AI-First Requirements Engineering*) |
 | `ASM-n` | An analyst **assumption**; in v0.2 each one is marked approved, replaced or open in §12. |
 | `DER` | **Inferred** from one or more stakeholder statements; the statements are cited next to it. |
@@ -382,7 +382,7 @@ As an Arabic-speaking user, I want the whole app in Modern Standard Arabic, righ
 - **Trigger:** An answer, or a confirmed danger word, matches the danger-sign list.
 - **Main flow:** 1. System shows the danger notice: "see a doctor" (urgent) or "this situation is dangerous" with call buttons 190 and 198 (emergency). 2. User acknowledges ("I understand") or calls. 3. The consultation continues; the notice stays on every later screen. 4. The result is shown as usual, with the notice above it.
 - **Alternative flows:** 1a. The sign can be fatal → the consultation ends: emergency notice, 190 and 198, no illness, remedy or medicine; the user acknowledges it (`I10-Q6`). The notice cannot be removed, also not by going back.
-- **Exceptions:** Save fails → notice still shown; save retried.
+- **Exceptions:** The answer cannot be saved, or there is no network → the app sends it again; if that fails too, the error message gives 190 and 198 "if it is urgent".
 - **Postconditions:** Danger sign and level recorded with the consultation; audit event written.
 
 ### UC-05 — View history
@@ -503,12 +503,12 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | OQ-03 | Which source will be used for doses and timing (official leaflets/SmPC)? | FR-28, FR-29 |
 | OQ-04 | Which source will be used for natural remedies? (Definition **resolved** `I5-Q5`: herbal products plus home care such as rest, fluids, steam, gargles.) | FR-31, FR-32 |
 | OQ-05 | What is the exact danger-sign list, and which signs are "emergency" versus "see a doctor soon"? | FR-17, FR-18 |
-| OQ-06 | Is 60 % the right confidence threshold? | FR-22, BR-11 |
+| OQ-06 | Is 60 % the right confidence threshold? *Approved as a starting value (`I2-Q2`); to be confirmed with real cases.* | FR-22, BR-11 |
 | OQ-07 | Which base model to fine-tune for reading own-words text? **Resolved on 2026-12-31: mmBERT-base**, which won the bake-off against XLM-R-base ([Model selection](model-selection-text-reader.md), [ADR 0012](../decisions/0012-text-reader-base-model.md)). *Where it runs is decided: the project's own server (`I4-Q3`).* | AI-16, AI-18, AI-19, NFR-01 |
 | OQ-08 | Which free hosting and database will store health data securely? | NFR-04, NFR-07, NFR-24 |
 | OQ-09 | How does the app confirm that a user is actually the parent of a child profile? Is a self-declaration enough? | FR-07 |
 | OQ-10 | How long are consultations kept, and is there an automatic deletion period? | FR-35, NFR-22 |
-| OQ-11 | Android only, or Android and iOS? | NFR-20 |
+| OQ-11 | ~~Android only, or Android and iOS?~~ — **resolved: Android first, iPhone later** (`I2-Q23`, F-04). | NFR-20 |
 | OQ-12 | What is the current text of Tunisian data-protection law, and is registration with INPDP required? | NFR-22 |
 | OQ-13 | ~~Sign-up method~~ — **resolved: email + password** (`I5-Q4`); password reset by a code sent from any mailbox (`I11-Q13`). | FR-01 |
 | OQ-14 | Allowed weight and height ranges for children and adults? | FR-08 – FR-10 |
@@ -551,7 +551,7 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | R-14 | The AI is confident after a few own-words answers and a danger sign is never asked about (EV1 P1) | High [INFERENCE (EV1): synthetic training data inflates confidence, R-10] | Severe | Mandatory screening (FR-47); production counter of results with incomplete screening = 0 (SRS §15.2) |
 | R-15 | A stored profile is out of date (a child's weight from last year, a new medicine not added) (EV1 P3) | High [INFERENCE: non-technical users rarely edit profiles] | Severe | Re-confirm a child's weight and ask "any new medicines?" at each consultation start [Approved `I6-Q1`] |
 | R-16 | A medicine typed as a brand name stays uncoded, so the duplicate and interaction checks cannot run (EV1 P4) | High [INFERENCE] | Severe | Brand names as synonyms of coded terms; no medicine shown while an illness, medication or allergy item is uncoded [Approved `I6-Q2`]; OQ-15 closed for v1 |
-| R-17 | A user with a danger sign reads the result's medicines, treats himself and delays care; the app gives medicine advice for a possibly serious case (legal and safety exposure) — consequence of `I7-Q4` | Medium [INFERENCE] | Severe | The nine signs that can be fatal end the consultation with nothing to take (`I10-Q6`); for the others: notice on every screen and on the result; 190 and 198; counter of results under a danger notice (SRS §15.2); decision recorded as the owner's choice against the analyst's advice; to be re-examined with the clinical reviewer (OQ-01) |
+| R-17 | A user with a danger sign reads the result's medicines, treats himself and delays care; the app gives medicine advice for a possibly serious case (legal and safety exposure) — consequence of `I7-Q4` | Medium [INFERENCE] | Severe | The thirteen signs that can be fatal end the consultation with nothing to take (`I10-Q6`, `I11-Q6`); for the others: notice on every screen and on the result; 190 and 198; counter of results under a danger notice (SRS §15.2); decision recorded as the owner's choice against the analyst's advice; to be re-examined with the clinical reviewer (OQ-01) |
 
 ---
 
@@ -592,6 +592,7 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | F-08 | Understanding Tunisian dialect (Arabic script and Latin letters) in own-words input. | `I7-Q5` |
 
 ## Next steps
-1. Answer OQ-13 – OQ-17 when possible.
-2. Design lab (Labs 4–5) from [SRS](SRS.md) v0.2.
-3. Find a clinical reviewer (OQ-01) — required before any real-world use.
+1. Find a clinical reviewer (OQ-01): required before any real-world use.
+2. Answer the questions of §14 that are still open.
+
+Done since v0.2: the design (Labs 4–5, [SDD](SDD.md)) and a first version of the app ([Requirements and their tests](../traceability.md)).

@@ -2,7 +2,7 @@
 
 Single source of truth for the web client's presentation layer. Business logic, API and safety behaviour are out of scope here: they are defined by the SRS and must not change for visual reasons.
 
-Status: v1, 2026-11-04. Written by hand: the ui-ux-pro-max generator script (`search.py`) is not installed in this environment, only its rule set. Its accessibility and structure rules are applied below.
+Status: v1, 2026-11-04; text sizes of 2026-12-31. Written by hand: the ui-ux-pro-max generator script (`search.py`) is not installed in this environment, only its rule set. Its accessibility and structure rules are applied below.
 
 ## 1. Concept
 
@@ -50,14 +50,16 @@ Contrast pairs (computed, WCAG 2.x):
 
 | Role | Size | Line-height | Tracking |
 |---|---|---|---|
-| display | `clamp(3.5rem, 13vw, 13rem)` | 0.86 | -0.01em (condensed) |
-| h1 | `clamp(2.4rem, 6vw, 5.5rem)` | 0.92 | -0.005em |
-| h2 | `clamp(1.8rem, 3.6vw, 3rem)` | 1.0 | 0 |
-| h3 | `1.35rem` | 1.2 | 0 |
-| h4 | `1.1rem` | 1.3 | 0 |
-| body | `1.05rem` (17 px) | 1.6 (Arabic 1.8) | 0 |
-| caption | `0.9rem` | 1.5 | 0 |
-| mono-label | `0.78rem`, uppercase for Latin | 1.4 | +0.08em |
+| display (first page) | `clamp(3.2rem, 7.8vw, 7rem)` | 0.94 | -0.01em (condensed) |
+| h1 | `clamp(2.2rem, 5vw, 3.4rem)` | 0.95 | -0.005em |
+| question | `clamp(2rem, 6vw, 3rem)` | 1.0 | -0.005em |
+| h2 | `1.3rem` | 1.5 | -0.005em |
+| h3 | `1.2rem` | 1.5 | 0 |
+| body, hints, labels | `1.125rem` (18 px) | 1.5 | 0 |
+| caption: a date, a part of the day | `1rem` | 1.5 | 0 |
+| mono-label | `0.875rem` (14 px), uppercase for Latin | 1.5 | +0.08em |
+
+NFR-13: whatever must be read has 18 px or more, on a phone too. Only captions are smaller, from 14 px. What is tapped has 48 px or more. `e2e/tests/device-review.spec.js` checks this on each screen.
 
 Mono labels carry real metadata: `LOT 2026-11`, `ÉTAPE 1/3`, `3× / JOUR`, `MAX 3 J`. They are not used as decorative eyebrows.
 
@@ -66,7 +68,7 @@ Mono labels carry real metadata: `LOT 2026-11`, `ÉTAPE 1/3`, `3× / JOUR`, `MAX
 - **Space:** 4 px base; steps 4 · 8 · 12 · 16 · 24 · 32 · 48 · 72 · 120.
 - **Radius:** **sharp** editorial. 0 for packaging, panels and buttons; 2 px only on inputs; 999 px only for the stamp and the dose pills.
 - **Borders:** 1 px `--ink` at 16 % for hairlines; 1.5 px solid `--ink` for "printed" boxes such as the dose label and the notice.
-- **Elevation:** one shadow only, for the 3D box (`0 40px 80px -30px rgba(15,31,26,.45)`). Flat everywhere else.
+- **Elevation:** one shadow only, on the ground under the 3D box. Flat everywhere else.
 - **Texture:** 4 % paper grain (an inline SVG noise filter) on paper chapters only, and fold lines on the notice.
 
 ## 6. Motion tokens

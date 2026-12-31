@@ -21,6 +21,7 @@ from app.schemas import (ConsentGrantIn, DisclaimerAckIn, LanguageIn, LoginIn, L
 from app.security import (ACCESS_SECONDS, RESET_DIGITS, easy_to_guess, hash_password, keyed_hash, new_reset_code,
                           new_token, outdated, password_slot, sign_access_token, token_hash, typed_code, verify_password)
 from app.state import API, Api
+from app.store import housekeeping
 from app.vault import tidy_email
 
 router = APIRouter(prefix="/api/v1")
@@ -136,7 +137,7 @@ def login(body: LoginIn, api: Api = API):
     if outdated(row["password_hash"]):   # the password is known at this moment only
         api.db.execute("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
                        (hash_password(body.password), row["id"], row["password_hash"]))
-    api.db.execute("DELETE FROM refresh_tokens WHERE expires_at <= ?", (clock.iso(now),))   # housekeeping
+    housekeeping(api)
     security_log.info("login.success account=%s", account)
     return issue_tokens(api, row["id"])
 

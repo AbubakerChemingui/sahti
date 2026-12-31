@@ -4,11 +4,11 @@ created: 2026-11-03
 ---
 # SDD — Architecture Decisions and Quality Scenarios
 
-**Version:** 0.7 · **Date:** 2026-12-27 (v0.6: 2026-11-03) · **v0.7:** ADR-31 amended: a sign that can be fatal ends the consultation (`I10-Q6`, `I11-Q6`); password reset and sealed records (`I11-Q13`) · **v0.6:** product owner's own review (LOG round 7): ADR-31 danger notice without stopping (`I7-Q4`, against the analyst's recommendation), ADR-32 undo of the last answer; QAS-01′ and ASR-01 reworded; risk AR-8 · **v0.5:** fixes from *SDD — Evaluation Run 1* (EV1, `I6-Q0`): corrected scenarios QAS-01′, -05′, -06′, -09′, -12′ and a clarified QAS-03; ADR-19 – ADR-30 added; second rejected alternatives for ADR-07, ADR-16, ADR-18; ADR-06/ADR-07 status aligned with SRS PD-13/PD-16; TriageModel references replaced · **v0.4:** quality checklist applied (negative consequences on every ADR; ADR-14 – ADR-18 added; quality report updated) · **Companion to:** [SDD](SDD.md) v0.6 · **v0.3:** round 5 (ADR-13 database, trims, photos → v2) · **v0.2:** decisions of round 4 (LOG I4-Q1 – I4-Q5) recorded; C-1 and C-2 resolved.
+**Version:** 0.7 · **Date:** 2026-12-27 (v0.6: 2026-11-03) · **v0.7:** ADR-31 amended: a sign that can be fatal ends the consultation (`I10-Q6`, `I11-Q6`); password reset and sealed records (`I11-Q13`). On 2026-12-31 sentences that had aged were corrected; no decision changed · **v0.6:** product owner's own review (LOG round 7): ADR-31 danger notice without stopping (`I7-Q4`, against the analyst's recommendation), ADR-32 undo of the last answer; QAS-01′ and ASR-01 reworded; risk AR-8 · **v0.5:** fixes from *SDD — Evaluation Run 1* (EV1, `I6-Q0`): corrected scenarios QAS-01′, -05′, -06′, -09′, -12′ and a clarified QAS-03; ADR-19 – ADR-30 added; second rejected alternatives for ADR-07, ADR-16, ADR-18; ADR-06/ADR-07 status aligned with SRS PD-13/PD-16; TriageModel references replaced · **v0.4:** quality checklist applied (negative consequences on every ADR; ADR-14 – ADR-18 added; quality report updated) · **Companion to:** [SDD](SDD.md) v0.7 · **v0.3:** round 5 (ADR-13 database, trims, photos → v2) · **v0.2:** decisions of round 4 (LOG I4-Q1 – I4-Q5) recorded; C-1 and C-2 resolved.
 **Audience:** course instructor and jury (Labs 4–5) **[ASSUMPTION — audience not confirmed]**; secondarily the product owner deciding the open ADRs.
-**Decision this enables:** ADR-03, -04, -05, -10, -13 decided on 2026-11-03; photo feature → v2 (RE F-06). Earlier: the 4 open ADRs were decided on 2026-11-03 (ADR-03, ADR-04, ADR-05, ADR-10). Remaining: approve the Proposed decisions (§8 C-3). The base model to fine-tune (OQ-07) was chosen on 2026-12-31: mmBERT-base ([ADR 0012](../decisions/0012-text-reader-base-model.md)).
+**Decision this enables:** ADR-03, -04, -05, -10, -13 decided on 2026-11-03; photo feature → v2 (RE F-06). Earlier: the 4 open ADRs were decided on 2026-11-03 (ADR-03, ADR-04, ADR-05, ADR-10). Remaining: the Proposed decisions (§8 C-3), built and tested as designed, still to be decided by the owner. The base model to fine-tune (OQ-07) was chosen on 2026-12-31: mmBERT-base ([ADR 0012](../decisions/0012-text-reader-base-model.md)).
 
-**Labels.** **FACT** = stated in a source, cited as *document §section* (RE = [RE](RE.md) v0.4, SRS = [SRS](SRS.md) v0.4, SDD = [SDD](SDD.md) v0.6, EV1 = *SDD — Evaluation Run 1*, DR = *SDD — Design Review 1*, LOG = [Interview log](interview-log.md)). **INFERENCE** = my reasoning from facts. **ASSUMPTION** = unverified. **RECOMMENDATION** = my judgement. **[ESTIMATE]** = a number with its estimation method stated. **[UNKNOWN]** = no source; the resolution is named.
+**Labels.** **FACT** = stated in a source, cited as *document §section* (RE = [RE](RE.md) v0.5, SRS = [SRS](SRS.md) v0.5, SDD = [SDD](SDD.md) v0.7, EV1 = *SDD — Evaluation Run 1*, DR = *SDD — Design Review 1*, LOG = [Interview log](interview-log.md)). **INFERENCE** = my reasoning from facts. **ASSUMPTION** = unverified. **RECOMMENDATION** = my judgement. **[ESTIMATE]** = a number with its estimation method stated. **[UNKNOWN]** = no source; the resolution is named.
 
 ---
 
@@ -20,10 +20,10 @@ created: 2026-11-03
 - Cross-document conflicts flagged, not resolved silently.
 
 ## 2. Inputs and known gaps
-**Inputs:** RE v0.4, SRS v0.4, SDD v0.6, DR, EV1, LOG (rounds 1–7), the Lab 4 and Lab 5 documents.
+**Inputs:** RE v0.5, SRS v0.5, SDD v0.7, DR, EV1, LOG (rounds 1–11), the Lab 4 and Lab 5 documents.
 **Gaps:**
 - No ASR catalogue exists in the course material or the project; §3 is **derived** (INFERENCE).
-- When this was written, no candidate model had been measured (SRS §19.6, OQ-07), so every latency number below is an [ESTIMATE]. The text readers were measured on 2026-12-13 ([ADR 0012](../decisions/0012-text-reader-base-model.md)).
+- When this was written, no candidate model had been measured (SRS §19.6, OQ-07), so every latency number marked [ESTIMATE] below is one. Measured since: the text readers on 2026-12-13 ([ADR 0012](../decisions/0012-text-reader-base-model.md)) and the whole server with its simple models on 2026-12-27 ([report §8](../refactor-optimization-report.md#8-speed-on-a-slow-network-and-under-load-27-december-2026)).
 - Decisions D-1 and D-2: answered 2026-11-03 (ADR-03, ADR-04).
 - Hosting (OQ-08) is open; sign-up method decided (ADR-17), password reset by a code from any mailbox (`I11-Q13`).
 
@@ -99,7 +99,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 - **Reversal cost:** High — and reversal is not recommended.
 
 ### ADR-03 — Keeping question selection fast (D-1) — **Accepted** (LOG I4-Q1: option a)
-- **Context:** expected-information-gain selection needs ≈ (allowed questions × answer values) predictions per step. [ESTIMATE: 100 questions × 3 values = 300 predictions; at an assumed 20–50 ms per fine-tuned-model call on a laptop CPU → 6–15 s per step. Method: count × per-call time; per-call time **[UNKNOWN]** until the base model is chosen.] Budget: 800 ms server-side (SRS NFR-02a).
+- **Context:** expected-information-gain selection needs ≈ (allowed questions × answer values) predictions per step. [ESTIMATE: 100 questions × 3 values = 300 predictions; at an assumed 20–50 ms per fine-tuned-model call on a laptop CPU → 6–15 s per step. Method: count × per-call time; per-call time **[UNKNOWN]** until the base model is chosen; measured since: 38 ms per description (ADR 0012), so about 11 s per step.] Budget: 800 ms server-side (SRS NFR-02a).
 
 | Option | ASR-04 Performance | Accuracy of question choice | Complexity | Consistency with SRS |
 |---|---|---|---|---|
@@ -206,12 +206,12 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 - **Consequences:** + fastest demo setup; − features must stay portable between both databases (no database-specific SQL).
 - **Reversal cost:** Low–medium.
 
-### ADR-14 — Backend language and framework — **Proposed** (SRS PD-03)
+### ADR-14 — Backend language and framework — **Accepted** (2026-11-03, product owner, [ADR 0002](../decisions/0002-backend-python-fastapi.md); SRS PD-03)
 - **Context:** one developer; AI components in Python (training ecosystem); zero cost (RE C-01, C-04).
 
 | Option | AI integration | Developer effort | Verdict |
 |---|---|---|---|
-| **Python + FastAPI** | Same language as model training and serving | One language end to end on the server | Proposed |
+| **Python + FastAPI** | Same language as model training and serving | One language end to end on the server | Chosen |
 | Node.js (Express/NestJS) | Model must be served separately or via bindings [INFERENCE] | Two server languages | Rejected |
 | Java/Kotlin (Spring) | Same as Node | Heavier setup for one person [INFERENCE] | Rejected |
 
@@ -369,6 +369,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 | Operating-system cron calling a script | Separate setup per host | Rejected for the demo |
 | Hosted scheduler service | Vendor-specific; may cost money | Rejected (C-01) |
 - **Negative consequences:** with several workers (pilot) the jobs must run in only one of them [INFERENCE]; a stopped laptop runs no jobs.
+- **As built (2026-12-31):** the first three tasks without a scheduler, at the start of the server, at each sign-in and when a consultation is read (`store.py`). The logs depend on the host ([#59](https://github.com/AbubakerChemingui/sahti/issues/59)).
 - **Reversal cost:** Low.
 
 ### ADR-31 — Danger sign: persistent notice, consultation continues — **Accepted by the stakeholder** (LOG `I7-Q4`; reopens `I1-Q11`, BR-02)
@@ -401,8 +402,8 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 | ID | Parameter | Affects | Source of value |
 |---|---|---|---|
 | SP-1 | Uncertain threshold (default 60 %) | Safety vs usefulness of results | LOG I2-Q2; SRS FR-22 |
-| SP-2 | Stop target (default 85 %) and ε (0.01 bits) | Number of questions (NFR-12) vs accuracy | SRS PD-17 [Proposed] |
-| SP-3 | Still-likely mass (90 %) | How many OTC items an uncertain user gets | SRS PD-18 [Proposed] |
+| SP-2 | Stop target (default 85 %) and ε (0.01 bits) | Number of questions (NFR-12) vs accuracy | SRS PD-17: 85 % decided (LOG I5-Q6), ε [Proposed] |
+| SP-3 | Still-likely mass (90 %) | How many OTC items an uncertain user gets | SRS PD-18: decided (LOG I5-Q9) |
 | SP-4 | Extraction confidence floor (0.7) | Conversion precision vs recall (AI-20) | SRS §10.0 [Proposed] |
 | SP-5 | Snapshot refresh interval (≤ 5 s) | Consistency across workers after activation | SDD §2.4 [Proposed] |
 
@@ -461,7 +462,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 | API-24 activate data | DRAFT in public deployment, missing cases, incompatible bank or suite failure | 409 E-DATA-003, version stays inactive | SDD SD-03, ADR-21 |
 | `TextConverter.convert` / `IllnessClassifier.predict` | Timeout (3 s / 2 s) or schema violation | Rejected by OutputValidator; conversion → fallback to questions, classification → REFERRAL_FAILURE | SRS §10, AI-08 |
 | `SnapshotProvider.get(version)` | Version not cached | Load from database; if missing → REFERRAL_FAILURE | DR-03 [INFERENCE for the missing case] |
-| Repository write | Database error | Transaction rolled back; E-SYS-001 or REFERRAL_FAILURE inside a consultation | SRS §14.3 |
+| Repository write | Database error | Transaction rolled back; E-SYS-001. The app sends the step again, then shows 190 and 198 "if it is urgent" with the error | SRS §14.3 |
 | Audit write | Failure | Whole action rolled back | SRS FR-40 |
 | Phone dialer (`tel:190`) | No dialer / no signal | Number shown as text as well [RECOMMENDATION — not in SRS] | — |
 | Email (password reset) | Service down | API-04 still returns 202 and the failure is logged without the address; the user asks for another code (`I11-Q13`, ADR 0014) | SRS §9.3 |
@@ -480,7 +481,7 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 |---|---|---|---|
 | C-1 | Question selection: SRS said expected gain over the fine-tuned model's probabilities; SDD v0.2 used a separate fast model | SRS PD-06, §10.1 | **Resolved 2026-11-03** by ADR-03 + ADR-04: one trained classifier; SRS PD-06, AI-CAP-01/02 and the coding context updated |
 | C-2 | Reasons computed by a different model from the one deciding | SRS AI-CAP-02; SDD ReasonExplainer | **Resolved 2026-11-03**: the deciding classifier also produces the reasons |
-| C-3 | The design builds on decisions still marked Proposed: PD-01, PD-03, PD-07 – PD-09, PD-11, PD-14 – PD-16, PD-19, PD-20 (the EV1 suggestions were approved 2026-11-03, `I6-Q1` – `I6-Q10`) | SRS §1.6, §19.6 (updated 2026-11-03, v0.3) | Not a contradiction; the design rests on unapproved choices — approve them or name changes |
+| C-3 | The design builds on decisions still marked Proposed: PD-01, PD-07 – PD-09, PD-11, PD-14 – PD-16, PD-19, PD-20 (the EV1 suggestions were approved 2026-11-03, `I6-Q1` – `I6-Q10`) | SRS §1.6, §19.6 | Not a contradiction: these are the analyst's choices, built and tested; the owner has not decided them one by one |
 | C-4 | 17 contradictions found by EV1 (X-01 – X-17) | RE, SRS, SDD, this note | **Resolved 2026-11-03** (`I6-Q0`); outcome per item in *SDD — Evaluation Run 1* §3 |
 
 ---
@@ -544,9 +545,9 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 
 ## 11. What to do next
 1. Done 2026-12-31: base model to fine-tune for reading French and MSA text (OQ-07), mmBERT-base. Method in [Model selection](model-selection-text-reader.md); speed and size in [ADR 0012](../decisions/0012-text-reader-base-model.md).
-2. Approve or change the remaining Proposed decisions (§8 C-3).
+2. The owner decides the remaining Proposed decisions (§8 C-3).
 3. Done 2026-11-03: SRS PD-06, §10.1/§10.2, RE AI-19 and the coding context updated to match ADR-03/ADR-04; decisions recorded in SDD v0.3.
-4. Build EV1 experiment 1 first: orchestrator tests showing no RESULT without screening and no API-28 with a pending confirmation (*SDD — Evaluation Run 1* §4).
+4. Done in December 2026: EV1 experiment 1, tests showing no RESULT without screening and no API-28 with a pending confirmation (TC-SAFE-SCREEN and TC-SAFE-DANGERWORD, [Requirements and their tests](../traceability.md)).
 
 **What is missing to make this final:** the same measurements for the trained classifier, which turn the last [ESTIMATE]s in ADR-03/ADR-04/C-2 into measurements.
 
@@ -554,28 +555,30 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 
 ## QUALITY REPORT
 
+Written on 2026-11-03; brought up to date on 2026-12-31, after the first version was built and measured.
+
 **Strengths**
-- Every scenario's response measure is a cited SRS figure, except QAS-06 (marked UNKNOWN).
+- Every scenario's response measure is a cited SRS figure.
 - 32 ADRs. Each has negative consequences and a reversal cost. After EV1, each also has at least 2 rejected alternatives, except where an option is explicitly **deferred** (ADR-07's OR-trigger is marked as such). This was checked by script on 2026-11-03.
 - Cross-document conflicts C-1 and C-2 were surfaced, then resolved by the stakeholder, with the resolution recorded.
 
 **Weaknesses**
-- All latency figures are estimates without a benchmark (no model chosen yet).
+- The figures marked [ESTIMATE] were written before any measurement. Speed is measured with the simple models of the first version and for the text reader alone; it must be measured again with both trained models.
 - The ASR selection is my inference, not a course-provided catalogue.
 - Several values are design proposals without an external source: token lifetimes (ADR-15), test network upload/latency (SRS NFR-01), screen sizes and app size (SRS NFR-20).
 - ADR-10 and ADR-17 were decided with an unresolved tension (developer skills unknown; email may exclude some users).
 
-**Assumptions:** jury audience; per-call model time 20–50 ms; ~100 bank questions × 3 answer values; target users' phones are modest; Flutter RTL support adequate (not verified).
+**Assumptions:** jury audience; per-call model time 20–50 ms (measured since: 38 ms); ~100 bank questions × 3 answer values; target users' phones are modest; Flutter RTL support adequate (not verified).
 
 **Open questions:** OQ-08 (hosting), OQ-12 (legal); Proposed decisions in §8 C-3.
 
 **Top 3 ways this could be wrong**
-1. Per-call latency is off by an order of magnitude, which would change ADR-03 and ADR-05.
-2. The chosen text-reader model is less precise in MSA than in French by more than 5 points, which would break AI-11 and force a different base model.
+1. Per-call latency is off by an order of magnitude, which would change ADR-03 and ADR-05. *Measured for the text reader on 2026-12-13: 38 ms, as assumed.*
+2. The chosen text-reader model is less precise in MSA than in French by more than 5 points, which would break AI-11 and force a different base model. *Measured on 2026-12-13: a gap of 0.3 points, on 100 synthetic descriptions.*
 3. The lexicon approach (ADR-07) misses common phrasings of danger signs in MSA/French.
 
 **Owner's review (round 7):** ADR-31 changes the danger behaviour against the analyst's recommendation; the decision is the stakeholder's and its risk is recorded (AR-8).
 
-**EV1 (2026-11-03):** the independent-session evaluation found 2 Critical safety gaps (ADR-19, ADR-20 fix them in the design) and 17 contradictions (resolved, §8 C-4). None of the fixes is implemented or tested yet.
+**EV1 (2026-11-03):** the independent-session evaluation found 2 Critical safety gaps (ADR-19, ADR-20 fix them in the design) and 17 contradictions (resolved, §8 C-4). The fixes were built and tested with the first version.
 
-**Confidence:** medium overall — high on ADR-02 – ADR-09, ADR-13, ADR-16, ADR-17 (stakeholder decisions with sources); medium on ADR-10 (delegated); low on every latency estimate.
+**Confidence:** medium overall — high on ADR-02 – ADR-09, ADR-13, ADR-14, ADR-16, ADR-17 (stakeholder decisions with sources); medium on ADR-10 (delegated); low on every latency estimate that was not measured.

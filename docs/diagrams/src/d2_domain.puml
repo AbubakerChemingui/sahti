@@ -101,13 +101,14 @@ class Exclusion {
   +reasonCode : String
 }
 
+' the spaces inside the quotes keep the numbers off the lines
 User "1" -right-> "1..*" PatientProfile : owns
-User "1" -down-> "0..*" Consent : gives
+User "1  " -down-> "0..*  " Consent : gives
 PatientProfile "1" -right-> "0..*" Consultation : has
-PatientProfile "1" *-down- "0..*" ProfileItem
+PatientProfile "1  " *-down- "0..*  " ProfileItem
 Consultation "1" *-right- "0..1" Result
-Consultation "1" *-down- "0..*" ConsultationAnswer
-Result "1" *-down- "0..1" Recommendation
-Recommendation "1" *-down- "0..*" MedicineItem
-Recommendation "1" *-down- "0..*" Exclusion
+Consultation "1  " *-down- "0..*  " ConsultationAnswer
+Result "1  " *-down- "0..1  " Recommendation
+Recommendation "1    " *-down- "0..*  " MedicineItem
+Recommendation "1    " *-down- "0..*      " Exclusion
 @enduml

@@ -23,7 +23,7 @@ The design ADRs apply to this repository as written. The ones that shape the cod
 | ADR-19 / ADR-20 | Mandatory danger screening; danger confirmation before conversion | Accepted |
 | ADR-21 | Activation gate: DRAFT block, safety-case coverage, model compatibility, safety suite | Accepted |
 | ADR-22 | Doses stored as numbers, rendered in FR/AR | Accepted |
-| ADR-31 | Danger sign → persistent notice, consultation continues | Accepted (owner, against the analyst's advice) |
+| ADR-31 | Danger sign → persistent notice, consultation continues; since 2026-12-26 a sign that can be fatal ends it (`I10-Q6`) | Accepted (owner, against the analyst's advice) |
 
 New implementation-level decisions get their own file here (0004 onward).
 

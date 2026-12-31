@@ -6,6 +6,7 @@ docs/refactor-optimization-report.md, section 8.
 import os
 import threading
 import time
+from statistics import mean
 
 import pytest
 from fastapi.testclient import TestClient
@@ -51,7 +52,8 @@ def test_tc_perf_05_twenty_people_at_once_each_get_what_they_get_alone(client):
         headers, _ = register(client)
         profile_id = new_profile(client, headers, fullName="Person " + chr(ord("A") + number), weightKg=45 + 3 * number)
         people.append((headers, profile_id, COMPLAINTS[number % len(COMPLAINTS)]))
-    alone = [consultation(client, *person, []) for person in people]
+    one_by_one = []
+    alone = [consultation(client, *person, one_by_one) for person in people]
     assert len({str(result) for result in alone}) == PEOPLE   # all different, so a mix-up would show
 
     together, seconds, start = [None] * PEOPLE, [], threading.Barrier(PEOPLE)
@@ -64,8 +66,9 @@ def test_tc_perf_05_twenty_people_at_once_each_get_what_they_get_alone(client):
     [t.join() for t in threads]
 
     assert together == alone
-    # NFR-02a says 800 ms, on a server. It is checked where the machine is known: in CI, and in the load test above.
-    # On anybody's computer, this only refuses a server that makes people wait.
-    limit = 0.8 if os.environ.get("CI") and os.name == "posix" else 5
     p95 = sorted(seconds)[int(0.95 * len(seconds))]
-    assert p95 <= limit, f"NFR-02a: 95 % of the requests within {limit} s, measured {p95 * 1000:.0f} ms"
+    if os.environ.get("CI") and os.name == "posix":   # NFR-02a is for a server, so it is checked where the machine is known
+        assert p95 <= 0.8, f"NFR-02a: 95 % of the requests within 800 ms, measured {p95 * 1000:.0f} ms"
+    # On any computer, even one with a slow disk: nobody waits much longer than in a queue of twenty. Measured: 1 to 1.3 times.
+    queue = PEOPLE * mean(one_by_one)
+    assert p95 <= 3 * queue, f"95 % of the requests take up to {p95 * 1000:.0f} ms, a queue would take {queue * 1000:.0f} ms"

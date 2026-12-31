@@ -52,7 +52,7 @@ async def log_requests(request: Request, call_next):
     response.headers.update(BROWSER_HEADERS)
     if api.settings.public_deployment:
         # SEC-06 / NFR-07: browsers then use HTTPS only for this host. TLS itself is ended by the host, which
-        # must refuse or redirect plain HTTP. TODO(abubaker): should the app also refuse a request that reached
+        # must refuse or redirect plain HTTP. TODO(abubaker), issue #59: should the app also refuse a request that reached
         # it over HTTP (NFR-07 "HTTP rejected")? It can only tell behind the host's proxy headers, and the SRS
         # names no error code for it.
         response.headers["Strict-Transport-Security"] = HSTS

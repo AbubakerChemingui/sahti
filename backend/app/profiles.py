@@ -14,7 +14,7 @@ _NAME = re.compile(r"^[A-Za-zÀ-ÿ؀-ۿ' -]{2,80}$")
 LIST_KINDS = {"allergies": "ALLERGY", "conditions": "CONDITION", "medications": "MEDICATION"}
 # FR-44: a list of substance codes, NONE or PREFER_NOT_TO_SAY. The substance codes come from clinical data that
 # does not exist yet, so only the two answers that need no list are accepted for now.
-# TODO(abubaker): OQ-17 — accept the substance codes of the active clinical data once the list is decided.
+# TODO(abubaker), issue #52: OQ-17 — accept the substance codes of the active clinical data once the list is decided.
 SUBSTANCE_ANSWERS = ("NONE", "PREFER_NOT_TO_SAY")
 
 
@@ -209,7 +209,7 @@ def missing_answers(profile: dict) -> list:
 def for_engine(profile: dict, snap: Snapshot) -> dict:
     """The rules engine's view: coded facts only, no name.
 
-    TODO(abubaker): FR-44 — pass substanceUse once SUBSTANCE contraindication rules exist (OQ-17). Then
+    TODO(abubaker), issue #52: FR-44 — pass substanceUse once SUBSTANCE contraindication rules exist (OQ-17). Then
     PREFER_NOT_TO_SAY, and a question left unanswered, must match every SUBSTANCE rule (treated as possible use).
     """
     profile = recognised(profile, snap)

@@ -1,6 +1,6 @@
 # Licences of what Sahti uses
 
-Sahti's own code is under the [MIT licence](../LICENSE). It does not cover what is listed here: each part keeps its own licence. Checked on 27 December 2026 from the installed packages and the files of the repository.
+Sahti's own code is under the [MIT licence](../LICENSE). It does not cover what is listed here: each part keeps its own licence. Checked on 31 December 2026 from the installed packages and the files of the repository.
 
 ## In the app
 
@@ -14,6 +14,7 @@ Sahti's own code is under the [MIT licence](../LICENSE). It does not cover what 
 | Lenis | 1.3.27 | MIT | `backend/web/vendor/` |
 | IBM Plex Sans Arabic, IBM Plex Mono, Archivo | — | SIL Open Font License 1.1 (texts in `backend/web/fonts/`) | `backend/web/fonts/` |
 | Brand names of medicines sold in Tunisia | — | Facts taken from [ballouchi/medoc](https://github.com/ballouchi/medoc), a compilation of public lists. Names belong to their makers. **To check before a release:** whether the compilation may be reused | `terms.csv` |
+| Common first names, common passwords | — | Written for Sahti by the AI assistant, not copied from a published list | `first_names.txt`, `common_passwords.txt` |
 
 ## For development only
 
@@ -21,7 +22,7 @@ Sahti's own code is under the [MIT licence](../LICENSE). It does not cover what 
 |---|---|
 | pytest, coverage, ruff, openpyxl, httpx | MIT, Apache-2.0, MIT, MIT, BSD-3-Clause |
 | certifi (certificates, comes with httpx) | MPL-2.0 |
-| Playwright | Apache-2.0 |
+| Playwright, axe-core (browser tests) | Apache-2.0, MPL-2.0 |
 
 No licence here asks Sahti to publish its own code under the same terms (no GPL).
 

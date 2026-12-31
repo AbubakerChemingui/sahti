@@ -41,7 +41,7 @@ Flutter (Android) app (v1) · web client for the MVP · Python 3.12 + FastAPI ba
 
 ![On the left what runs today on one laptop: a web browser, one FastAPI process with the simple AI parts and the domain core, and a SQLite database. On the right the version 1 that is not built yet: an Android app, a server with trained models, and PostgreSQL](docs/diagrams/d10_deployment.png)
 
-The domain core (danger signs, rules engine) never calls the AI. More detail: [every module of the backend, drawn from the code](docs/diagrams/d11_components_built.png), and [all the UML diagrams with their source text](docs/diagrams/README.md).
+The domain core (danger signs, rules engine) never calls the AI; a test checks it. More detail: [every module of the backend, drawn from the code](docs/diagrams/d11_components_built.png), and [all the UML diagrams with their source text](docs/diagrams/README.md).
 
 ## Documentation
 

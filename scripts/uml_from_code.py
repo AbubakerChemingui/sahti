@@ -21,25 +21,27 @@ sys.path.insert(0, str(ROOT / "backend"))
 GROUPS = {
     "API": ["main", "routes.account", "routes.profiles", "routes.consultations", "routes.admin", "routes.web", "gates",
             "middleware", "errors", "schemas", "responses"],
-    "Application": ["state", "store", "profiles", "clinical_service", "audit", "events"],
-    "Domain core: no AI": ["engine.consultation", "engine.danger", "engine.rules", "engine.safety_suite", "clinical"],
-    "AI: reads text, estimates illnesses": ["engine.reader", "engine.classifier", "engine.model_registry", "terms"],
+    "Application": ["state", "store", "profiles", "clinical_service", "audit", "events", "engine.consultation", "engine.safety_suite"],
+    "Domain core: no AI": ["engine.danger", "engine.rules", "clinical", "terms"],
+    "AI": ["engine.reader", "engine.classifier", "engine.model_registry"],
     "Infrastructure": ["db", "vault", "security", "limits", "mailer", "config", "clock", "observability"],
 }
 # Used by nearly every module: drawn without their forty arrows.
 EVERYWHERE = {"clock", "errors", "schemas", "responses"}
 TOOL = "admin_cli"   # a separate program that calls the API; it is drawn on the side
 KEPT = {("engine.consultation", "engine.danger")}   # the most important call of all: always drawn
+# An empty label on the left of these modules (group → module, spaces) keeps the arrows away from the name of the package.
+ROOM = {"Domain core: no AI": ("engine.rules", 18), "Infrastructure": ("observability", 12)}
 
 # Classes with their fields (d12), and modules with their functions (d14). The arrows say "has" or "uses".
 CLASSES = {"state": ["Api"], "config": ["Settings"], "db": ["Database"], "vault": ["Vault"], "mailer": ["Mailer"],
            "clinical_service": ["ClinicalDataService"],
            "clinical": ["Snapshot", "Illness", "Question", "DangerSign", "Medicine", "DoseRule", "Rule", "Remedy", "Term"]}
 MODULES = ["engine.consultation", "engine.danger", "engine.reader", "engine.classifier", "engine.rules", "engine.safety_suite"]
-HAS = [("Api", "Settings", "1", "1"), ("Api", "Database", "1", "1"), ("Api", "Vault", "1", "1"), ("Api", "Mailer", "1", "1"),
-       ("Api", "ClinicalDataService", "1", "1"), ("Snapshot", "Illness", "1", "1..*"), ("Snapshot", "Question", "1", "1..*"),
-       ("Snapshot", "DangerSign", "1", "1..*"), ("Snapshot", "Medicine", "1", "1..*"), ("Snapshot", "Remedy", "1", "1..*"),
-       ("Snapshot", "Term", "1", "1..*"), ("Snapshot", "DoseRule", "1", "1..*"), ("Snapshot", "Rule", "1", "1..*")]
+HAS = [("Api", "Settings", "1"), ("Api", "Database", "1"), ("Api", "Vault", "1"), ("Api", "Mailer", "1"),
+       ("Api", "ClinicalDataService", "1"), ("Snapshot", "Illness", "1..*"), ("Snapshot", "Question", "1..*"),
+       ("Snapshot", "DangerSign", "1..*"), ("Snapshot", "Medicine", "1..*"), ("Snapshot", "Remedy", "1..*"),
+       ("Snapshot", "Term", "1..*"), ("Snapshot", "DoseRule", "1..*"), ("Snapshot", "Rule", "1..*")]
 REFERS = [("DoseRule", "Medicine", "doses"), ("Rule", "Medicine", "forbids"), ("Rule", "Remedy", "forbids"),
           ("DangerSign", "Question", "asked by"), ("ClinicalDataService", "Snapshot", "loads")]
 FAR = {"Illness", "Term"}   # drawn one column further, where there is room
@@ -84,7 +86,6 @@ STYLE = """skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 14
 skinparam ArrowColor #0F1F1A
-skinparam packageStyle rectangle
 skinparam package {
   BackgroundColor #F6F8F6
   BorderColor #0F1F1A
@@ -129,10 +130,14 @@ def components(trees: dict) -> str:
     lines = ["skinparam nodesep 10", "skinparam ranksep 18", 'component "Web client\\nbackend/web/app.js" as browser',
              f'component "Command line\\n{file_of(TOOL)}" as tool']
     for number, (group, names) in enumerate(GROUPS.items()):
-        lines += [f'package "{group}" as g{number} {{', *(f'  component "{file_of(module)}" as {node(module)}' for module in names), "}"]
+        room = [f'  label "{" " * ROOM[group][1]}" as room{number}'] if group in ROOM else []
+        lines += [f'package "{group}" as g{number} {{', *room, *(f'  component "{file_of(module)}" as {node(module)}' for module in names), "}"]
     lines += ['database "sahti.db" as database', 'database "clinical_data\\n(CSV, DRAFT)" as data',
               'component "Email server, or\\nthe folder outbox" as mail <<external>>']
     shown = {module: {m for m in used[module] if m not in EVERYWHERE} for module in used if module not in EVERYWHERE | {TOOL}}
+    lines += [f"room{number} -[hidden]right- {node(ROOM[group][0])}" for number, group in enumerate(GROUPS) if group in ROOM]
+    alone = [m for m in GROUPS["API"] if m in EVERYWHERE]   # on one row with main.py: the picture is narrower
+    lines += [f"{node(a)} -[hidden]right- {node(b)}" for a, b in zip(["main", *alone], alone, strict=False)]
     lines += [f"{node(a)} --> {node(b)}" for a, b in shortest(shown)]
     lines += [f'browser --> {node("main")} : /api/v1', f'tool --> {node("main")} : /api/v1/admin',
               f"{node('db')} --> database", f"{node('clinical')} --> data", f"{node('mailer')} --> mail"]
@@ -165,7 +170,7 @@ def classes(trees: dict) -> str:
                 is_property = any(getattr(d, "id", "") == "property" for d in f.decorator_list)
                 lines.append(f"  +{f.name}" if is_property else f"  +{signature(f)}")
             lines.append("}")
-    lines += [f'{a} "{one}" *{"---" if b in FAR else "--"} "{many}" {b}' for a, b, one, many in HAS]
+    lines += [f'{a} *{"---" if b in FAR else "--"} "{many}" {b}' for a, b, many in HAS]
     lines += [f"{a} ..> {b} : {word}" for a, b, word in REFERS]
     lines += [f"{name} -[hidden]-> Snapshot" for name in ("Settings", "Database", "Vault", "Mailer")]   # keeps the two halves level
     missing = {name for a, b, *_ in [*HAS, *REFERS] for name in (a, b)} - known
@@ -195,10 +200,11 @@ def database() -> str:
     lines = ["left to right direction", "skinparam nodesep 14", "skinparam ranksep 50"]
     columns = {t: db.all(f"PRAGMA table_info({t})") for t in tables}
     owners = {"user_id": "users", "profile_id": "profiles", "consultation_id": "consultations"}
+    foreign = {(t, c["name"]) for t in tables for c in columns[t] if c["name"] in owners} | {("clinical_files", "version")}
     for table in tables:
         lines.append(f"entity {table} {{")
         for c in columns[table]:
-            marks = [f" <<{word}>>" for word, is_one in (("PK", c["pk"]), ("FK", c["name"] in owners), ("sealed", c["name"].endswith("_enc")),
+            marks = [f" <<{word}>>" for word, is_one in (("PK", c["pk"]), ("FK", (table, c["name"]) in foreign), ("sealed", c["name"].endswith("_enc")),
                                                          ("hashed", c["name"] in HASHED)) if is_one]
             lines.append(f"  {c['name']} : {(c['type'] or 'TEXT').lower()}{''.join(marks)}")
         lines.append("}")

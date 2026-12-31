@@ -54,7 +54,7 @@ The home screen asks **"Qui ne se sent pas bien ?"** (Who is not feeling well?).
 
 1. On the home screen, press **Je me sens malade** under the person who is ill.
 2. **Before we start.** Sahti re-checks anything that may have changed, such as pregnancy or weight. Answer honestly; *"Je ne sais pas"* (I don't know) is treated as "yes" for safety.
-3. **Describe how you feel, in your own words** (optional). Write a sentence such as *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »*. Don't write names, addresses or phone numbers; Sahti removes them anyway. An illness, an allergy or a medicine that you write (*« je suis diabétique »*) counts for this result, and so does a temperature (*« 39,5 »*). Or press **Passer — posez-moi des questions** (Skip — ask me questions).
+3. **Describe how you feel, in your own words** (optional). Write a sentence such as *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »*. Don't write names, addresses or phone numbers. If you do, Sahti takes out the phone numbers, the email addresses and the first names it knows before it reads the sentence. An illness, an allergy or a medicine that you write (*« je suis diabétique »*) counts for this result, and so does a temperature (*« 39,5 »*). Or press **Passer — posez-moi des questions** (Skip — ask me questions).
 4. **Check what Sahti understood.** Untick anything that is wrong. Only the answers you leave ticked are used.
 5. **Answer the questions**, one at a time: **Oui / Non / Je ne sais pas**, or a number such as days. The first questions check for **danger signs**. A question that your answers already settle is not asked. You can go back one question at any time.
 6. Sahti stops when it is confident enough, and shows the result.
@@ -63,7 +63,7 @@ The home screen asks **"Qui ne se sent pas bien ?"** (Who is not feeling well?).
 |---|---|---|---|
 | ![Before we start](images/user-guide/04_before_start.jpg) | ![Own words](images/user-guide/05_own_words.jpg) | ![Confirm](images/user-guide/06_confirm_understood.jpg) | ![Question](images/user-guide/07_question.jpg) |
 
-If you lose the connection, your answers are saved: tap **Reprendre** (Resume) on the home screen and continue. A consultation left unfinished for **24 hours** expires, and the app tells you once.
+If you lose the connection, your answers are saved: tap **Reprendre** (Resume) on the home screen and continue. An answer that could not be sent was checked by nobody, so the app then shows **190** and **198**: if it is urgent, call and do not wait. A consultation left unfinished for **24 hours** expires, and the app tells you once. It is deleted 30 days later.
 
 ## 4. Danger notices
 

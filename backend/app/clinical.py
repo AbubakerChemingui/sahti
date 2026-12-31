@@ -184,7 +184,7 @@ class Snapshot:
 
 # Rule targets the rules engine applies (rules._rule_blocks). Anything else is refused at import:
 # a rule the engine does not understand would otherwise load and never block (fail closed).
-# TODO(abubaker): MEDICINE, AGE_ABOVE_MONTHS and SUBSTANCE are in the SRS §8.1 enum, but their
+# TODO(abubaker), issue #52 for SUBSTANCE: MEDICINE, AGE_ABOVE_MONTHS and SUBSTANCE are in the SRS §8.1 enum, but their
 # meaning is not specified yet (for MEDICINE: is targetValue a Medicine code or a MEDICATION term
 # code?). They stay refused until that is decided.
 RULE_TARGETS = {"ALLERGY_GROUP", "CONDITION", "MEDICINE_CLASS", "PREGNANT", "BREASTFEEDING", "AGE_BELOW_MONTHS",
@@ -253,9 +253,8 @@ def _check_danger_sign(snap: Snapshot, r: dict) -> None:
         raise BundleError(f"danger sign {code}: only an EMERGENCY sign can stop the consultation", column="stopsConsultation")
 
 
-# The files the engine reads. TODO(abubaker): SRS §8.7 also lists illness_defaults.csv, substances.csv
-# and names.csv, which no code uses yet, and does not list symptom_likelihoods.csv and
-# reader_keywords.csv, which the stand-in models need. Align the SRS list with this one.
+# The files the engine reads (SRS §8.7). substances.csv is still to come (OQ-17); symptom_likelihoods.csv and
+# reader_keywords.csv are for the stand-in models (ADR 0004).
 COLUMNS = {
     "manifest.csv": ("bundleName", "preparedBy", "reviewStatus", "reviewerName", "notes"),
     "settings.csv": ("key", "value"),
@@ -694,7 +693,7 @@ _STAGES = (
 
 def load_files(files: dict, version: str) -> Snapshot:
     """Parse and validate a bundle given as {file name: bytes}; raise BundleError listing every problem."""
-    # TODO(abubaker): §8.7 rule 10 (every illness has an URGENT danger sign on symptom duration with an N set
+    # TODO(abubaker), issue #53: §8.7 rule 10 (every illness has an URGENT danger sign on symptom duration with an N set
     # by the reviewer) is not checked: danger signs have no illness column, so "per illness" cannot be read from
     # the data yet. The demo has one global sign (DS_LONG_DURATION). Decide how a sign is tied to an illness.
     ld = _Loader(files)

@@ -94,6 +94,8 @@ def test_tc_obs_01_every_consultation_step_writes_one_event_with_its_trace_and_n
     [completed] = events(caplog, "consultation.completed")
     assert completed.fields["resultType"] == "ILLNESS" and completed.fields["screeningComplete"] is True
     assert completed.fields["illness"] == "COLD" and completed.fields["stopReason"]
+    shown = client.get(f"/api/v1/consultations/{cid}/result", headers=headers).json()["reasons"]
+    assert completed.fields["reasons"] == len(shown) >= 2   # FR-21: fewer than two would be seen in the logs
     requests = events(caplog, "request")
     assert requests and all({"endpoint", "status", "latencyMs", "traceId"} <= set(r.fields) for r in requests)
 
