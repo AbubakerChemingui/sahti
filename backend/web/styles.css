@@ -161,6 +161,8 @@ textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
 fieldset { border: 0; padding: 0; margin: var(--s5) 0 0; }
 legend { font-weight: 700; margin-bottom: var(--s2); padding: 0; }
 .error { color: var(--red); font-weight: 600; margin-top: var(--s2); min-height: 1px; }
+.urgent-help, .urgent-help span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.urgent-help a { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 64px; border: 1.5px solid var(--red); color: var(--red); font-weight: 700; text-decoration: none; }
 
 /* ---------- buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 20px; border-radius: 12px; border: 1.5px solid var(--blue); background: var(--blue); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; touch-action: manipulation; transition: background-color .15s, transform .1s; }
