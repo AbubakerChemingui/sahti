@@ -1,6 +1,6 @@
 # AI usage log
 
-Sahti is built AI-first: an AI assistant (Claude) did most of the drafting and the coding. The product owner, Abubaker, made every product and safety decision and reviewed the results. This log says what the AI did in each phase, what the human decided, and where the detailed records are.
+Sahti is built AI-first: an AI assistant (Claude) did most of the drafting and the coding. The product owner, Abubaker, made or accepted every product and safety decision and reviewed the results. This log says what the AI did in each phase, what the human decided, and where the detailed records are.
 
 | Phase | What the AI did | What the human did | Detailed record |
 |---|---|---|---|
@@ -56,6 +56,7 @@ The final-submission prompts are below. **Flag:** 🤖 = AI output used directly
 | F19 | "and make sure the data of the users is protected emails passwords medical records all of them and the user could reset his password after getting a verification by his email" | Attacked a copy of the database, then sealed what it gave away; password reset with a code by email | PR #63, ADR 0014 🤖 ✅ (attack repeated: nothing) |
 | F20 | "[…] check the whole app using the final report that you did later by 11 am i want the to be at its best." | Speed and load measured; `main.py` in modules; model card, accuracy and fairness; diagrams drawn from the code; typed weights | PRs #64 – #67, #69 🤖 ✅ (tests, measurements) |
 | F21 | "i want to submmit the work check everything before tou give it and make sure everything is on github and running perfectly without problems" | Installed a fresh copy as the README says, on Linux and on Windows; corrected outdated sentences; one PDF for the submission. The author accepted #68, which sends more people with an unknown illness to a doctor | PR #70 🤖 ✅ (CI on both systems) |
+| F22 | "Please verify everything." (spoken) | One wrong number found, on slide 4. The author accepted nine choices of the AI that still waited for him | PRs #72, #73 🤖 ✅ (tests, load test) |
 
 Prompts the AI wrote to itself (searches, test commands, scripts) are not prompts from the author and are not listed. Their results are in the commits and the report.
 

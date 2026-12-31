@@ -1,6 +1,6 @@
 # 12. Base model of the text reader: mmBERT-base
 
-- **Status:** Proposed. The owner must confirm it; then SDD ADR-04 and SRS OQ-07 are updated.
+- **Status:** Accepted (product owner, 2026-12-31, `I11-Q15`). It closes OQ-07.
 - **Date:** 2026-12-13
 
 ## Context

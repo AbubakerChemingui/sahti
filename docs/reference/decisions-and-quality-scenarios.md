@@ -6,7 +6,7 @@ created: 2026-11-03
 
 **Version:** 0.7 · **Date:** 2026-12-27 (v0.6: 2026-11-03) · **v0.7:** ADR-31 amended: a sign that can be fatal ends the consultation (`I10-Q6`, `I11-Q6`); password reset and sealed records (`I11-Q13`) · **v0.6:** product owner's own review (LOG round 7): ADR-31 danger notice without stopping (`I7-Q4`, against the analyst's recommendation), ADR-32 undo of the last answer; QAS-01′ and ASR-01 reworded; risk AR-8 · **v0.5:** fixes from *SDD — Evaluation Run 1* (EV1, `I6-Q0`): corrected scenarios QAS-01′, -05′, -06′, -09′, -12′ and a clarified QAS-03; ADR-19 – ADR-30 added; second rejected alternatives for ADR-07, ADR-16, ADR-18; ADR-06/ADR-07 status aligned with SRS PD-13/PD-16; TriageModel references replaced · **v0.4:** quality checklist applied (negative consequences on every ADR; ADR-14 – ADR-18 added; quality report updated) · **Companion to:** [SDD](SDD.md) v0.6 · **v0.3:** round 5 (ADR-13 database, trims, photos → v2) · **v0.2:** decisions of round 4 (LOG I4-Q1 – I4-Q5) recorded; C-1 and C-2 resolved.
 **Audience:** course instructor and jury (Labs 4–5) **[ASSUMPTION — audience not confirmed]**; secondarily the product owner deciding the open ADRs.
-**Decision this enables:** ADR-03, -04, -05, -10, -13 decided on 2026-11-03; photo feature → v2 (RE F-06). Earlier: the 4 open ADRs were decided on 2026-11-03 (ADR-03, ADR-04, ADR-05, ADR-10). Remaining: approve the Proposed decisions (§8 C-3) and choose the base model to fine-tune (OQ-07).
+**Decision this enables:** ADR-03, -04, -05, -10, -13 decided on 2026-11-03; photo feature → v2 (RE F-06). Earlier: the 4 open ADRs were decided on 2026-11-03 (ADR-03, ADR-04, ADR-05, ADR-10). Remaining: approve the Proposed decisions (§8 C-3). The base model to fine-tune (OQ-07) was chosen on 2026-12-31: mmBERT-base ([ADR 0012](../decisions/0012-text-reader-base-model.md)).
 
 **Labels.** **FACT** = stated in a source, cited as *document §section* (RE = [RE](RE.md) v0.4, SRS = [SRS](SRS.md) v0.4, SDD = [SDD](SDD.md) v0.6, EV1 = *SDD — Evaluation Run 1*, DR = *SDD — Design Review 1*, LOG = [Interview log](interview-log.md)). **INFERENCE** = my reasoning from facts. **ASSUMPTION** = unverified. **RECOMMENDATION** = my judgement. **[ESTIMATE]** = a number with its estimation method stated. **[UNKNOWN]** = no source; the resolution is named.
 
@@ -23,7 +23,7 @@ created: 2026-11-03
 **Inputs:** RE v0.4, SRS v0.4, SDD v0.6, DR, EV1, LOG (rounds 1–7), the Lab 4 and Lab 5 documents.
 **Gaps:**
 - No ASR catalogue exists in the course material or the project; §3 is **derived** (INFERENCE).
-- No measured inference speed, size or accuracy for any candidate model: base model not chosen (SRS §19.6, OQ-07). Every latency number below is an [ESTIMATE].
+- When this was written, no candidate model had been measured (SRS §19.6, OQ-07), so every latency number below is an [ESTIMATE]. The text readers were measured on 2026-12-13 ([ADR 0012](../decisions/0012-text-reader-base-model.md)).
 - Decisions D-1 and D-2: answered 2026-11-03 (ADR-03, ADR-04).
 - Hosting (OQ-08) is open; sign-up method decided (ADR-17), password reset by a code from any mailbox (`I11-Q13`).
 
@@ -418,7 +418,7 @@ Status: **Accepted** = decided by the stakeholder (cited); **Proposed** = design
 **Risks:**
 | ID | Risk | Evidence | Mitigation |
 |---|---|---|---|
-| AR-1 | Model latency unknown; ADR-03 may still miss NFR-02a | No benchmark (SRS OQ-07) | Benchmark the base model first; budget per step |
+| AR-1 | Latency of the trained classifier unknown; ADR-03 may still miss NFR-02a | No benchmark of it yet (the text reader takes 38 ms per description, [ADR 0012](../decisions/0012-text-reader-base-model.md)) | Benchmark the classifier first; budget per step |
 | AR-2 | Model + database + backend exceed ~6 GB free disk | RE C-08; model size [UNKNOWN] | Small quantised model; disk budget ≤ 2 GB for the model [RECOMMENDATION] |
 | AR-3 | Danger lexicon misses paraphrases, dialect or Latin-script spellings | ADR-07; EV1 P5 | Mandatory screening questions before any result (ADR-19, SRS FR-47); dialect/Arabizi detection terms [Approved `I6-Q7`]; v2 OR-model trigger |
 | AR-4 | Synthetic training data does not match real phrasing | RE R-10 | Report as limitation; precision measured per language |
@@ -543,12 +543,12 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 ---
 
 ## 11. What to do next
-1. Choose the base model to fine-tune for reading French and MSA text (OQ-07) — method and candidates in [Model selection](model-selection-text-reader.md); measure its speed and size.
+1. Done 2026-12-31: base model to fine-tune for reading French and MSA text (OQ-07), mmBERT-base. Method in [Model selection](model-selection-text-reader.md); speed and size in [ADR 0012](../decisions/0012-text-reader-base-model.md).
 2. Approve or change the remaining Proposed decisions (§8 C-3).
 3. Done 2026-11-03: SRS PD-06, §10.1/§10.2, RE AI-19 and the coding context updated to match ADR-03/ADR-04; decisions recorded in SDD v0.3.
 4. Build EV1 experiment 1 first: orchestrator tests showing no RESULT without screening and no API-28 with a pending confirmation (*SDD — Evaluation Run 1* §4).
 
-**What is missing to make this final:** your answers to step 1; a benchmark of the chosen base model (latency, size), which turns every [ESTIMATE] in ADR-03/ADR-04/C-2 into a measurement.
+**What is missing to make this final:** the same measurements for the trained classifier, which turn the last [ESTIMATE]s in ADR-03/ADR-04/C-2 into measurements.
 
 ---
 
@@ -567,7 +567,7 @@ FACT: owners, lifecycle and retention are specified in SRS §8.3, §8.4, §8.6. 
 
 **Assumptions:** jury audience; per-call model time 20–50 ms; ~100 bank questions × 3 answer values; target users' phones are modest; Flutter RTL support adequate (not verified).
 
-**Open questions:** OQ-07 (base model for text reading), OQ-08 (hosting), OQ-12 (legal); Proposed decisions in §8 C-3.
+**Open questions:** OQ-08 (hosting), OQ-12 (legal); Proposed decisions in §8 C-3.
 
 **Top 3 ways this could be wrong**
 1. Per-call latency is off by an order of magnitude, which would change ADR-03 and ADR-05.

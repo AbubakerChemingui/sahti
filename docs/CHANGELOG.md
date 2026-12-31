@@ -11,6 +11,7 @@ Categories: **Added**, **Changed**, **Fixed**, **Removed**.
 - **Corrected on the slides:** slide 4 gave 86 % for the sore throat; the app and slide 3 give 88 %. Slide 12 and the refactoring report say on which day the complexity was measured, and what it is today.
 - **Corrected in the design decisions:** the four signs of `I11-Q6` were accepted on 27 December, but ADR-31 still said "owner to confirm".
 - **Changed:** the six pictures of the user guide with a date or a last button come from the final version.
+- **By the author (2026-12-31):** he accepted the nine choices of the AI that still waited for him (`I9-Q2`, `I9-Q3`, `I10-Q3`, `I10-Q5`, `I11-Q1`, `I11-Q3`, `I11-Q8`, `I11-Q9`, `I11-Q11`), and chose mmBERT-base as the text reader to train later (`I11-Q15`, [ADR 0012](decisions/0012-text-reader-base-model.md)). The honesty statement, the ethics page, the AI log and slide 13 say that he "made or accepted" the decisions, because the AI proposed some of them.
 
 ### Final check before the submission (2026-12-29)
 

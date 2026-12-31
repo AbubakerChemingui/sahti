@@ -1,6 +1,6 @@
 # 13. Cover the 20 illnesses with a second DRAFT data version
 
-- **Status:** Accepted for the scope (`I9-Q1`). Two engine choices wait for the owner's confirmation (`I9-Q2`, `I9-Q3`).
+- **Status:** Accepted (`I9-Q1`). The owner accepted the two engine choices, `I9-Q2` and `I9-Q3`, on 2026-12-31.
 - **Date:** 2026-12-22
 
 ## Context

@@ -59,7 +59,7 @@
 - **Why Kanban and not Scrum?**
   I'm a team of one. Scrum's roles and ceremonies assume a team. Priorities changed after each review, and the course deadlines were fixed milestones. Small PRs with CI gates give the control a team review would (proposal §6).
 - **How did you use AI to build it, and how did you check it?**
-  - Claude was the analyst, the designer and the main coder. I made every decision, and they're recorded with IDs.
+  - Claude was the analyst, the designer and the main coder. I made or accepted every decision. Each has an ID in the interview log, which says which ones the AI proposed.
   - It was checked by tests first; the safety suite gates data activation.
   - Each PR passes CI, and I tried it in a real browser. That browser run-through caught a real bug: the keyword reader read "je ne tousse pas" as "cough: yes".
   - Everything is in the [AI usage log](../ai-usage-log.md).

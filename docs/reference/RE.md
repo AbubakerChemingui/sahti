@@ -92,7 +92,7 @@ Source: `K1`, `K3`, `I1-Q1`, `I1-Q3`, `I1-Q4`, `I1-Q12`, `I1-Q13`; regulators an
 - **Clinical reviewer** (pharmacist or doctor): validates that data offline; never logs in to the app in this version (`ASM-03`).
 
 **External systems**
-- **AI service:** runs the symptom interview and illness classification. Must cost nothing (`I1-Q12`). Hosted or local — open (`OQ-07`).
+- **AI service:** runs the symptom interview and illness classification. Must cost nothing (`I1-Q12`). It runs on the project's own server (`I4-Q3`).
 - **Hosting / database service:** stores accounts, profiles and history (`I1-Q8`). Must cost nothing.
 
 **External organisations / services**
@@ -504,7 +504,7 @@ Analyst assumptions from v0.1 and their status after the stakeholder review of 2
 | OQ-04 | Which source will be used for natural remedies? (Definition **resolved** `I5-Q5`: herbal products plus home care such as rest, fluids, steam, gargles.) | FR-31, FR-32 |
 | OQ-05 | What is the exact danger-sign list, and which signs are "emergency" versus "see a doctor soon"? | FR-17, FR-18 |
 | OQ-06 | Is 60 % the right confidence threshold? | FR-22, BR-11 |
-| OQ-07 | Which base model to fine-tune for reading own-words text (candidates mmBERT-base and XLM-R-base, chosen by a bake-off — [Model selection](model-selection-text-reader.md))? *Where it runs is decided: the project's own server (`I4-Q3`).* | AI-16, AI-18, AI-19, NFR-01 |
+| OQ-07 | Which base model to fine-tune for reading own-words text? **Resolved on 2026-12-31: mmBERT-base**, which won the bake-off against XLM-R-base ([Model selection](model-selection-text-reader.md), [ADR 0012](../decisions/0012-text-reader-base-model.md)). *Where it runs is decided: the project's own server (`I4-Q3`).* | AI-16, AI-18, AI-19, NFR-01 |
 | OQ-08 | Which free hosting and database will store health data securely? | NFR-04, NFR-07, NFR-24 |
 | OQ-09 | How does the app confirm that a user is actually the parent of a child profile? Is a self-declaration enough? | FR-07 |
 | OQ-10 | How long are consultations kept, and is there an automatic deletion period? | FR-35, NFR-22 |

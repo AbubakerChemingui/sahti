@@ -13,7 +13,7 @@ thresholds and is deployed (ADR-04).
 | 2. Split, test set frozen (AI-12) | ✅ Frozen on 2026-12-13, before any training. Test SHA-256 `8e616f9bdd96d7f9a01b75251d0abad251921cb5817260167f79fe11862472f2` |
 | Baseline | ✅ The app's keyword reader, measured on the same test set (below) |
 | 3–5. Train both candidates and measure them | ✅ Run on 2026-12-13 on a 4-core CPU (results below; `results/`). [`bakeoff.ipynb`](bakeoff.ipynb) repeats it on a free GPU |
-| 6–7. Decision; ADR-04; close OQ-07 | 🟡 By the rule, **mmBERT-base**. Proposed in [ADR 0012](../../docs/decisions/0012-text-reader-base-model.md), waiting for the owner's confirmation |
+| 6–7. Decision; ADR-04; close OQ-07 | ✅ By the rule, **mmBERT-base**; accepted by the owner on 2026-12-31 ([ADR 0012](../../docs/decisions/0012-text-reader-base-model.md)) |
 
 ## Files
 
