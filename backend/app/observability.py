@@ -7,7 +7,7 @@ are kept as long as the logs.
 An event carries only the fields in FIELDS: codes, counts, hashes and versions. Never a user id or its hash, so
 results cannot be grouped per person (EV1 F-05), and never an email, a name, an answer value or free text (NFR-09).
 
-TODO(abubaker): NFR-OBS-02 keeps the metrics viewable for 30 days. Where the logs are kept, and how an alert reaches
+TODO(abubaker), issue #59: NFR-OBS-02 keeps the metrics viewable for 30 days. Where the logs are kept, and how an alert reaches
 someone, depends on the host (OQ-08).
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ FIELDS = frozenset({
     # what the §15.2 metrics need
     "step", "pendingStep", "newSigns", "dangerLevel", "questions", "stopReason", "screeningComplete", "language",
     "illness", "confidence", "prescription", "noSafeMedicine", "excluded", "uncodedItems", "converted", "fallback",
-    "dangerWords", "confirmed", "rejected", "dangerConfirmation", "prescriptionIllnesses", "exclusionReasons",
+    "dangerWords", "confirmed", "rejected", "dangerConfirmation", "prescriptionIllnesses", "exclusionReasons", "reasons",
 })
 
 

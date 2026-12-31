@@ -28,7 +28,7 @@ Before this change the request log line was plain text, and a consultation step 
      - result type and the danger level it was shown under;
      - number of questions and stop reason;
      - whether the FR-47 screening set was complete (`screeningComplete`);
-     - the illness code and confidence (the classifier output §15.5 allows);
+     - the illness code and confidence (the classifier output §15.5 allows), and how many reasons were shown (FR-21);
      - prescription flag and the illnesses whose pattern matched, `noSafeMedicine`, and the exclusions as reason codes: the rule's code (`CR1`, `RR1`…), `SAME_INGREDIENT` or `UNCODED_ITEM`. The codes stay out of the API reply, which keeps its reason text.
    - `consultation.abandoned` (expiry) and `consultation.result_failed` (E-SYS-003).
    - A request answered from its Idempotency-Key writes no step event, so nothing is counted twice.

@@ -52,6 +52,7 @@ def completed_event(state: dict, snap: Snapshot, common: dict) -> None:
         questions=sum(1 for e in state["log"] if e["source"] == "BUTTON"), stopReason=state.get("stopReason"),
         screeningComplete=cons.screening_complete(snap, state), language=state["language"],
         illness=result["group"][0] if result["group"] else None, confidence=cls.get("confidence"),
+        reasons=len(cls["reasons"]) if "reasons" in cls else None,
         prescription=rec.get("prescriptionMayBeNeeded"), noSafeMedicine=rec.get("noSafeMedicine"),
         prescriptionIllnesses=(rules.prescription_illnesses(snap, result["group"], state["answers"])
                                if rec.get("prescriptionMayBeNeeded") else None),
