@@ -34,7 +34,7 @@ This page maps every item of the course's submission checklist and grading rubri
 
 ## 3. Before you submit (author's checklist)
 
-- [ ] Confirm or reject [ADR 0012](../decisions/0012-text-reader-base-model.md) (base model of the text reader).
+- [x] [ADR 0012](../decisions/0012-text-reader-base-model.md) confirmed: mmBERT-base is the model to train as text reader (31 December).
 - [x] [Ethics reflection](../ethics-ai-reflection.md) read and approved, §4 *What I learned* written (30 December).
 - [x] Proposal §6 (methodology) and §7 (estimates) checked (30 December).
 - [ ] Sign the [academic honesty statement](academic-honesty-statement.md); scan it or sign it as a PDF.

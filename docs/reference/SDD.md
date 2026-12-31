@@ -1035,7 +1035,7 @@ Sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them 
 | SDD skeleton (Sections 1–2) | §1 – §2 (full SDD delivered) |
 
 ### 9.3 Open design decisions
-OQ-07 base model to fine-tune (method: [Model selection](model-selection-text-reader.md)) · OQ-08 hosting · ~~OQ-13 remainder~~ resolved: any mailbox (`I11-Q13`) · **Decided:** photos in v2 (F-06, `I5-Q8`); still-likely 90 % (`I5-Q9`). **Decided 2026-11-03:** D-1 → ADR-03 (a); D-2 → ADR-04 (fine-tuned converter + trained classifier); model on own server (ADR-05); Flutter (ADR-10). Still open: OQ-07 (which base model to fine-tune for reading text).
+~~OQ-07 base model~~ resolved on 2026-12-31: mmBERT-base ([Model selection](model-selection-text-reader.md)) · OQ-08 hosting · ~~OQ-13 remainder~~ resolved: any mailbox (`I11-Q13`) · **Decided:** photos in v2 (F-06, `I5-Q8`); still-likely 90 % (`I5-Q9`). **Decided 2026-11-03:** D-1 → ADR-03 (a); D-2 → ADR-04 (fine-tuned converter + trained classifier); model on own server (ADR-05); Flutter (ADR-10).
 
 ---
 
@@ -1061,4 +1061,4 @@ OQ-07 base model to fine-tune (method: [Model selection](model-selection-text-re
 2. The danger-word lexicon misses real phrasings, leaving typed danger signs to the button questions only.
 3. Clinical reviewers ask for rules the data model cannot express (e.g. combinations of conditions), requiring changes to `SafetyRule`.
 
-**What is missing to make it final:** a model benchmark (OQ-07); a clinical reviewer's first look at the data model (OQ-01).
+**What is missing to make it final:** a clinical reviewer's first look at the data model (OQ-01).

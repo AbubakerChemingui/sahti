@@ -5,7 +5,7 @@ The full requirements and design, kept up to date with the code. The short versi
 | File | What it is | Version |
 |---|---|---|
 | [RE.md](RE.md) | Requirements elicitation (needs, FR/NFR/AI/BR, use cases, risks) | 0.5 |
-| [interview-log.md](interview-log.md) | Every decision, round by round (1 – 11), cited as `I1-Q1` … `I11-Q14` | — |
+| [interview-log.md](interview-log.md) | Every decision, round by round (1 – 11), cited as `I1-Q1` … `I11-Q15` | — |
 | [SRS.md](SRS.md) | Software requirements and system specification: functions, APIs, data model, errors, tests, acceptance criteria | 0.5 |
 | [SDD.md](SDD.md) | Software design document (IEEE 1016 style): architecture, classes, sequences, patterns, traceability, review log | 0.7 |
 | [decisions-and-quality-scenarios.md](decisions-and-quality-scenarios.md) | ADR-01 – ADR-32, quality-attribute scenarios, risks | 0.7 |

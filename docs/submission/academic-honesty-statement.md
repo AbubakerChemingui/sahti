@@ -8,7 +8,7 @@
 
 I, the undersigned, declare that:
 
-1. **Sole authorship of the decisions.** Sahti is an individual project. I made every product, scope and safety decision. Each one is recorded with an ID in `docs/reference/interview-log.md`.
+1. **Sole authorship of the decisions.** Sahti is an individual project. I made or accepted every product, scope and safety decision. Each one is recorded with an ID in `docs/reference/interview-log.md`, which says which ones the AI proposed.
 2. **AI use is disclosed.** As this AI-first course allows and asks, I used an AI assistant (Claude, by Anthropic) to draft documents, diagrams, code, tests and slides. Where and how it was used is recorded in:
    - `docs/ai-usage-log.md` (by phase, with prompts and flagged outputs);
    - `docs/assignments/lab4-ai-first-coding/prompt_log.md` (verbatim prompts);

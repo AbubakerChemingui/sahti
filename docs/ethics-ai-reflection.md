@@ -13,7 +13,7 @@ AI was used in two different places, and they need different ethics.
 - the SRS and SDD;
 - the UML diagrams, the code, the tests, the refactors and most of the documentation.
 
-I made every product and safety decision, and I reviewed the results. Every decision is recorded with an ID in the [interview log](reference/interview-log.md), and the [AI usage log](ai-usage-log.md) says, phase by phase, what the AI produced and what I decided. Every PR has an "AI assistance used" section.
+I made or accepted every product and safety decision, and I reviewed the results. Every decision is recorded with an ID in the [interview log](reference/interview-log.md), which says which ones the AI proposed, and the [AI usage log](ai-usage-log.md) says, phase by phase, what the AI produced and what I decided. Every PR has an "AI assistance used" section.
 
 **Inside the product.** Sahti's AI only does two jobs:
 - it reads the user's own words into yes/no answers, which the user must confirm;

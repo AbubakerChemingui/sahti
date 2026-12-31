@@ -1,10 +1,11 @@
 """Own-words text reader (SRS FR-41, AI-CAP-00) — MVP stand-in.
 
-The design's text reader is a fine-tuned multilingual encoder (ADR-04), chosen by a bake-off
-that has not run yet (OQ-07). Until then this **rule-based keyword reader** (the "rule-based
-baseline" of AI-06) fills the same interface: text in, yes/no labels for question-bank
-questions out, each one confirmed by the user before use. It can only output codes of the
-active question bank; it never names a medicine, dose or remedy.
+The design's text reader is a fine-tuned multilingual encoder (ADR-04). The bake-off chose mmBERT-base
+(ADR 0012), but trained on the few draft descriptions it finds less than this **rule-based keyword
+reader** (the "rule-based baseline" of AI-06), which keeps its place until enough descriptions exist.
+Same interface: text in, yes/no labels for question-bank questions out, each one confirmed by the user
+before use. It can only output codes of the active question bank; it never names a medicine, dose or
+remedy.
 """
 from __future__ import annotations
 
