@@ -2,8 +2,8 @@
 
 > An app that helps adults in Tunisia handle the 20 most common minor illnesses for themselves or their children. It shows natural remedies first, then safe over-the-counter medicines with exact doses, and refers to a doctor whenever something is serious or unclear.
 
-**Team:** Abubaker ([@AbubakerChemingui](https://github.com/AbubakerChemingui)) — solo project: product owner and developer
-**Course:** CS 488 — AI-First Software Engineering, MUST University
+**Team:** Abubaker ([@AbubakerChemingui](https://github.com/AbubakerChemingui)) — solo project: product owner and developer<br>
+**Course:** CS 488 — AI-First Software Engineering, MUST University<br>
 **Status:** 🚧 MVP ready for the course demo. It runs as a web app with **DRAFT demo data for 20 common illnesses — not for real use**. The Flutter app, the trained models and pharmacist-reviewed data come next ([backlog](docs/backlog.md)).
 
 ---
@@ -14,9 +14,9 @@ People with a minor illness often pick medicines without checking them against t
 
 The AI has two jobs: it reads the user's own words, and it estimates the illness and chooses the next question. **It never chooses a medicine or a dose.** Today both jobs are done by simple versions, a keyword reader and a naive-Bayes classifier, [measured here](docs/responsible-ai.md#2-measurements). They have the same interfaces as the trained models planned next ([milestone M6](https://github.com/AbubakerChemingui/sahti/milestone/3)).
 
-| In your own words | The result | A sign that can be fatal |
-|---|---|---|
-| <img src="docs/images/user-guide/05_own_words.jpg" alt="The person describes the problem in French" width="230"> | <img src="docs/images/user-guide/08_result.jpg" alt="Sore throat, with the confidence, the reasons, natural remedies, then medicines with the dose" width="230"> | <img src="docs/images/user-guide/11_danger_notice.jpg" alt="Red screen with 190 and 198, and no medicine" width="230"> |
+| In your own words | The likely cause, and why | The exact dose | A sign that can be fatal |
+|---|---|---|---|
+| <img src="docs/images/user-guide/05_own_words.jpg" alt="The person describes the problem in French" width="175"> | <img src="docs/images/readme/result.jpg" alt="Sore throat, with the confidence and the reasons, then natural remedies" width="175"> | <img src="docs/images/readme/medicines.jpg" alt="Medicines without a prescription, with the dose, the times of the day and the maximum number of days" width="175"> | <img src="docs/images/readme/danger.jpg" alt="Red screen with 190 and 198, and no medicine" width="175"> |
 
 Every screen, in French and Arabic: [user guide](docs/user-guide.md).
 
