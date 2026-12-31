@@ -46,7 +46,7 @@ def test_the_sequence_diagrams_only_call_endpoints_of_the_api():
     known = {(method.upper(), re.sub(r"\{\w+\}", "{id}", path)) for path, item in contract.items() for method in item}
     called = set()
     for name in ("d5_seq_consult", "d6_seq_ownwords", "d7_seq_data"):
-        called |= set(re.findall(r"\b(GET|POST|PUT|PATCH|DELETE) (/[\w/{}-]+)", (DIAGRAMS / "src" / f"{name}.mmd").read_text(encoding="utf-8")))
+        called |= set(re.findall(r"\b(GET|POST|PUT|PATCH|DELETE) (/[\w/{}-]+)", (DIAGRAMS / "src" / f"{name}.puml").read_text(encoding="utf-8")))
     assert len(called) >= 6
     for method, path in called:   # the diagrams shorten a path: "POST /answers" is …/consultations/{id}/answers
         assert any(m == method and p.endswith(path) for m, p in known), (method, path)

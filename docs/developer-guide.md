@@ -8,8 +8,9 @@ Everything a developer needs to work on Sahti's backend and web client: architec
 | set up from scratch, troubleshoot | [setup.md](setup.md) |
 | understand the system | [architecture.md](architecture.md), then [reference/SDD.md](reference/SDD.md) |
 | see the diagrams | [diagrams/README.md](diagrams/README.md) |
-| know why something is the way it is | [decisions/](decisions/) (ADR 0001 – 0013) |
-| call the API | [api/openapi.json](api/openapi.json) or http://127.0.0.1:8001/docs |
+| know why something is the way it is | [decisions/](decisions/) (ADR 0001 – 0014) |
+| call the API | [api/README.md](api/README.md), or http://127.0.0.1:8001/docs on a running server |
+| put it on a server | [deployment.md](deployment.md) |
 | know what a requirement says | [reference/SRS.md](reference/SRS.md) (FR / NFR / AI / BR / SEC IDs) |
 | open a PR | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
@@ -45,7 +46,7 @@ More pictures, and where each class of the design ended up: [diagrams](diagrams/
 | `backend/app/observability.py` | Infrastructure | Structured events without personal data; metrics report |
 | `backend/app/admin_cli.py` | Tool | Command line for the administrator (import, activate, audit) |
 
-**The rule that shapes everything:** the AI module returns only question codes and probabilities. Medicines, doses and remedies come from `rules.py`, from validated data. Illnesses, questions, danger signs, medicines, doses and thresholds are **data** (`backend/clinical_data/<bundle>/*.csv`), never code.
+**The rule that shapes everything:** the AI module returns only question codes and probabilities. Medicines, doses and remedies come from `rules.py`, which reads them in the clinical data. Illnesses, questions, danger signs, medicines, doses and thresholds are **data** (`backend/clinical_data/<bundle>/*.csv`), never code.
 
 ## 2. Setup
 
@@ -57,7 +58,7 @@ pip install -r requirements-dev.txt                    # app + ruff + coverage
 uvicorn app.main:app --reload --app-dir backend --port 8001
 ```
 
-Environment variables are listed in [`.env.example`](../.env.example). The defaults are safe for local work. A public deployment (`SAHTI_PUBLIC_DEPLOYMENT=true`) refuses to start with the demo secrets and refuses DRAFT clinical data.
+Environment variables are listed in [`.env.example`](../.env.example). The defaults are safe for local work. A public deployment (`SAHTI_PUBLIC_DEPLOYMENT=true`) refuses to start with the demo secrets and refuses DRAFT clinical data ([deployment.md](deployment.md)).
 
 **Demo accounts and credentials.** No account is seeded and no secret is in the repo.
 - **User:** sign up in the app with any email; nothing is sent.
@@ -117,7 +118,7 @@ The OpenAPI contract has its own test: `test_openapi_contract.py` fails while `d
 
 - **Change an endpoint:**
   1. edit its module in `backend/app/routes/`, and `schemas.py` / `responses.py` if needed;
-  2. run `python scripts/export_openapi.py`;
+  2. run `python scripts/export_openapi.py`, and for a new endpoint add its row to `docs/api/README.md` (a test compares them);
   3. add tests;
   4. update `docs/CHANGELOG.md`.
 - **Change clinical data:**
@@ -131,7 +132,7 @@ The OpenAPI contract has its own test: `test_openapi_contract.py` fails while `d
   2. read what it shows with `read()`: a reply is dropped when another screen was asked for meanwhile, so the last button pressed wins;
   3. when it cannot be read, end with `notOpened(ex)`: it says so and offers to try again;
   4. write every text in French and Arabic, and add a browser test.
-- **Change a diagram of the design:** edit its source in `docs/diagrams/src/` (`.mmd` or `.puml`) and the embedded copy in the SDD or `architecture.md`. Then run `scripts/render_diagrams.sh` and commit the PNG.
+- **Change a diagram of the design:** edit its source in `docs/diagrams/src/` (PlantUML), run `scripts/render_diagrams.sh`, and commit the source with its PNG. The documents show the PNG.
 - **Record a decision:** copy `docs/decisions/TEMPLATE.md` to the next number.
 - **Update the user-guide screenshots:** see the header of `scripts/capture_user_guide.js`.
 
@@ -140,5 +141,5 @@ The OpenAPI contract has its own test: `test_openapi_contract.py` fails while `d
 - **Branches:** `feat/`, `fix/`, `docs/`, `chore/`, `refactor/`.
 - **Commits:** Conventional Commits, one logical change each.
 - **PRs:** fill in the template, including the **"AI assistance used"** section, and keep each PR to one concern. Details: [CONTRIBUTING.md](../CONTRIBUTING.md).
-- Sahti is a one-person project, so each PR gets a self-review against the checklist, done after a break.
-- AI-written code is reviewed like a teammate's: you must be able to explain every line at the defense. The AI's share of the work is logged in [ai-usage-log.md](ai-usage-log.md).
+- Sahti is a one-person project, so there is no second reviewer. The checklist of the template, the tests and the three CI jobs take that place.
+- AI-written code belongs to the author of the project: he must be able to explain every line at the defense. The AI's share of the work is logged in [ai-usage-log.md](ai-usage-log.md).

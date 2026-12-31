@@ -1,0 +1,115 @@
+@startuml d4_clinical
+' Class diagram of the clinical data, read only while the app runs (SDD §3.1 c).
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+skinparam nodesep 22
+skinparam ranksep 60
+
+class ClinicalDataSnapshot {
+  +version : int
+  +reviewStatus : ReviewStatus
+  +settings : Settings
+  +illness(code) : Illness
+  +questions() : List<Question>
+  +medicinesFor(illness) : List<Medicine>
+  +rulesFor(subject) : List<SafetyRule>
+}
+class Illness {
+  +code : String
+  +labelFr : String
+  +labelAr : String
+  +rank : int
+}
+class Question {
+  +code : String
+  +answerType : AnswerType
+  +textFr : String
+  +textAr : String
+}
+class DangerSign {
+  +code : String
+  +level : Level
+  +condition : Condition
+  +confirmationQuestionCode : String
+  +stopsConsultation : bool
+  +matches(answers, profile) : bool
+}
+class DangerTerm {
+  +phrase : String
+  +language : Language
+}
+class Medicine {
+  +code : String
+  +activeIngredients : List
+  +medicineClass : String
+  +otc : bool
+}
+class DoseRule {
+  +age : AgeRange
+  +weight : WeightRange
+  +doseQuantity : decimal
+  +doseUnit : DoseUnit
+  +timesPerDay : int
+  +moments : List<Moment>
+  +maxDays : int
+  +matches(age, weight) : bool
+  +render(language, medicine) : String
+}
+interface SafetyRule <<interface>> {
+  +appliesTo(item, profile) : bool
+  +reason(language) : String
+}
+class ContraindicationRule
+class RemedyRule
+class NaturalRemedy {
+  +code : String
+  +instructionsFr : String
+  +instructionsAr : String
+}
+class PrescriptionPattern {
+  +code : String
+  +condition : Condition
+  +matches(answers, profile) : bool
+}
+class ScreeningQuestion {
+  +illnessCode : String
+  +questionCode : String
+  +order : int
+}
+class RuleFactory {
+  +fromCsvRow(row) : SafetyRule
+}
+
+ClinicalDataSnapshot "1" *-- "1..*" Illness
+ClinicalDataSnapshot "1" *-- "1..*" Question
+Illness "1" --> "0..*" DangerSign
+Illness "1" --> "1..*" ScreeningQuestion
+Illness "*" --> "*" Medicine : treated by
+Illness "*" --> "*" NaturalRemedy : eased by
+Illness "1" --> "0..*" PrescriptionPattern
+Question <-- ScreeningQuestion
+DangerSign "1" *-- "0..*" DangerTerm
+Medicine "1" *-- "1..*" DoseRule
+Medicine <-- ContraindicationRule
+NaturalRemedy <-- RemedyRule
+ContraindicationRule ..|> SafetyRule
+RemedyRule ..|> SafetyRule
+SafetyRule <.[norank]. RuleFactory : creates
+RemedyRule -[hidden]-> RuleFactory
+@enduml

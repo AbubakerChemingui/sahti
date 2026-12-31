@@ -29,8 +29,8 @@ def test_ai_11_what_the_page_says_fits_the_numbers():
         [g["macroF1"] for g in part["bySex"].values()], [g["macroF1"] for g in part["byAge"].values()])]
     gaps.append(abs(languages["endToEnd"]["fr estimated"]["macroF1"] - languages["endToEnd"]["ar estimated"]["macroF1"]))
     assert 0.01 < max(gaps) < 0.025 and "the largest gap in macro-F1 is 2 points" in PAGE
-    fewer = languages["reading"]["fr all"]["recall"] - languages["reading"]["ar all"]["recall"]
-    assert 4 < fewer < 6 and "It finds 5 % fewer of the answers" in PAGE
+    found = {language: round(languages["reading"][f"{language} all"]["recall"]) for language in ("fr", "ar")}
+    assert f"It finds {found['ar']} % of the answers in them and {found['fr']} % in French" in PAGE
     assert good["byIllness"]["COLD"]["right"] < 50 and "Fewer than half of the simulated colds" in PAGE
     missed = 100 - good["outOfScope"]["referred"] - good["outOfScope"]["uncertain"]
     assert 13 < missed < 16 and "One person out of seven is told one of the twenty" in PAGE

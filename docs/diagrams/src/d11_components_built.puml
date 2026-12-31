@@ -1,0 +1,130 @@
+@startuml d11_components_built
+' Component diagram of the code as built. Written by scripts/uml_from_code.py, not by hand.
+' An arrow means "imports". Most arrows that a longer path already implies are left out,
+' and so are the arrows to the modules used nearly everywhere: clock.py, errors.py, responses.py, schemas.py.
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam database {
+  BackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+skinparam nodesep 10
+skinparam ranksep 18
+component "Web client\nbackend/web/app.js" as browser
+component "Command line\nadmin_cli.py" as tool
+package "API" as g0 {
+  component "main.py" as m_main
+  component "routes/account.py" as m_routes_account
+  component "routes/profiles.py" as m_routes_profiles
+  component "routes/consultations.py" as m_routes_consultations
+  component "routes/admin.py" as m_routes_admin
+  component "routes/web.py" as m_routes_web
+  component "gates.py" as m_gates
+  component "middleware.py" as m_middleware
+  component "errors.py" as m_errors
+  component "schemas.py" as m_schemas
+  component "responses.py" as m_responses
+}
+package "Application" as g1 {
+  component "state.py" as m_state
+  component "store.py" as m_store
+  component "profiles.py" as m_profiles
+  component "clinical_service.py" as m_clinical_service
+  component "audit.py" as m_audit
+  component "events.py" as m_events
+}
+package "Domain core: no AI" as g2 {
+  component "engine/consultation.py" as m_engine_consultation
+  component "engine/danger.py" as m_engine_danger
+  component "engine/rules.py" as m_engine_rules
+  component "engine/safety_suite.py" as m_engine_safety_suite
+  component "clinical.py" as m_clinical
+}
+package "AI: reads text, estimates illnesses" as g3 {
+  component "engine/reader.py" as m_engine_reader
+  component "engine/classifier.py" as m_engine_classifier
+  component "engine/model_registry.py" as m_engine_model_registry
+  component "terms.py" as m_terms
+}
+package "Infrastructure" as g4 {
+  component "db.py" as m_db
+  component "vault.py" as m_vault
+  component "security.py" as m_security
+  component "limits.py" as m_limits
+  component "mailer.py" as m_mailer
+  component "config.py" as m_config
+  component "clock.py" as m_clock
+  component "observability.py" as m_observability
+}
+database "sahti.db" as database
+database "clinical_data\n(CSV, DRAFT)" as data
+component "Email server, or\nthe folder outbox" as mail <<external>>
+m_clinical --> m_engine_danger
+m_clinical --> m_terms
+m_clinical_service --> m_audit
+m_clinical_service --> m_db
+m_clinical_service --> m_engine_model_registry
+m_clinical_service --> m_engine_safety_suite
+m_config --> m_db
+m_engine_classifier --> m_clinical
+m_engine_consultation --> m_engine_classifier
+m_engine_consultation --> m_engine_danger
+m_engine_consultation --> m_engine_reader
+m_engine_consultation --> m_engine_rules
+m_engine_reader --> m_clinical
+m_engine_rules --> m_clinical
+m_engine_safety_suite --> m_engine_consultation
+m_events --> m_observability
+m_events --> m_state
+m_gates --> m_limits
+m_gates --> m_state
+m_mailer --> m_config
+m_main --> m_routes_account
+m_main --> m_routes_admin
+m_main --> m_routes_consultations
+m_main --> m_routes_profiles
+m_main --> m_routes_web
+m_middleware --> m_observability
+m_middleware --> m_state
+m_profiles --> m_engine_consultation
+m_routes_account --> m_gates
+m_routes_admin --> m_gates
+m_routes_admin --> m_middleware
+m_routes_consultations --> m_gates
+m_routes_consultations --> m_profiles
+m_routes_consultations --> m_store
+m_routes_profiles --> m_gates
+m_routes_profiles --> m_profiles
+m_routes_profiles --> m_store
+m_routes_web --> m_state
+m_state --> m_clinical_service
+m_state --> m_mailer
+m_state --> m_security
+m_state --> m_vault
+m_store --> m_events
+m_vault --> m_db
+browser --> m_main : /api/v1
+tool --> m_main : /api/v1/admin
+m_db --> database
+m_clinical --> data
+m_mailer --> mail
+@enduml

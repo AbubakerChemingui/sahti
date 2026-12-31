@@ -1,9 +1,9 @@
 # Sahti-صحتي
 
-> An Android app that helps adults in Tunisia handle the 20 most common minor illnesses for themselves or their children. It shows natural remedies first, then safe over-the-counter medicines with exact doses, and refers to a doctor whenever something is serious or unclear.
+> An app that helps adults in Tunisia handle the 20 most common minor illnesses for themselves or their children. It shows natural remedies first, then safe over-the-counter medicines with exact doses, and refers to a doctor whenever something is serious or unclear.
 
-**Team:** Abubaker ([@AbubakerChemingui](https://github.com/AbubakerChemingui)) — solo project: product owner and developer
-**Course:** CS 488 — AI-First Software Engineering, MUST University
+**Team:** Abubaker ([@AbubakerChemingui](https://github.com/AbubakerChemingui)) — solo project: product owner and developer<br>
+**Course:** CS 488 — AI-First Software Engineering, MUST University<br>
 **Status:** 🚧 MVP ready for the course demo. It runs as a web app with **DRAFT demo data for 20 common illnesses — not for real use**. The Flutter app, the trained models and pharmacist-reviewed data come next ([backlog](docs/backlog.md)).
 
 ---
@@ -14,9 +14,9 @@ People with a minor illness often pick medicines without checking them against t
 
 The AI has two jobs: it reads the user's own words, and it estimates the illness and chooses the next question. **It never chooses a medicine or a dose.** Today both jobs are done by simple versions, a keyword reader and a naive-Bayes classifier, [measured here](docs/responsible-ai.md#2-measurements). They have the same interfaces as the trained models planned next ([milestone M6](https://github.com/AbubakerChemingui/sahti/milestone/3)).
 
-| In your own words | The result | A sign that can be fatal |
-|---|---|---|
-| <img src="docs/images/user-guide/05_own_words.jpg" alt="The person describes the problem in French" width="230"> | <img src="docs/images/user-guide/08_result.jpg" alt="Sore throat, with the confidence, the reasons, natural remedies, then medicines with the dose" width="230"> | <img src="docs/images/user-guide/11_danger_notice.jpg" alt="Red screen with 190 and 198, and no medicine" width="230"> |
+| In your own words | The likely cause, and why | The exact dose | A sign that can be fatal |
+|---|---|---|---|
+| <img src="docs/images/user-guide/05_own_words.jpg" alt="The person describes the problem in French" width="175"> | <img src="docs/images/readme/result.jpg" alt="Sore throat, with the confidence and the reasons, then natural remedies" width="175"> | <img src="docs/images/readme/medicines.jpg" alt="Medicines without a prescription, with the dose, the times of the day and the maximum number of days" width="175"> | <img src="docs/images/readme/danger.jpg" alt="Red screen with 190 and 198, and no medicine" width="175"> |
 
 Every screen, in French and Arabic: [user guide](docs/user-guide.md).
 
@@ -39,9 +39,9 @@ Flutter (Android) app (v1) · web client for the MVP · Python 3.12 + FastAPI ba
 
 ## System diagram
 
-![Component diagram: web client, FastAPI backend with API layer, application services, deterministic domain core and AI module, SQLite](docs/diagrams/d1_components.png)
+![On the left what runs today on one laptop: a web browser, one FastAPI process with the simple AI parts and the domain core, and a SQLite database. On the right the version 1 that is not built yet: an Android app, a server with trained models, and PostgreSQL](docs/diagrams/d10_deployment.png)
 
-The deterministic domain core (danger signs, rules engine) never calls the AI. Every diagram, with its source text: [`docs/diagrams/`](docs/diagrams/README.md).
+The domain core (danger signs, rules engine) never calls the AI. More detail: [every module of the backend, drawn from the code](docs/diagrams/d11_components_built.png), and [all the UML diagrams with their source text](docs/diagrams/README.md).
 
 ## Documentation
 
@@ -49,12 +49,13 @@ The deterministic domain core (danger signs, rules engine) never calls the AI. E
 |---|---|
 | **Users** | [User guide](docs/user-guide.md) — every screen, with screenshots, in French and Arabic |
 | **Developers** | [Developer guide](docs/developer-guide.md) — architecture, setup, code style, tests, CI, contributing · [Setup](docs/setup.md) · [CONTRIBUTING](CONTRIBUTING.md) |
-| **API** | [`docs/api/openapi.json`](docs/api/openapi.json) (OpenAPI 3.1), also at http://127.0.0.1:8001/docs |
+| **API** | [Every request, and an example](docs/api/README.md) · [`openapi.json`](docs/api/openapi.json) (OpenAPI 3.1), also at http://127.0.0.1:8001/docs |
+| **Deployment** | [Steps for a public server](docs/deployment.md): HTTPS, keys, backup, update |
 | Requirements | [Proposal](docs/submission/proposal.md) · [Backlog](docs/backlog.md) · [Requirements and their tests](docs/traceability.md) · [RE](docs/reference/RE.md) · [SRS](docs/reference/SRS.md) · [Interview log](docs/reference/interview-log.md) |
-| Design | [Architecture](docs/architecture.md) · [SDD](docs/reference/SDD.md) · [UML diagrams](docs/diagrams/README.md) · [ADRs](docs/decisions/) |
+| Design | [Architecture](docs/architecture.md) · [SDD](docs/reference/SDD.md) · [UML diagrams](docs/diagrams/README.md) · [ADRs](docs/decisions/): why we chose what we chose |
 | Quality | [Refactor & optimization report](docs/refactor-optimization-report.md) · [CHANGELOG](docs/CHANGELOG.md) |
 | AI and ethics | [Responsible AI: model card, measurements, data sheet, checklist](docs/responsible-ai.md) · [Ethics & AI reflection](docs/ethics-ai-reflection.md) · [AI usage log](docs/ai-usage-log.md) · [Licences](docs/third-party-licences.md) |
-| Course submission | [Submission index](docs/submission/README.md) — every rubric item and where it is |
+| Course | [Submission index](docs/submission/README.md) — every rubric item and where it is · [Assignments](docs/assignments/) · [Setup report of Lab 6](docs/setup-report.md) · [Rules for the AI assistants](AI_CONTEXT.md) |
 
 ## Getting started
 
@@ -120,7 +121,6 @@ No account is seeded and no password is stored in the repo. Create a user accoun
 3. Type, for example, *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »*. Confirm what the app understood, then answer the questions. The result is a sore throat with a "may need a prescription" message.
 4. To see the emergency ending, answer **Yes** to "Do you have difficulty breathing right now?".
 5. Switch to العربية at the bottom of the sign-up screen, or in Settings, to use the app in Arabic.
-
 6. Log out, press **Mot de passe oublié ?** and ask for a code. Open the newest file of the folder `outbox/` to read it.
 
 Data is stored in `sahti.db` in the repo folder, sealed with the key in `sahti.key`. Delete both files to start again. On a phone, through your Wi-Fi, the page is not encrypted on its way: use an invented account.
@@ -161,9 +161,22 @@ These are on by default ([ADR 0006](docs/decisions/0006-api-hardening.md), [ADR 
 - **Rate limits:** 60 requests a minute per user; 10 a minute per IP address on sign-up, login, token renewal and password reset; 3 reset codes an hour per email; 10 consultations an hour per user (§9.1). Change them with the `SAHTI_*` variables in `.env.example`.
 - **Request size:** at most 1 MB per request, or 10 MB for a clinical data upload (SEC-09).
 
-For a public deployment, set `SAHTI_PUBLIC_DEPLOYMENT=true`, your own `SAHTI_JWT_SECRET` and `SAHTI_FIELD_ENCRYPTION_KEY` (32 random characters or more) and a mailbox (`SAHTI_SMTP_HOST`, `SAHTI_MAIL_FROM`). The server refuses to start without them, or with a key that does not open its database. Every reply then carries an HSTS header, so browsers use only HTTPS for the site (SEC-06). The host must end TLS and refuse or redirect plain HTTP (NFR-07). Behind a reverse proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`, so that the per-IP limit sees each user's address instead of the proxy's.
+**On a public server** (`SAHTI_PUBLIC_DEPLOYMENT=true`), the server refuses to start without its own secrets and a mailbox, or with a key that does not open its database. It refuses DRAFT data, and every reply tells the browser to use HTTPS only (SEC-06). The steps, and how they were tried: [deployment](docs/deployment.md).
 
 ## Project structure
+
+| Folder | What is in it |
+|---|---|
+| `backend/app/` | The server: the API, the consultation, the danger signs, the rules engine, the AI parts, the encryption |
+| `backend/web/` | The web app: HTML, CSS and JavaScript, in French and Arabic |
+| `backend/clinical_data/` | The medical data, as CSV files (DRAFT) |
+| `backend/tests/`, `e2e/` | The tests of the server (pytest) and of the app in a browser (Playwright) |
+| `ml/` | The measurements of the AI, and the kit to train the text reader |
+| `docs/` | Every document, and the UML diagrams with their sources |
+| `scripts/` | Benchmarks, comparison of two versions, diagrams, PDFs, the pharmacist's questionnaire |
+| `.github/` | The automatic checks (CI) and the templates of issues and pull requests |
+
+<details><summary>Every file, two levels deep</summary>
 
 <!-- STRUCTURE:START (auto-generated by scripts/update-structure.sh — do not edit by hand) -->
 ```
@@ -207,6 +220,7 @@ docs/assignments
 docs/backlog.md
 docs/clinical-review
 docs/decisions
+docs/deployment.md
 docs/developer-guide.md
 docs/diagrams
 docs/ethics-ai-reflection.md
@@ -259,18 +273,7 @@ scripts/update-structure.sh
 ```
 <!-- STRUCTURE:END -->
 
-## Documentation
-
-- [Architecture](docs/architecture.md) — how the system is put together
-- [Setup details](docs/setup.md) — full environment setup
-- [Decisions (ADRs)](docs/decisions/) — why we chose what we chose
-- [API contract (OpenAPI 3.1)](docs/api/openapi.json) — every endpoint, request and reply, generated from the code ([ADR 0008](docs/decisions/0008-openapi-contract.md))
-- [Requirements and design (full)](docs/reference/) — RE, SRS, SDD, decisions and quality scenarios
-- [Changelog](docs/CHANGELOG.md) — what changed, when
-- [Contributing / workflow](CONTRIBUTING.md) — branches, commits, PRs
-- [AI assistant context](AI_CONTEXT.md) — how our AI tools are configured
-- [Setup report (Lab 6)](docs/setup-report.md)
-- [Backlog and MVP status](docs/backlog.md) · [AI usage log](docs/ai-usage-log.md) · [All course assignments](docs/assignments/)
+</details>
 
 ## Workflow (short version)
 

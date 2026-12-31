@@ -20,16 +20,17 @@ cd sahti
 # 2. One-time project setup (enables the docs-reminder git hook)
 ./scripts/setup.sh
 
-# 3. Settings: nothing to do on your own computer. To change one, copy the example (.env is never committed):
-#    cp .env.example .env
+# 3. Settings: nothing to do on your own computer. To change one, copy the example
+#    (.env is never committed):  cp .env.example .env
 
 # 4. Install dependencies
 python -m venv .venv
 source .venv/bin/activate        # Windows (PowerShell): .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# 5. Database: nothing to do. At its first start the app creates sahti.db (SQLite) and its secret keys (sahti.key).
-#    Keep the two files together: without the keys, nobody can read the data again.
+# 5. Database: nothing to do. At its first start the app creates sahti.db (SQLite) and its
+#    secret keys (sahti.key). Keep the two files together: without the keys, nobody can read
+#    the data again.
 
 # 6. Run the API
 uvicorn app.main:app --reload --app-dir backend --port 8001
@@ -39,6 +40,8 @@ uvicorn app.main:app --reload --app-dir backend --port 8001
 # 7. Run tests
 pytest
 ```
+
+For a public server, see [deployment.md](deployment.md).
 
 ## Troubleshooting
 

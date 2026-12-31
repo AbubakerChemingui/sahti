@@ -1,0 +1,113 @@
+@startuml d2_domain
+' Class diagram of the domain model (SDD §3.1).
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam nodesep 80
+skinparam ranksep 40
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class User {
+  +id : UUID
+  +email : String
+  +language : Language
+  +role : Role
+  +register()
+  +deleteAccount()
+}
+class Consent {
+  +textVersion : String
+  +grantedAt : DateTime
+  +withdrawnAt : DateTime
+  +isActive() : bool
+}
+class PatientProfile {
+  +id : UUID
+  +relation : Relation
+  +fullName : String
+  +dateOfBirth : Date
+  +sex : Sex
+  +weightKg : decimal
+  +heightCm : int
+  +smoking : SmokingStatus
+  +alcohol : AlcoholUse
+  +substances : SubstanceUse
+  +pregnancy : PregnancyStatus
+  +version : int
+  +ageOn(date) : Age
+  +isEligible(date) : bool
+  +snapshot() : ProfileSnapshot
+}
+class ProfileItem {
+  +kind : ItemKind
+  +termCode : String
+  +freeText : String
+  +isCoded() : bool
+}
+class Consultation {
+  +id : UUID
+  +status : ConsultationStatus
+  +pendingStep : PendingStep
+  +dangerLevel : DangerLevel
+  +dataVersion : int
+  +modelVersion : String
+  +ownWordsText : String
+  +version : int
+  +recordAnswer(answer)
+  +undoLastAnswer()
+  +raiseDanger(level, codes)
+  +complete(result)
+  +acknowledge()
+  +abandon()
+}
+class ConsultationAnswer {
+  +seq : int
+  +questionCode : String
+  +value : AnswerValue
+  +source : AnswerSource
+}
+class Result <<value object>> {
+  +type : ResultType
+  +illnessCode : String
+  +confidence : int
+  +probabilities : Map
+  +reasons : List
+  +prescriptionMayBeNeeded : bool
+}
+class Recommendation <<value object>> {
+  +remedies : List<RemedyItem>
+  +medicines : List<MedicineItem>
+  +exclusions : List<Exclusion>
+  +followUp : String
+  +noSafeMedicine : bool
+}
+class MedicineItem {
+  +medicineCode : String
+  +doseText : String
+  +timesPerDay : int
+  +moments : List<Moment>
+  +maxDays : int
+}
+class Exclusion {
+  +itemCode : String
+  +reasonCode : String
+}
+
+User "1" -right-> "1..*" PatientProfile : owns
+User "1" -down-> "0..*" Consent : gives
+PatientProfile "1" -right-> "0..*" Consultation : has
+PatientProfile "1" *-down- "0..*" ProfileItem
+Consultation "1" *-right- "0..1" Result
+Consultation "1" *-down- "0..*" ConsultationAnswer
+Result "1" *-down- "0..1" Recommendation
+Recommendation "1" *-down- "0..*" MedicineItem
+Recommendation "1" *-down- "0..*" Exclusion
+@enduml

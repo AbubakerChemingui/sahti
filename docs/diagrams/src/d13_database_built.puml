@@ -1,0 +1,133 @@
+@startuml d13_database_built
+' The database as built. Written by scripts/uml_from_code.py, not by hand.
+' A stolen copy of the file shows no "sealed" value and no "hashed" one (ADR 0014).
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam database {
+  BackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+left to right direction
+skinparam nodesep 14
+skinparam ranksep 50
+entity audit_events {
+  id : integer <<PK>>
+  actor_hash : text <<hashed>>
+  action : text
+  summary : text
+  created_at : text
+  actor_type : text
+  entity_type : text
+  entity_ref : text
+}
+entity clinical_files {
+  version : integer <<PK>>
+  name : text <<PK>>
+  content : blob
+}
+entity clinical_versions {
+  version : integer <<PK>>
+  import_id : text
+  status : text
+  review_status : text
+  reviewer_name : text
+  content_hash : text
+  bank_hash : text
+  errors : text
+  diff : text
+  imported_by : text
+  imported_at : text
+  activated_at : text
+}
+entity consultations {
+  id : text <<PK>>
+  user_id : text <<FK>>
+  profile_id : text <<FK>>
+  status : text
+  started_at : text
+  completed_at : text
+  state_enc : text <<sealed>>
+  version : integer
+  expiry_notified : integer
+}
+entity idempotency_keys {
+  consultation_id : text <<PK>> <<FK>>
+  idem_key : text <<PK>>
+  request_hash : text <<hashed>>
+  response_enc : text <<sealed>>
+  created_at : text
+}
+entity login_failures {
+  account_hash : text <<hashed>>
+  failed_at : text
+}
+entity login_locks {
+  account_hash : text <<PK>> <<hashed>>
+  locked_until : text
+}
+entity password_resets {
+  email_key : text <<PK>> <<hashed>>
+  code_hash : text <<hashed>>
+  expires_at : text
+  tries : integer
+}
+entity profiles {
+  id : text <<PK>>
+  user_id : text <<FK>>
+  relation : text
+  data_enc : text <<sealed>>
+  version : integer
+  created_at : text
+  updated_at : text
+}
+entity rate_counters {
+  bucket : text <<PK>>
+  window_end : text
+  hits : integer
+}
+entity refresh_tokens {
+  token_hash : text <<PK>> <<hashed>>
+  session_id : text
+  user_id : text <<FK>>
+  expires_at : text
+  used_at : text
+}
+entity users {
+  id : text <<PK>>
+  email_key : text <<hashed>>
+  email_enc : text <<sealed>>
+  password_hash : text <<hashed>>
+  language : text
+  consent_at : text
+  disclaimer_at : text
+  audit_key : text
+  created_at : text
+  role : text
+  disclaimer_version : text
+}
+users ||--o{ consultations
+profiles ||--o{ consultations
+consultations ||--o{ idempotency_keys
+users ||--o{ profiles
+users ||--o{ refresh_tokens
+clinical_versions ||--|{ clinical_files
+@enduml

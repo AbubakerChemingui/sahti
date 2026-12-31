@@ -1,0 +1,83 @@
+@startuml d6_seq_ownwords
+' Sequence diagram SD-02: UC-03 in one's own words, with UC-04 (SDD §6.2). The API layer is not drawn.
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam maxMessageSize 210
+skinparam sequence {
+  ArrowColor #0F1F1A
+  ActorBorderColor #0F1F1A
+  ActorBackgroundColor #FFFFFF
+  ParticipantBackgroundColor #E6F2EB
+  ParticipantBorderColor #007A3C
+  LifeLineBorderColor #007A3C
+  LifeLineBackgroundColor #FFFFFF
+  GroupBackgroundColor #E6F2EB
+  GroupBorderColor #0F1F1A
+}
+skinparam note {
+  BackgroundColor #F6F8F6
+  BorderColor #9AA8A1
+}
+hide footbox
+autonumber
+
+actor User
+participant "Mobile\napp" as App
+participant "Consultation\nOrchestrator" as O
+participant "DangerSign\nChecker" as D
+participant "Triage\nService" as T
+participant "FineTuned\nConverter" as M
+participant "Audit\nlog" as A
+
+User -> App : "I can't breathe and\nmy lips are swelling"
+App -> O : POST /description (API-27)
+activate O
+O -> D : scanText(raw text)
+activate D
+opt danger word found
+  D --> O : DS-BREATHING
+  note over O, T : pendingStep = DANGER_CONFIRMATION: the text is not\nconverted yet, and other answers are refused (E-CONS-006)
+  O --> App : one question to confirm the sign
+  User -> App : answers it
+  App -> O : POST /answers (API-18)
+  O -> D : check(answers, profile)
+  alt "Yes" or "I don't know"
+    D --> O : EMERGENCY
+    O -> A : DangerNotice event: the code of the sign, no text
+    O --> App : this situation is dangerous: 190 · 198
+    User -> App : "I understand", or calls
+    note over O, T : This sign can be fatal: the consultation ends here, with no\nremedy and no medicine (I10-Q6). After another sign the\nnotice stays and the consultation goes on (ADR-31, I7-Q4).
+  else "No" to every sign found
+    note over O, T : a refused danger word is logged, without the text
+  end
+end
+deactivate D
+O -> T : convert(text, profile)
+activate T
+note over T, A : RedactionService takes out names,\nphone numbers and emails first
+T -> M : convert(redacted text, questions)
+activate M
+M --> T : yes or no for\neach question
+deactivate M
+note over T, A : OutputValidator: only codes of the\nquestion bank. NumberReader: days, °C
+T --> O : valid items
+deactivate T
+O --> App : items to confirm
+User -> App : ticks or unticks each
+App -> O : POST /description/confirmations\n(API-28)
+note over O, T : only the confirmed items are stored
+O -> D : check(all answers, profile)
+activate D
+D --> O : danger signs, or none
+deactivate D
+opt danger sign in them
+  note over O, T : the notice appears, or the consultation ends if the sign\ncan be fatal (I10-Q6)
+end
+O -> T : nextStep(answers, profile)
+activate T
+T --> O : next question, danger questions first (FR-47), or the result
+deactivate T
+O --> App : step, with the notice if any
+deactivate O
+@enduml

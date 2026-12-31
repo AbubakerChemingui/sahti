@@ -1,0 +1,57 @@
+@startuml d9_screens
+' Screens and how the user goes from one to another, drawn as a state machine (SDD §5.1, SRS §13).
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam nodesep 34
+skinparam ranksep 38
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+  StartColor #0F1F1A
+}
+
+state "SCR-02 Sign-up" as s2 : 18+ · consent · disclaimer · language
+state "SCR-03 Login" as s3
+state "SCR-03 New password" as s3r : email, then the code
+state "SCR-05 Profile" as s5 : mine or a child's
+state "SCR-04 Home" as s4 : says if a consultation expired
+state "SCR-09 History" as s9
+state "SCR-10 Past consultation" as s10
+state "SCR-11 Settings" as s11
+state "SCR-15 Before we start" as s15 : pregnancy · child's weight · new medicines
+state "SCR-13 Describe how you feel" as s13
+state "SCR-14 Did we understand?" as s14
+state "SCR-06 Question" as s6 : back = undo the last answer
+state "SCR-07 Danger notice" as s7d : consult a doctor
+state "SCR-07 See a doctor" as s7r : 190 · 198 if it can be fatal
+s7r : no remedy, no medicine
+state "SCR-08 Result" as s8 : notice if any · remedies first
+
+[*] -right-> s2
+s2 -down-> s5 : account made
+s2 -right-> s3 : I have an account
+s3 -right-> s3r : forgotten
+s3r --> s3
+s3 --> s4
+s5 -right-> s4 : saved
+s4 --> s5 : edit
+s4 -right-> s9
+s9 -right-> s10
+s4 -right-> s11
+s4 -down-> s15 : I feel sick
+s4 --> s7r : under 2 years
+s15 --> s5 : new medicine
+s15 -down-> s13
+s13 -right-> s14
+s13 --> s6 : skip, or a danger word
+s14 --> s6
+s6 --> s6 : next question
+s6 -right-> s7d : danger sign
+s7d --> s6 : go on, the notice stays
+s6 --> s7r : a sign that can be fatal,\noutside the list, or a failure
+s6 -down-> s8 : sure enough
+s8 --> s4
+s7r --> s4
+@enduml

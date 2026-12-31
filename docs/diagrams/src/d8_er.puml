@@ -1,0 +1,85 @@
+@startuml d8_er
+' Entity-relationship diagram of the design (SDD §4.1; every attribute is in SRS §8.1). The tables as built: d13_database_built.
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam nodesep 24
+skinparam ranksep 70
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+hide circle
+hide empty members
+
+entity User {
+  id : uuid <<PK>>
+  email : string <<encrypted>>
+  language : enum
+  role : enum
+}
+entity Consent
+entity DisclaimerAck
+entity PatientProfile {
+  id : uuid <<PK>>
+  userId : uuid <<FK>>
+  relation : enum
+  fullName : string <<encrypted>>
+  dateOfBirth : date <<encrypted>>
+  weightKg : decimal <<encrypted>>
+  version : int
+}
+entity ProfileItem
+entity Consultation {
+  id : uuid <<PK>>
+  profileId : uuid <<FK>>
+  dataVersion : int <<FK>>
+  status : enum
+  pendingStep : enum
+  modelVersion : string
+  resultType : enum
+  illnessCode : string
+  confidence : int
+}
+entity ConsultationAnswer
+entity ClinicalDataVersion
+entity Illness
+entity Question
+entity Medicine
+entity DangerSign
+entity ScreeningQuestion
+entity NaturalRemedy
+entity PrescriptionPattern
+entity ContraindicationRule
+entity DoseRule {
+  medicineCode : string <<FK>>
+  minAgeMonths, maxAgeMonths : int
+  minWeightKg, maxWeightKg : decimal
+  doseQuantity : decimal
+  doseUnit : enum
+  timesPerDay : int
+  maxDays : int
+}
+
+User ||--o{ Consent : gives
+User ||--o{ DisclaimerAck : reads
+User ||--|{ PatientProfile : owns
+PatientProfile ||--o{ ProfileItem : lists
+PatientProfile ||--o{ Consultation : has
+Consultation ||--o{ ConsultationAnswer : contains
+Consultation }o-[norank]-|| ClinicalDataVersion : uses
+ClinicalDataVersion ||--|{ Question : defines
+ClinicalDataVersion ||--|{ Illness : defines
+ClinicalDataVersion ||--|{ Medicine : defines
+Illness ||--o{ DangerSign : has
+Illness ||--|{ ScreeningQuestion : asks first
+Question ||--o{ ScreeningQuestion : used as
+Illness }o--o{ Medicine : treated by
+Illness }o--o{ NaturalRemedy : eased by
+Illness ||--o{ PrescriptionPattern : flags
+Medicine ||--|{ DoseRule : dosed by
+Medicine ||--o{ ContraindicationRule : blocked by
+@enduml

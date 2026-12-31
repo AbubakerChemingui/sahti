@@ -2,6 +2,8 @@
 
 **Project:** Sahti (صحتي) · **Date:** 2026-11-03 · **Course:** CS 488 — AI-First Software Engineering
 
+> This is the report of Lab 6, as it was on 3 November 2026. Since then the repository has become public, and three points of section 7 are done: lint in CI, draft data for the demo, and the comparison of the text readers. What happened since is in the [changelog](CHANGELOG.md).
+
 ## 1. Repository and members
 
 - **Repo URL:** https://github.com/AbubakerChemingui/sahti (private; first created as `sahti--`, renamed — GitHub redirects the old links)

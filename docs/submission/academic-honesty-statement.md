@@ -1,7 +1,7 @@
 # Academic honesty statement
 
-**Course:** CS 488 — AI-First Software Engineering, MUST University
-**Project:** Sahti — <https://github.com/AbubakerChemingui/sahti>
+**Course:** CS 488 — AI-First Software Engineering, MUST University<br>
+**Project:** Sahti — <https://github.com/AbubakerChemingui/sahti><br>
 **Student:** Abubaker Chemingui
 
 > Template prepared by Claude (AI). Read every line. Change anything that is not true for you, then sign by hand or with an electronic signature. The statement is valid only when you sign it.
@@ -21,4 +21,4 @@ I, the undersigned, declare that:
 
 Signature: ______________________________
 
-Date: ____ / ____ / 2026
+Date: ____ / ____ / ________

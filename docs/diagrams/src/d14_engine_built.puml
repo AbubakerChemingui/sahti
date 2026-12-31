@@ -1,0 +1,99 @@
+@startuml d14_engine_built
+' The engine as built. Written by scripts/uml_from_code.py, not by hand.
+' It is written as modules of functions, without state: each one is drawn as a class with <<module>>.
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam database {
+  BackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+skinparam nodesep 20
+skinparam ranksep 30
+class ClinicalDataService
+class Snapshot
+class consultation <<module>> {
+  +age_in_months(birth, on)
+  +start(snap, profile, language, pregnancy_reconfirmed)
+  +refresh_profile(state, profile, pregnancy_reconfirmed)
+  +describe(snap, state, text, known_names)
+  +confirm_converted(snap, state, confirmed, rejected)
+  +answer(snap, state, question, value)
+  +undo(snap, state)
+  +acknowledge(state)
+  +screening_complete(snap, state)
+  +danger_notice(state, snap)
+  +step_view(snap, state)
+  +result_view(snap, state)
+}
+class danger <<module>> {
+  +check_answers(snap, answers)
+  +highest_level(snap, codes, current)
+  +normalise(text)
+  +is_group(phrase)
+  +group(phrase)
+  +example(phrase)
+  +scan_text(snap, text)
+}
+class reader <<module>> {
+  +redact(text, known_names)
+  +read_numbers(text)
+  +read_temperature(snap, text)
+  +convert(snap, text)
+}
+class classifier <<module>> {
+  +probabilities(snap, answers)
+  +expected_gain(snap, answers, question, now)
+  +still_likely(probs, mass)
+  +missing_screening(snap, answers, probs)
+  +result_group(snap, probs)
+  +missing_pattern_questions(snap, answers, probs)
+  +next_step(snap, answers, asked)
+  +classify(snap, answers)
+  +unexplained(snap, answers, group)
+  +reasons(snap, answers, illness, limit)
+}
+class rules <<module>> {
+  +render_dose(rule, language)
+  +asks_pregnancy(sex, age_months)
+  +outside_limits(snap, illness, age_months, sex)
+  +prescription_illnesses(snap, illnesses, answers)
+  +recommend(snap, illnesses, profile, age_months, …)
+}
+class safety_suite <<module>> {
+  +band_id(band)
+  +build(snap)
+  +case_counts(snap)
+  +coverage(snap)
+  +run(snap)
+}
+ClinicalDataService .right.> safety_suite : must pass
+consultation ..> classifier
+consultation ..> danger
+consultation ..> reader
+consultation ..> rules
+reader .[norank].> danger
+safety_suite .right.> consultation
+danger ..> Snapshot
+reader ..> Snapshot
+classifier ..> Snapshot
+rules ..> Snapshot
+@enduml

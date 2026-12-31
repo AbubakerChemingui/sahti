@@ -12,7 +12,7 @@
 
 | Time | Show | Say (one line) |
 |---|---|---|
-| 0:00 | The landing page, the DRAFT banner | "Sahti helps adults in Tunisia treat common minor illnesses safely. This data is made up for the demo, and every screen says so." |
+| 0:00 | The landing page, the DRAFT banner | "Sahti helps adults in Tunisia treat common minor illnesses safely. The medical data is a draft that no pharmacist has checked, and every screen says so." |
 | 0:30 | Sign up: 18+, consent, disclaimer, FR / عربي | "Adults only; a parent answers for a child. Consent comes before any health data is stored." |
 | 1:00 | Create a profile: no allergy, no condition | "Every medicine will be checked against this profile." |
 | 1:30 | **I feel sick** → type *« J'ai mal à la gorge et de la fièvre depuis 2 jours, je ne tousse pas »* → confirm | "The AI reads my words, but nothing is used until I confirm it. Note that 'je ne tousse pas' is read as a no." |
@@ -48,7 +48,7 @@
 - **How do you know a refactor didn't break safety?**
   The tests pass, but I also compared the old and new functions on random inputs. For example, `recommend` was compared on 20 000 random profiles, with identical output (report §2). CI also enforces ≥ 95 % branch coverage on the safety modules.
 - **How can it cover 20 illnesses without a pharmacist?**
-  All 20 are drafts, and every screen says so. The 15 added last come from ameli.fr and NHS pages, row by row, and I added no medicine and no dose. On 18,000 simulated people who only press the buttons, the app finds the right illness 83 % of the time, after 13 to 14 questions on average. Someone who starts with their own words answers fewer. That simulation is optimistic, because it uses the same estimates as the classifier. The cold is the hardest, because it looks like flu, allergy and sinusitis.
+  All 20 are drafts, and every screen says so. The 15 added last come from ameli.fr and NHS pages, row by row, and I added no medicine and no dose. On 18,000 simulated people who only press the buttons, the app finds the right illness 83 % of the time, after 13 to 14 questions on average. Someone who starts with their own words answers fewer. That simulation is optimistic, because it uses the same estimates as the classifier. The cold is the hardest, because it looks like an allergy, a sinusitis or a cough.
 - **What if the user types an allergy, an illness or a medicine the app doesn't know?**
   It's saved, but because Sahti can't check it, no medicine is suggested at all; only safe remedies. Fail closed.
 - **A child's weight is uncertain?**

@@ -1,0 +1,72 @@
+@startuml d7_seq_data
+' Sequence diagram SD-03: UC-06, import and activate clinical data (SDD §6.3).
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam maxMessageSize 190
+skinparam sequence {
+  ArrowColor #0F1F1A
+  ActorBorderColor #0F1F1A
+  ActorBackgroundColor #FFFFFF
+  ParticipantBackgroundColor #E6F2EB
+  ParticipantBorderColor #007A3C
+  LifeLineBorderColor #007A3C
+  LifeLineBackgroundColor #FFFFFF
+  GroupBackgroundColor #E6F2EB
+  GroupBorderColor #0F1F1A
+}
+skinparam note {
+  BackgroundColor #F6F8F6
+  BorderColor #9AA8A1
+}
+hide footbox
+autonumber
+
+actor Administrator as Ad
+participant "API layer" as API
+participant "Clinical data\nservice" as C
+participant "Bundle\nvalidator" as Val
+participant "Safety suite\nrunner" as S
+participant "Snapshot\nprovider" as P
+participant "Audit\nlog" as A
+
+Ad -> API : POST /admin/clinical-data/imports\n(CSV files)
+activate API
+API -> C : importBundle(files)
+activate C
+C -> Val : validate: format, references, French and Arabic texts, OTC only, no overlapping doses, sources
+activate Val
+alt a row is wrong
+  Val --> C : errors, with file and row
+  C --> API : INVALID and the report
+else every row is right
+  Val --> C : OK
+  deactivate Val
+  C -> C : store version v as IMPORTED
+  C -> A : DataImported event
+  C --> API : VALID and what changed
+  deactivate C
+  Ad -> API : POST /imports/{id}/activate
+  API -> C : activate(v)
+  activate C
+  note over C, P : The gate, in this order (FR-39):\n1. DRAFT data in a public deployment: refused\n2. every item has its safety cases: coverage(v)\n3. the models know the same questions: isCompatible()
+  C -> S : coverage(v), then run(v)
+  activate S
+  alt a check or a safety case fails
+    S --> C : what is missing or fails
+    C -> A : ActivationRefused event
+    C --> API : 409 E-DATA-003 and the reason
+  else 100 % pass
+    S --> C : passed
+    deactivate S
+    C -> C : v becomes ACTIVE, the old one RETIRED, in one transaction
+    C -> P : load v
+    note over S, A : Demo: one process, at once.\nPilot: every worker within 5 s (I5-Q7)
+    C -> A : DataActivated event
+    C --> API : active version v
+    deactivate C
+  end
+end
+API --> Ad : answer
+deactivate API
+@enduml

@@ -40,6 +40,7 @@ rectangle "Sahti" {
   usecase "<b>UC-07</b> Delete the account" as UC7
   usecase "<b>UC-06</b> Update the clinical data\nimport · validate · activate" as UC6
   usecase "Run the safety suite\n(100 % must pass)" as UC6S
+  label " " as pad
 }
 
 actor "Administrator" as admin
@@ -52,6 +53,9 @@ user -- UC3
 user -- UC5
 user -- UC7
 parent -- UC2C
+' an empty label keeps the line of the parent inside the frame
+parent -[hidden]- pad
+pad -[hidden]- UC2C
 
 UC2 <.. UC2C : <<extend>>
 UC3 <.. UC3W : <<extend>>

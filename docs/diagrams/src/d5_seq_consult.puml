@@ -1,0 +1,75 @@
+@startuml d5_seq_consult
+' Sequence diagram SD-01: UC-03 with button answers (SDD §6.1). The paths are short for /api/v1/consultations/{id}/…
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam maxMessageSize 140
+skinparam sequence {
+  ArrowColor #0F1F1A
+  ActorBorderColor #0F1F1A
+  ActorBackgroundColor #FFFFFF
+  ParticipantBackgroundColor #E6F2EB
+  ParticipantBorderColor #007A3C
+  LifeLineBorderColor #007A3C
+  LifeLineBackgroundColor #FFFFFF
+  GroupBackgroundColor #E6F2EB
+  GroupBorderColor #0F1F1A
+}
+skinparam note {
+  BackgroundColor #F6F8F6
+  BorderColor #9AA8A1
+}
+hide footbox
+autonumber
+
+actor User
+participant "Mobile\napp" as App
+participant "API\nlayer" as API
+participant "Consultation\nOrchestrator" as O
+participant "Consultation\nRepository" as R
+participant "DangerSign\nChecker" as D
+participant "Triage\nService" as T
+participant "Illness\nClassifier" as M
+participant "Rules\nEngine" as RE
+
+User -> App : taps an answer
+App -> API : POST /answers\n+ Idempotency-Key
+activate API
+API -> O : submitAnswer(id, question, value)
+activate O
+O -> R : save the\nanswer
+O -> D : check(answers, profile)
+activate D
+D --> O : danger signs, or none
+deactivate D
+opt danger sign found
+  note over O, D : raiseDanger(): the level only goes up and the notice\nstays on every later step (ADR-31). A sign that can be\nfatal ends the consultation here: 190 · 198, no remedy\nand no medicine (I10-Q6).
+end
+O -> T : nextStep(answers, profile)
+activate T
+T -> M : predict\n(answers)
+activate M
+M --> T : probabilities
+deactivate M
+note over R, RE : Danger questions come first: ScreeningGate (FR-47).\nThen StopPolicy: sure enough? If not, QuestionSelector\ntakes the question that tells the most.
+alt danger questions left, or not sure enough yet
+  T --> O : ASK question
+  O --> API : step QUESTION
+  API --> App : next question
+else sure enough, or no useful question left
+  T --> O : illness, confidence, reasons
+  deactivate T
+  O -> RE : recommend(result, profile, clinical data)
+  activate RE
+  note over R, RE : Approved OTC medicines → safety filters → dose band.\nRemedies first. Confidence under 60 %: only what suits\nevery illness still likely.
+  RE --> O : recommendation, exclusions
+  deactivate RE
+  O -> R : complete\n(result)
+  O --> API : step RESULT
+  deactivate O
+  API --> App : RESULT
+  App -> API : GET /result
+  API --> App : notice if any,\nremedies,\nmedicines…
+  deactivate API
+end
+@enduml
