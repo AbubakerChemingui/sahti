@@ -57,7 +57,7 @@ The final-submission prompts are below. **Flag:** 🤖 = AI output used as it is
 | F20 | "[…] check the whole app using the final report that you did later by 11 am i want the to be at its best." | Speed and load measured; `main.py` in modules; model card, accuracy and fairness; diagrams drawn from the code; typed weights | PRs #64 – #67, #69 🤖 ✅ (tests, measurements) |
 | F21 | "i want to submmit the work check everything before tou give it and make sure everything is on github and running perfectly without problems" | Installed a fresh copy as the README says, on Linux and on Windows; corrected outdated sentences; one PDF for the submission. The author accepted #68, which sends more people with an unknown illness to a doctor | PR #70 🤖 ✅ (CI on both systems) |
 | F22 | "Please verify everything." (spoken) | One wrong number found, on slide 4. The author accepted nine choices of the AI that still waited for him | PRs #72, #73 🤖 ✅ (tests, load test) |
-| F23 | "[…] i want my work to be the best so make sure everything that concerns the professors is totally correct and fine" | Read the submission PDF page by page, as a professor would. Drew every UML diagram again, larger; added the list of the API requests and the deployment steps; corrected sentences that had aged or that nobody could check. Then read the specification line by line against the code: three of its details were not built, and are now | PRs #74, #75 🤖 ✅ (tests; every step of the deployment was run) |
+| F23 | "[…] i want my work to be the best so make sure everything that concerns the professors is totally correct and fine" | Read the submission PDF page by page, as a professor would. Drew every UML diagram again, larger; added the list of the API requests and the deployment steps; corrected sentences that had aged or that nobody could check. Then read the specification line by line against the code: four of its details were not built, and are now | PRs #74, #75 🤖 ✅ (tests; every step of the deployment was run) |
 
 Prompts the AI wrote to itself (searches, test commands, scripts) are not prompts from the author and are not listed. Their results are in the commits and the report.
 
@@ -90,4 +90,5 @@ These come from [`AI_CONTEXT.md`](../AI_CONTEXT.md) §5:
 - **Final phase: requirements marked "done" with a detail missing.** Found by reading the specification line by line against the code (PR #75):
   - the author had approved a list of common first names to take out of the own words (`I6-Q4`). The code only took out the names of the profiles, and the user guide said that Sahti removes names "anyway";
   - an answer that could not be sent gave "connection lost" without the emergency numbers (SRS §14.3), although nobody had checked the answer;
-  - an unfinished consultation was never deleted (SRS §8.6).
+  - an unfinished consultation was never deleted (SRS §8.6);
+  - the text was 16 or 17 pixels high, for a promise of 18 (NFR-13). The table said "sizes are tested", but only the buttons were, with 44 instead of 48.

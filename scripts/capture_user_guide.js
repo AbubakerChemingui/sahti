@@ -4,7 +4,7 @@
 // It signs up a demo account (fake email), runs a sore-throat consultation with own words, one ended by a sign that
 // can be fatal, one that continues under an URGENT notice, and an Arabic one. The PNGs were then resized to 75 % and saved as JPEG in
 // docs/images/user-guide/. The README shows parts of them, one screen high (618 x 1350): docs/images/readme/result.jpg is
-// the top of 08_result, medicines.jpg its part from 1700 pixels down, danger.jpg the top of 11_danger_notice.
+// the top of 08_result, medicines.jpg its part from 1880 pixels down, danger.jpg the top of 11_danger_notice.
 const { chromium } = require('playwright-core');
 const BASE = process.env.SAHTI_URL || 'http://127.0.0.1:8077';
 const OUT = process.argv[2] || 'shots';

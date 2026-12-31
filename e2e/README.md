@@ -8,7 +8,7 @@ They cover what the Python tests cannot see:
 |---|---|
 | `arabic-screens` | no French word is left on the Arabic screens |
 | `cannot-be-sent` | an answer that cannot be sent: the error gives 190 and 198 |
-| `device-review` | phone, tablet and computer sizes, touch targets, deleting a profile |
+| `device-review` | on the smallest phone: nothing too wide, text of 18, targets of 48, and no fault for axe (contrast, screen reader); deleting a profile |
 | `disclaimer` | the disclaimer gate, in French and Arabic |
 | `home-screen` | the name and the icon on a phone's home screen |
 | `hostile` | no network, two tabs or devices, wrong values, the keyboard, large text |

@@ -1,6 +1,6 @@
 # Licences of what Sahti uses
 
-Sahti's own code is under the [MIT licence](../LICENSE). It does not cover what is listed here: each part keeps its own licence. Checked on 27 December 2026 from the installed packages and the files of the repository.
+Sahti's own code is under the [MIT licence](../LICENSE). It does not cover what is listed here: each part keeps its own licence. Checked on 31 December 2026 from the installed packages and the files of the repository.
 
 ## In the app
 
@@ -22,7 +22,7 @@ Sahti's own code is under the [MIT licence](../LICENSE). It does not cover what 
 |---|---|
 | pytest, coverage, ruff, openpyxl, httpx | MIT, Apache-2.0, MIT, MIT, BSD-3-Clause |
 | certifi (certificates, comes with httpx) | MPL-2.0 |
-| Playwright | Apache-2.0 |
+| Playwright, axe-core (browser tests) | Apache-2.0, MPL-2.0 |
 
 No licence here asks Sahti to publish its own code under the same terms (no GPL).
 

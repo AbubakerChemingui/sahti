@@ -92,6 +92,9 @@ Read these functions once before the defense. All are in `backend/app/`; search 
 - **What did the optimization actually gain?**
   Question selection is 2× faster at v1 size (20 illnesses × 80 questions), with bit-for-bit identical results. End to end, a request takes about 13 ms against an 800 ms budget, so the gain is about headroom for v1. I'm not claiming the demo was slow. Under load, 100 people for 10 minutes gave no error, and the test found a real problem: 100 logins at once took 5 GB of memory and made everybody else wait 12 seconds. Now it is 0.3 GB and 0.1 second (report §8).
 
+- **How is it made for people over 40?**
+  Text of 18 pixels or more, buttons of at least 48, strong contrast, one question at a time, and few words. A test checks this on each screen of a small phone, in French and in Arabic, with axe, a tool for accessibility. What is left is a test with five real people (#58): only they can say if it is easy.
+
 **Ethics and privacy**
 
 - **Where is health data, and who can read it?**
