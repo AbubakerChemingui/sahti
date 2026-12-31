@@ -25,28 +25,31 @@ Everything a developer needs to work on Sahti's backend and web client: architec
 
 More pictures, and where each class of the design ended up: [diagrams](diagrams/README.md).
 
-| File | Layer | Responsibility |
+| File in `backend/app/` | Layer | Responsibility |
 |---|---|---|
-| `backend/app/main.py` | API | Puts the application together: settings, middleware, error replies, routes |
-| `backend/app/routes/` | API | The endpoints: `account.py`, `profiles.py`, `consultations.py`, `admin.py`, and `web.py` for the web client |
-| `backend/app/gates.py`, `errors.py`, `middleware.py` | API | Who may call and how often; the codes and the error body of SRS §14; the size limit, headers and log line of every request |
-| `backend/app/state.py`, `store.py` | Application | What the server holds while it runs; profiles and consultations read with their owner and saved with their version, idempotency |
-| `backend/app/audit.py`, `events.py` | Application | Audit events (SEC-14); consultation events for logs and metrics |
-| `backend/app/schemas.py`, `responses.py` | API | Request and reply models (they generate the OpenAPI contract) |
-| `backend/app/security.py`, `limits.py`, `config.py` | Infrastructure | Passwords (scrypt), JWT, field encryption (AES-256-GCM), rate limits, settings |
-| `backend/app/db.py` | Infrastructure | Data access layer, portable SQL |
-| `backend/app/profiles.py` | Application | Profile validation and the rules engine's view of a profile |
-| `backend/app/engine/consultation.py` | Application | Orchestrator: every answer → store → danger check → next step; undo; expiry |
-| `backend/app/engine/danger.py` | **Domain core (no AI)** | Danger signs, danger words, persistent notice |
-| `backend/app/engine/rules.py` | **Domain core (no AI)** | Contraindications, exact dose bands, remedies, uncertain path |
-| `backend/app/engine/classifier.py` | AI module | Naive-Bayes stand-in: illness probabilities, next question by information gain, reasons |
-| `backend/app/engine/reader.py` | AI module | Keyword stand-in for the fine-tuned text reader (own words → yes/no answers) |
-| `backend/app/clinical.py`, `clinical_service.py` | Application | CSV bundle parsing and validation, versions, the activation gate (FR-39) |
-| `backend/app/engine/safety_suite.py` | Domain core | Safety cases generated from the active data; must pass 100 % before activation |
-| `backend/app/observability.py` | Infrastructure | Structured events without personal data; metrics report |
-| `backend/app/admin_cli.py` | Tool | Command line for the administrator (import, activate, audit) |
+| `main.py` | API | Puts the application together: settings, middleware, error replies, routes |
+| `routes/` | API | The endpoints: `account.py`, `profiles.py`, `consultations.py`, `admin.py`, and `web.py` for the web client |
+| `gates.py`, `errors.py`, `middleware.py` | API | Who may call and how often; the codes and the error body of SRS §14; the size limit, headers and log line of every request |
+| `state.py`, `store.py` | Application | What the server holds while it runs; profiles and consultations read with their owner and saved with their version, idempotency, expiry after 24 hours, deletion of what is no longer needed |
+| `audit.py`, `events.py` | Application | Audit events (SEC-14); consultation events for logs and metrics |
+| `schemas.py`, `responses.py` | API | Request and reply models (they generate the OpenAPI contract) |
+| `security.py`, `limits.py`, `config.py`, `clock.py` | Infrastructure | Passwords (scrypt) and sign-in tokens (JWT), rate limits, settings, the time |
+| `db.py`, `vault.py` | Infrastructure | Data access layer, portable SQL; what is stored is sealed (AES-256-GCM) or hashed with the key |
+| `mailer.py` | Infrastructure | The code for a forgotten password, by email or in the folder `outbox/` |
+| `profiles.py` | Application | Profile validation and the rules engine's view of a profile |
+| `engine/consultation.py` | Application | Orchestrator: every answer → store → danger check → next step; the danger notice that stays; undo |
+| `engine/danger.py` | **Domain core (no AI)** | Danger signs, danger words |
+| `engine/rules.py` | **Domain core (no AI)** | Contraindications, exact dose bands, remedies, uncertain path |
+| `clinical.py`, `terms.py` | **Domain core (no AI)** | The medical data in memory, read from the CSV files and checked; the names of illnesses, allergies and medicines recognised in a typed text |
+| `engine/classifier.py` | AI module | Naive-Bayes stand-in: illness probabilities, next question by information gain, reasons |
+| `engine/reader.py` | AI module | Keyword stand-in for the fine-tuned text reader (own words → yes/no answers) |
+| `engine/model_registry.py` | AI module | Says which question bank the models were trained on; the stand-ins fit any |
+| `clinical_service.py` | Application | Versions of the medical data, import, the activation gate (FR-39) |
+| `engine/safety_suite.py` | Application | Safety cases generated from the active data; must pass 100 % before activation |
+| `observability.py` | Infrastructure | Structured events without personal data; metrics report |
+| `admin_cli.py` | Tool | Command line for the administrator (import, activate, audit) |
 
-**The rule that shapes everything:** the AI module returns only question codes and probabilities. Medicines, doses and remedies come from `rules.py`, which reads them in the clinical data. Illnesses, questions, danger signs, medicines, doses and thresholds are **data** (`backend/clinical_data/<bundle>/*.csv`), never code.
+**The rule that shapes everything:** the AI module returns only question codes and probabilities. Medicines, doses and remedies come from `rules.py`, which reads them in the clinical data. The domain core imports nothing of the AI, and the AI does not import the rules engine: `test_uml_diagrams.py` checks both. Illnesses, questions, danger signs, medicines, doses and thresholds are **data** (`backend/clinical_data/<bundle>/*.csv`), never code.
 
 ## 2. Setup
 
@@ -83,7 +86,7 @@ Environment variables are listed in [`.env.example`](../.env.example). The defau
 
 | Command | What it runs |
 |---|---|
-| `pytest` | All backend tests, more than 1,800 (about 45 s) |
+| `pytest` | All backend tests, more than 1,800 (about a minute) |
 | `pytest backend/tests/test_safety_*.py backend/tests/test_clinical_data.py` | The **safety suite** (TC-SAFE-*), with the AI replaced by a stub |
 | `coverage run --branch -m pytest && coverage report --include='backend/app/*'` | Coverage (about 95 %) |
 | `cd e2e && npm ci && npx playwright test` | Browser tests of the web client in Chromium against a live server ([e2e/README.md](../e2e/README.md)) |

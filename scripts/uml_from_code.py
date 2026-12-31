@@ -21,9 +21,9 @@ sys.path.insert(0, str(ROOT / "backend"))
 GROUPS = {
     "API": ["main", "routes.account", "routes.profiles", "routes.consultations", "routes.admin", "routes.web", "gates",
             "middleware", "errors", "schemas", "responses"],
-    "Application": ["state", "store", "profiles", "clinical_service", "audit", "events"],
-    "Domain core: no AI": ["engine.consultation", "engine.danger", "engine.rules", "engine.safety_suite", "clinical"],
-    "AI": ["engine.reader", "engine.classifier", "engine.model_registry", "terms"],
+    "Application": ["state", "store", "profiles", "clinical_service", "audit", "events", "engine.consultation", "engine.safety_suite"],
+    "Domain core: no AI": ["engine.danger", "engine.rules", "clinical", "terms"],
+    "AI": ["engine.reader", "engine.classifier", "engine.model_registry"],
     "Infrastructure": ["db", "vault", "security", "limits", "mailer", "config", "clock", "observability"],
 }
 # Used by nearly every module: drawn without their forty arrows.
@@ -31,7 +31,7 @@ EVERYWHERE = {"clock", "errors", "schemas", "responses"}
 TOOL = "admin_cli"   # a separate program that calls the API; it is drawn on the side
 KEPT = {("engine.consultation", "engine.danger")}   # the most important call of all: always drawn
 # An empty label on the left of these modules (group → module, spaces) keeps the arrows away from the name of the package.
-ROOM = {"Domain core: no AI": ("engine.safety_suite", 18), "Infrastructure": ("observability", 12)}
+ROOM = {"Domain core: no AI": ("engine.rules", 18), "Infrastructure": ("observability", 12)}
 
 # Classes with their fields (d12), and modules with their functions (d14). The arrows say "has" or "uses".
 CLASSES = {"state": ["Api"], "config": ["Settings"], "db": ["Database"], "vault": ["Vault"], "mailer": ["Mailer"],
@@ -136,6 +136,8 @@ def components(trees: dict) -> str:
               'component "Email server, or\\nthe folder outbox" as mail <<external>>']
     shown = {module: {m for m in used[module] if m not in EVERYWHERE} for module in used if module not in EVERYWHERE | {TOOL}}
     lines += [f"room{number} -[hidden]right- {node(ROOM[group][0])}" for number, group in enumerate(GROUPS) if group in ROOM]
+    alone = [m for m in GROUPS["API"] if m in EVERYWHERE]   # on one row with main.py: the picture is narrower
+    lines += [f"{node(a)} -[hidden]right- {node(b)}" for a, b in zip(["main", *alone], alone, strict=False)]
     lines += [f"{node(a)} --> {node(b)}" for a, b in shortest(shown)]
     lines += [f'browser --> {node("main")} : /api/v1', f'tool --> {node("main")} : /api/v1/admin',
               f"{node('db')} --> database", f"{node('clinical')} --> data", f"{node('mailer')} --> mail"]

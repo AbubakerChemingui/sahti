@@ -30,7 +30,7 @@ node "Course demo: one laptop (as built)" as demo {
   artifact "admin_cli.py\n(terminal)" as cli
   node "Uvicorn: one process" as uv {
     component "FastAPI app\nbackend/app/main.py" as fapi
-    component "Domain core: no AI\ndanger.py · rules.py\nsafety_suite.py" as eng
+    component "Domain core: no AI\ndanger.py · rules.py\nclinical.py" as eng
     component "Simple AI parts\nreader.py · classifier.py" as aist
   }
   database "sahti.db (SQLite)\nkeys in sahti.key" as sqlite

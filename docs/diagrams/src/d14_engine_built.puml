@@ -53,6 +53,7 @@ class danger <<module>> {
   +scan_text(snap, text)
 }
 class reader <<module>> {
+  +is_first_name(word)
   +redact(text, known_names)
   +read_numbers(text)
   +read_temperature(snap, text)

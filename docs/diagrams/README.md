@@ -34,7 +34,7 @@ The diagrams d0 to d10 show the design of version 1: an Android app and trained 
 - **The two AI parts are simple stand-ins** with the same inputs and outputs ([ADR 0004](../decisions/0004-mvp-web-client-and-technical-choices.md)).
 - **The database stores a consultation as one sealed record** and not as one row for each answer ([ADR 0014](../decisions/0014-data-in-a-stolen-database-and-password-reset.md)).
 
-`backend/tests/test_uml_diagrams.py` checks that every file and function of the table below exists, and that the sequence diagrams only call endpoints of the API.
+`backend/tests/test_uml_diagrams.py` checks that every file and function of the table below exists, that the domain core imports nothing of the AI, and that the sequence diagrams only call endpoints of the API.
 
 | In the design | In the code (`backend/app/`) | |
 |---|---|---|
@@ -44,7 +44,7 @@ The diagrams d0 to d10 show the design of version 1: an Android app and trained 
 | ConsultationOrchestrator | `engine/consultation.py` (`start`, `describe`, `confirm_converted`, `answer`, `undo`) | Functions, no class |
 | ConsultationRepository | `store.py` (`load_consultation`, `commit`) | Functions, no class |
 | DangerSignChecker | `engine/danger.py` (`check_answers`, `scan_text`) | Functions, no class |
-| RedactionService, TextConverter, FineTunedConverter, NumberReader | `engine/reader.py` (`redact`, `convert`, `read_numbers`, `read_temperature`) | Stand-in with keywords; the trained one is [#55](https://github.com/AbubakerChemingui/sahti/issues/55) |
+| RedactionService, TextConverter, FineTunedConverter, NumberReader | `engine/reader.py` (`redact`, `convert`, `read_numbers`, `read_temperature`) | Stand-in with keywords; the trained one is [#55](https://github.com/AbubakerChemingui/sahti/issues/55). The list of first names is a file of the app |
 | TriageService, QuestionSelector, StopPolicy, ScreeningGate | `engine/classifier.py` (`next_step`, `expected_gain`, `missing_screening`) | One module |
 | IllnessClassifier, TrainedClassifier, Calibrator | `engine/classifier.py` (`probabilities`, `classify`) | Stand-in (Bayes); the trained one is [#56](https://github.com/AbubakerChemingui/sahti/issues/56) |
 | ReasonExplainer, UncertainPathSelector | `engine/classifier.py` (`reasons`, `still_likely`, `result_group`) | One module |
@@ -61,6 +61,6 @@ The diagrams d0 to d10 show the design of version 1: an Android app and trained 
 | SnapshotProvider | `clinical_service.py` (`ClinicalDataService`), `state.py` (`Api`) | Inside the service |
 | Repositories + field encryption | `db.py` (`Database`), `vault.py` (`Vault`) | Same role |
 | Audit log, logs and metrics | `audit.py` (`write_audit`), `events.py` (`step_event`), `observability.py` (`emit`, `summarize`) | Same role |
-| Scheduled jobs | `store.py` (`expire_old`) | Done when the data is read: the demo has no scheduler |
+| Scheduled jobs | `store.py` (`expire_old`, `housekeeping`) | At the start of the server, at each sign-in and when the data is read: the demo has no scheduler |
 | Email service | `mailer.py` (`Mailer`) | Same role |
 | Android screens, view models, API client | `backend/web/app.js` | Web client first; the Flutter app is [#57](https://github.com/AbubakerChemingui/sahti/issues/57) |
