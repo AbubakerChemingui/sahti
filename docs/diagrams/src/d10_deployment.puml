@@ -1,0 +1,67 @@
+@startuml d10_deployment
+' Deployment diagram (SDD §2.4): the course demo as it is built (ADR 0004), and the target of the pilot.
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam nodesep 30
+skinparam ranksep 38
+skinparam node {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam database {
+  BackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+
+node "Course demo: one laptop (as built)" as demo {
+  node "Web browser" as browser {
+    artifact "backend/web\nHTML · CSS · JavaScript" as web
+  }
+  artifact "admin_cli.py\n(terminal)" as cli
+  node "Uvicorn: one process" as uv {
+    component "FastAPI app\nbackend/app/main.py" as fapi
+    component "Domain core: no AI\ndanger.py · rules.py\nsafety_suite.py" as eng
+    component "Simple AI parts\nreader.py · classifier.py" as aist
+  }
+  database "sahti.db (SQLite)\nkeys in sahti.key" as sqlite
+  artifact "clinical_data/demo_v2\nCSV files, DRAFT" as bundle
+}
+web --> fapi : HTTP, JSON\n/api/v1
+cli --> fapi : HTTP, JSON\n/api/v1/admin
+fapi --> eng
+fapi --> aist
+fapi --> sqlite
+bundle <. fapi
+
+node "Pilot: version 1 (not built yet)" as pilot {
+  node "Android phone" as phone {
+    artifact "Flutter app" as flutter
+  }
+  node "Free cloud GPU" as gpu {
+    artifact "Training notebook" as notebook
+  }
+  node "Server" as server {
+    component "Reverse proxy\nHTTPS only, HSTS" as tls
+    node "N Uvicorn workers" as workers {
+      component "FastAPI app\nand domain core" as fapi2
+      component "Trained models\none version for each\nconsultation" as models
+    }
+    database "PostgreSQL" as pg
+  }
+}
+flutter --> tls : HTTPS, JSON\n/api/v1
+tls --> fapi2
+fapi2 -right-> models
+fapi2 --> pg
+notebook ..> models : trained weights
+@enduml

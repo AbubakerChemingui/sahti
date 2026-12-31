@@ -1,0 +1,82 @@
+@startuml d3b_rules_data
+' Class diagram of the rules engine and of the clinical data service (SDD §3.1 b).
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+skinparam nodesep 14
+skinparam ranksep 60
+
+class ConsultationOrchestrator
+package "Rules engine: no AI" {
+  class RulesEngine {
+    -filters : List<SafetyFilter>
+    +recommend(result, profile, snapshot) : Recommendation
+    +uncheckedItems(profile) : List<ProfileItem>
+  }
+  class DoseBandResolver {
+    +resolve(medicine, age, weight) : DoseRule
+  }
+  class UncertainPathSelector {
+    +stillLikely(probabilities) : Set<Illness>
+  }
+  interface SafetyFilter <<interface>> {
+    +apply(candidates, context) : FilterOutcome
+  }
+  class AllergyFilter
+  class ConditionFilter
+  class InteractionFilter
+  class PregnancyFilter
+  class SubstanceFilter
+  class DuplicateFilter
+}
+package "Clinical data" {
+  class ClinicalDataService {
+    +importBundle(files) : ImportReport
+    +activate(version) : ActivationResult
+  }
+  class BundleValidator {
+    +validate(bundle) : List<RowError>
+  }
+  class SafetySuiteRunner {
+    +coverage(version) : List<MissingCase>
+    +run(version) : SuiteReport
+  }
+  class SnapshotProvider {
+    +get(version) : ClinicalDataSnapshot
+    +activeVersion() : int
+    +refreshIfChanged()
+  }
+}
+class ModelRegistry
+
+ConsultationOrchestrator --> RulesEngine
+ConsultationOrchestrator --> SnapshotProvider
+RulesEngine o-- "6" SafetyFilter
+RulesEngine --> DoseBandResolver
+RulesEngine --> UncertainPathSelector
+SafetyFilter <|.. AllergyFilter
+SafetyFilter <|.. ConditionFilter
+SafetyFilter <|.. InteractionFilter
+SafetyFilter <|.. PregnancyFilter
+SafetyFilter <|.. SubstanceFilter
+SafetyFilter <|.. DuplicateFilter
+ClinicalDataService --> BundleValidator
+ClinicalDataService --> SafetySuiteRunner
+ClinicalDataService --> SnapshotProvider
+ClinicalDataService --> ModelRegistry
+@enduml

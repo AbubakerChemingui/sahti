@@ -1,6 +1,6 @@
 # AI usage log
 
-Sahti is built AI-first: an AI assistant (Claude) did most of the drafting and the coding. The product owner, Abubaker, made or accepted every product and safety decision and reviewed the results. This log says what the AI did in each phase, what the human decided, and where the detailed records are.
+Sahti is built AI-first: an AI assistant (Claude) did most of the drafting and the coding. The product owner, Abubaker, made or accepted every product, scope and safety decision, and tried the app himself. This log says what the AI did in each phase, what the human decided, and where the detailed records are.
 
 | Phase | What the AI did | What the human did | Detailed record |
 |---|---|---|---|
@@ -8,10 +8,10 @@ Sahti is built AI-first: an AI assistant (Claude) did most of the drafting and t
 | Design (Labs 4–5) | Drafted the SDD, the 32 ADRs and the UML diagrams (components, domain, sequences, ER, screens) | Chose between the alternatives in each round | [SDD](reference/SDD.md), [decisions](reference/decisions-and-quality-scenarios.md), [diagrams](diagrams/) |
 | Independent evaluation | A separate AI review (EV1) checked the design against the requirements and found contradictions and safety gaps; all were fixed | Approved the 10 resulting proposals (`I6-Q1` – `I6-Q10`) | SDD review log; interview log round 6 |
 | Owner review | Ran a walk-through prompt that explained each finding in plain words | Changed several decisions himself in round 7. Example: a danger sign now gives a persistent notice and the consultation **continues** (`I7-Q4`). He made this choice against the analyst's advice; it is recorded with its risk | Interview log round 7; design ADR-31 |
-| AI-first coding exercises (Lab 4) | Generated the code, the tests and the refactoring steps from logged prompts. At the owner's request it also wrote the "own words" parts, which are marked ✍️ | Asked for each exercise and ran the tests on his own machine | [Lab 4 folder](assignments/lab4-ai-first-coding/) and its [prompt log](assignments/lab4-ai-first-coding/prompt_log.md) |
+| AI-first coding exercises (Lab 4) | Generated the code, the tests and the refactoring steps from logged prompts. At the owner's request it also wrote the "own words" parts, which are marked ✍️ | Asked for each exercise, chose the functions and approved the prompts | [Lab 4 folder](assignments/lab4-ai-first-coding/) and its [prompt log](assignments/lab4-ai-first-coding/prompt_log.md) |
 | Repository setup (Lab 6) | Filled `AI_CONTEXT.md`, `CLAUDE.md`, CI and the ADRs, and opened the first PRs | Created the GitHub repo, granted access, and checked the merged PR and the green CI | [Setup report](setup-report.md) |
-| MVP (Phase 1) | Wrote the backend, the web client, the DRAFT demo data and the tests, following `AI_CONTEXT.md` and the SRS. It ran the tests and a browser run-through before claiming anything worked | Chose a web client for the MVP, the 5 demo illnesses and the DRAFT labelling; he records the demo video himself | [ADR 0004](decisions/0004-mvp-web-client-and-technical-choices.md), [backlog](backlog.md), PR history |
-| Final submission (Dec 2026) | From the course grading spec, audited the repo against the rubric. Drew the use-case and deployment diagrams and extracted every diagram source. Refactored the five most complex functions with equivalence proofs, made question selection 2× faster, tightened lint and wrote the report. Drafted the user guide (with screenshots it took), the developer guide, this log's prompt table, the ethics reflection draft, the proposal and the slides | Asked for a complete final submission; chose PRs as the delivery, Claude Slides, and "AI drafts, I edit and sign" for the personal documents. Tried the app himself and reported what was wrong. Decided which signs end a consultation, the 20 illnesses, the time between two doses, and every merge into `main`. He read and approved the ethics reflection, wrote its section 4, checked the estimates of the proposal, and signs the honesty statement | PRs #18 – #70, [refactor report](refactor-optimization-report.md), [interview log](reference/interview-log.md) rounds 8 to 11 |
+| MVP (Phase 1) | Wrote the backend, the web client, the DRAFT demo data and the tests, following `AI_CONTEXT.md` and the SRS. It ran the tests and a browser run-through before claiming anything worked | Chose a web client for the MVP, the 5 demo illnesses and the DRAFT labelling | [ADR 0004](decisions/0004-mvp-web-client-and-technical-choices.md), [backlog](backlog.md), PR history |
+| Final submission (Dec 2026) | From the course grading spec, audited the repo against the rubric. Drew the use-case and deployment diagrams and extracted every diagram source. Refactored the five most complex functions with equivalence proofs, made question selection 2× faster, tightened lint and wrote the report. Drafted the user guide (with screenshots it took), the developer guide, this log's prompt table, the ethics reflection draft, the proposal and the slides | Asked for a complete final submission; chose PRs as the delivery, Claude Slides, and "AI drafts, I edit and sign" for the personal documents. Tried the app himself and reported what was wrong. Decided which signs end a consultation, the 20 illnesses, and the time between two doses, and asked for the merges into `main`. He read and approved the ethics reflection, wrote its section 4, checked the estimates of the proposal, and signs the honesty statement | PRs #18 – #74, [refactor report](refactor-optimization-report.md), [interview log](reference/interview-log.md) rounds 8 to 11 |
 
 ## Tools used
 
@@ -20,7 +20,7 @@ Sahti is built AI-first: an AI assistant (Claude) did most of the drafting and t
 | **Claude** (Anthropic), in chat and as a coding agent with repository access | Generative AI | Requirements interviews, design documents, diagrams, code, tests, refactors, documentation drafts (every phase above) |
 | GitHub Actions | CI, not AI | Lint, tests, coverage gates, browser tests on every PR |
 | ruff, radon, coverage.py, cProfile | Analysis, not AI | Lint, complexity and coverage numbers, profiling (the report's measurements) |
-| Mermaid CLI, Playwright | Rendering, not AI | Diagram PNGs from their source; user-guide screenshots from the running app |
+| PlantUML, Playwright | Rendering, not AI | Diagram PNGs from their source; user-guide screenshots from the running app |
 
 `AI_CONTEXT.md` also configures GitHub Copilot and Cursor (`.github/copilot-instructions.md`, `.cursor/rules/`), so the same rules apply if they are used. The work logged here was done with Claude.
 
@@ -29,9 +29,9 @@ Sahti is built AI-first: an AI assistant (Claude) did most of the drafting and t
 Earlier phases keep their prompts where they happened:
 - the requirements interview, question by question, with every answer ID: [interview log](reference/interview-log.md);
 - every Lab 4 prompt, verbatim, with the AI's answer and what was checked: [Lab 4 prompt log](assignments/lab4-ai-first-coding/prompt_log.md);
-- one row per feature in each PR's "AI assistance used" section.
+- what the AI did in each pull request: its "AI assistance used" section.
 
-The final-submission prompts are below. **Flag:** 🤖 = AI output used directly, after review but with no rewrite; ✏️ = AI output that the author must edit; ✅ = checked by a tool or a test, numbers reproduced.
+The final-submission prompts are below. **Flag:** 🤖 = AI output used as it is, with no rewrite by the author; ✏️ = AI output that the author must edit; ✅ = checked by a tool or a test, numbers reproduced.
 
 | # | Prompt (verbatim, from Abubaker) | What the AI did | Output and flag |
 |---|---|---|---|
@@ -57,6 +57,7 @@ The final-submission prompts are below. **Flag:** 🤖 = AI output used directly
 | F20 | "[…] check the whole app using the final report that you did later by 11 am i want the to be at its best." | Speed and load measured; `main.py` in modules; model card, accuracy and fairness; diagrams drawn from the code; typed weights | PRs #64 – #67, #69 🤖 ✅ (tests, measurements) |
 | F21 | "i want to submmit the work check everything before tou give it and make sure everything is on github and running perfectly without problems" | Installed a fresh copy as the README says, on Linux and on Windows; corrected outdated sentences; one PDF for the submission. The author accepted #68, which sends more people with an unknown illness to a doctor | PR #70 🤖 ✅ (CI on both systems) |
 | F22 | "Please verify everything." (spoken) | One wrong number found, on slide 4. The author accepted nine choices of the AI that still waited for him | PRs #72, #73 🤖 ✅ (tests, load test) |
+| F23 | "[…] i want my work to be the best so make sure everything that concerns the professors is totally correct and fine" | Read the submission PDF page by page, as a professor would. Drew every UML diagram again, larger; added the list of the API requests and the deployment steps; corrected sentences that had aged or that nobody could check | PR #74 🤖 ✅ (tests; every step of the deployment was run) |
 
 Prompts the AI wrote to itself (searches, test commands, scripts) are not prompts from the author and are not listed. Their results are in the commits and the report.
 
@@ -85,3 +86,4 @@ These come from [`AI_CONTEXT.md`](../AI_CONTEXT.md) §5:
 - **Final phase: a weight typed « 18,5 » became 185** in a browser set to English, and the weight chooses a child's dose. The tests filled the field without the keyboard, which hid the fault (PR #69).
 - **Final phase: the screen pressed first came back.** On a slow network, the first of two buttons pressed quickly could win. A test failed on a slower computer, and the fault was in the app (PR #70).
 - **Final phase: documents that had aged.** The README still said 5 illnesses instead of 20, and ten tests had never run on Windows, where they failed. Found by following the README on a fresh copy (PR #70).
+- **Final phase: pictures that nobody could read, and sentences that nobody could check.** On the A4 pages of the submission PDF, the words of most diagrams were 2 to 5 points high. The documents also said that the author reviewed each pull request "after a break" and measured the numbers again on his own computer, which the AI could not know. Found by reading the PDF page by page (PR #74).

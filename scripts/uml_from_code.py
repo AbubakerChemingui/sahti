@@ -1,6 +1,6 @@
-"""Draw the UML diagrams of the code as it is built: components (d11), classes (d12) and database (d13).
+"""Draw the UML diagrams of the code as it is built: components (d11), classes (d12), database (d13) and engine (d14).
 
-    python scripts/uml_from_code.py          # rewrites the three sources in docs/diagrams/src/
+    python scripts/uml_from_code.py          # rewrites the four sources in docs/diagrams/src/
     python scripts/uml_from_code.py --check  # exit 1 when they are out of date (used by the tests)
 
 Then `scripts/render_diagrams.sh` makes the pictures. Nothing is drawn by hand: modules and their arrows are read from the
@@ -26,12 +26,12 @@ GROUPS = {
     "AI: reads text, estimates illnesses": ["engine.reader", "engine.classifier", "engine.model_registry", "terms"],
     "Infrastructure": ["db", "vault", "security", "limits", "mailer", "config", "clock", "observability"],
 }
-# Used by nearly every module: named once below the picture instead of forty arrows.
+# Used by nearly every module: drawn without their forty arrows.
 EVERYWHERE = {"clock", "errors", "schemas", "responses"}
 TOOL = "admin_cli"   # a separate program that calls the API; it is drawn on the side
 KEPT = {("engine.consultation", "engine.danger")}   # the most important call of all: always drawn
 
-# Classes with their fields, and modules with their functions, in the class diagram. The arrows say "has" or "uses".
+# Classes with their fields (d12), and modules with their functions (d14). The arrows say "has" or "uses".
 CLASSES = {"state": ["Api"], "config": ["Settings"], "db": ["Database"], "vault": ["Vault"], "mailer": ["Mailer"],
            "clinical_service": ["ClinicalDataService"],
            "clinical": ["Snapshot", "Illness", "Question", "DangerSign", "Medicine", "DoseRule", "Rule", "Remedy", "Term"]}
@@ -41,8 +41,8 @@ HAS = [("Api", "Settings", "1", "1"), ("Api", "Database", "1", "1"), ("Api", "Va
        ("Snapshot", "DangerSign", "1", "1..*"), ("Snapshot", "Medicine", "1", "1..*"), ("Snapshot", "Remedy", "1", "1..*"),
        ("Snapshot", "Term", "1", "1..*"), ("Snapshot", "DoseRule", "1", "1..*"), ("Snapshot", "Rule", "1", "1..*")]
 REFERS = [("DoseRule", "Medicine", "doses"), ("Rule", "Medicine", "forbids"), ("Rule", "Remedy", "forbids"),
-          ("DangerSign", "Question", "asked by"), ("ClinicalDataService", "Snapshot", "loads"), ("ClinicalDataService", "safety_suite", "must pass")]
-
+          ("DangerSign", "Question", "asked by"), ("ClinicalDataService", "Snapshot", "loads")]
+FAR = {"Illness", "Term"}   # drawn one column further, where there is room
 
 HASHED = {"email_key", "password_hash", "token_hash", "code_hash", "account_hash", "actor_hash", "request_hash"}
 
@@ -80,6 +80,39 @@ def shortest(used: dict) -> list:
     return sorted((a, b) for a in used for b in used[a] if (a, b) in KEPT or b not in reached(a, b))
 
 
+STYLE = """skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam database {
+  BackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members"""
+
+
+def drawing(name: str, about: list, lines: list) -> str:
+    """The PlantUML text of one diagram, in the style of the others."""
+    comment = [f"' {line}" for line in [f"{about[0]} Written by scripts/uml_from_code.py, not by hand.", *about[1:]]]
+    return "\n".join([f"@startuml {name}", *comment, STYLE, *lines, "@enduml"]) + "\n"
+
+
 def node(module: str) -> str:
     return "m_" + module.replace(".", "_")
 
@@ -93,23 +126,19 @@ def components(trees: dict) -> str:
     if placed != set(trees):
         raise SystemExit(f"scripts/uml_from_code.py: put these modules in GROUPS, or take them out: {sorted(placed ^ set(trees))}")
     used = imports(trees)
-    lines = ["%% Component diagram of the code as built. Written by scripts/uml_from_code.py, not by hand.",
-             "%% An arrow means \"imports\". Most arrows that a longer path already implies are left out.", "flowchart TB",
-             '  browser["Web client<br/>backend/web: app.js · index.html · styles.css"]',
-             f'  tool["Administrator\'s command line<br/>{file_of(TOOL)}"]']
+    lines = ["skinparam nodesep 10", "skinparam ranksep 18", 'component "Web client\\nbackend/web/app.js" as browser',
+             f'component "Command line\\n{file_of(TOOL)}" as tool']
     for number, (group, names) in enumerate(GROUPS.items()):
-        lines.append(f'  subgraph g{number}["{group}"]')
-        lines += [f'    {node(module)}["{file_of(module)}"]' for module in names]
-        lines.append("  end")
-    lines += ['  database[("sahti.db<br/>SQLite")]', '  data[("clinical_data/*.csv<br/>DRAFT")]', '  mail[["Email server, or the folder outbox/"]]']
+        lines += [f'package "{group}" as g{number} {{', *(f'  component "{file_of(module)}" as {node(module)}' for module in names), "}"]
+    lines += ['database "sahti.db" as database', 'database "clinical_data\\n(CSV, DRAFT)" as data',
+              'component "Email server, or\\nthe folder outbox" as mail <<external>>']
     shown = {module: {m for m in used[module] if m not in EVERYWHERE} for module in used if module not in EVERYWHERE | {TOOL}}
-    lines += [f"  {node(a)} --> {node(b)}" for a, b in shortest(shown)]
-    lines += [f'  browser -- "JSON /api/v1" --> {node("main")}', f'  tool -- "JSON /api/v1/admin" --> {node("main")}',
-              f"  {node('db')} --> database", f"  {node('clinical')} --> data", f"  {node('mailer')} --> mail"]
-    note = " · ".join(file_of(m) for m in sorted(EVERYWHERE))
-    lines += [f'  note["Used nearly everywhere, arrows left out:<br/>{note}"]', "  classDef quiet fill:#fff,stroke:#999,stroke-dasharray:4 3",
-              "  class note quiet"]
-    return "\n".join(lines) + "\n"
+    lines += [f"{node(a)} --> {node(b)}" for a, b in shortest(shown)]
+    lines += [f'browser --> {node("main")} : /api/v1', f'tool --> {node("main")} : /api/v1/admin',
+              f"{node('db')} --> database", f"{node('clinical')} --> data", f"{node('mailer')} --> mail"]
+    return drawing("d11_components_built", [
+        "Component diagram of the code as built.", 'An arrow means "imports". Most arrows that a longer path already implies are left out,',
+        f"and so are the arrows to the modules used nearly everywhere: {', '.join(file_of(m) for m in sorted(EVERYWHERE))}."], lines)
 
 
 def signature(function) -> str:
@@ -124,34 +153,38 @@ def public(body: list) -> list:
 
 
 def classes(trees: dict) -> str:
-    lines = ["%% Class diagram of the code as built. Written by scripts/uml_from_code.py, not by hand.",
-             "%% The engine is written as modules of functions, without state: they are drawn with <<module>>.", "classDiagram", "  direction LR"]
-    known = set()
+    lines, known = ["left to right direction", "skinparam nodesep 8", "skinparam ranksep 40"], set()
     for module, names in CLASSES.items():
         found = {c.name: c for c in trees[module].body if isinstance(c, ast.ClassDef)}
         for name in names:
             body = found[name].body
             known.add(name)
-            lines.append(f"  class {name} {{")
-            lines += [f"    +{f.target.id}" for f in body if isinstance(f, ast.AnnAssign)]
+            lines.append(f"class {name} {{")
+            lines += [f"  +{f.target.id}" for f in body if isinstance(f, ast.AnnAssign)]
             for f in public(body):
                 is_property = any(getattr(d, "id", "") == "property" for d in f.decorator_list)
-                lines.append(f"    +{f.name}" if is_property else f"    +{signature(f)}")
-            lines.append("  }")
-    for module in MODULES:
-        name = module.split(".")[-1]
-        known.add(name)
-        lines += [f"  class {name} {{", "    <<module>>", *(f"    +{signature(f)}" for f in public(trees[module].body)), "  }"]
-    used = imports(trees)
-    lines += [f'  {a} "{one}" *-- "{many}" {b}' for a, b, one, many in HAS]
-    lines += [f"  {a} ..> {b} : {word}" for a, b, word in REFERS]
-    inside = {m: {u for u in used[m] if u in MODULES} for m in MODULES}
-    lines += [f"  {a.split('.')[-1]} ..> {b.split('.')[-1]}" for a, b in shortest(inside)]
-    lines += [f"  {m.split('.')[-1]} ..> Snapshot" for m in MODULES if m in ("engine.danger", "engine.rules", "engine.classifier", "engine.reader")]
+                lines.append(f"  +{f.name}" if is_property else f"  +{signature(f)}")
+            lines.append("}")
+    lines += [f'{a} "{one}" *{"---" if b in FAR else "--"} "{many}" {b}' for a, b, one, many in HAS]
+    lines += [f"{a} ..> {b} : {word}" for a, b, word in REFERS]
+    lines += [f"{name} -[hidden]-> Snapshot" for name in ("Settings", "Database", "Vault", "Mailer")]   # keeps the two halves level
     missing = {name for a, b, *_ in [*HAS, *REFERS] for name in (a, b)} - known
     if missing:
         raise SystemExit(f"scripts/uml_from_code.py: not in the diagram: {sorted(missing)}")
-    return "\n".join(lines) + "\n"
+    return drawing("d12_classes_built", ["Class diagram of the code as built."], lines)
+
+
+def engine(trees: dict) -> str:
+    lines = ["skinparam nodesep 20", "skinparam ranksep 30", "class ClinicalDataService", "class Snapshot"]
+    for module in MODULES:
+        lines += [f"class {module.split('.')[-1]} <<module>> {{", *(f"  +{signature(f)}" for f in public(trees[module].body)), "}"]
+    used = imports(trees)
+    inside = {m: {u for u in used[m] if u in MODULES} for m in MODULES}
+    lines.append("ClinicalDataService .right.> safety_suite : must pass")
+    names = [(a.split(".")[-1], b.split(".")[-1]) for a, b in shortest(inside)]
+    lines += [f"{a} {'.right.>' if a == 'safety_suite' else '.[norank].>' if a == 'reader' else '..>'} {b}" for a, b in names]
+    lines += [f"{m.split('.')[-1]} ..> Snapshot" for m in MODULES if m in ("engine.danger", "engine.rules", "engine.classifier", "engine.reader")]
+    return drawing("d14_engine_built", ["The engine as built.", "It is written as modules of functions, without state: each one is drawn as a class with <<module>>."], lines)
 
 
 def database() -> str:
@@ -159,26 +192,26 @@ def database() -> str:
     from app.db import Database
     db = Database("sqlite:///:memory:")
     tables = [r["name"] for r in db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
-    lines = ["%% Database as built. Written by scripts/uml_from_code.py, not by hand.",
-             "%% A stolen copy of the file shows no \"sealed\" value and no \"hashed\" one (ADR 0014).", "erDiagram"]
+    lines = ["left to right direction", "skinparam nodesep 14", "skinparam ranksep 50"]
     columns = {t: db.all(f"PRAGMA table_info({t})") for t in tables}
     owners = {"user_id": "users", "profile_id": "profiles", "consultation_id": "consultations"}
     for table in tables:
-        lines += [f"  {owners[c['name']]} ||--o{{ {table} : has" for c in columns[table] if c["name"] in owners]
-    lines.append("  clinical_versions ||--|{ clinical_files : has")
-    for table in tables:
-        lines.append(f"  {table} {{")
+        lines.append(f"entity {table} {{")
         for c in columns[table]:
-            mark = " " + ", ".join(word for word, is_one in (("PK", c["pk"]), ("FK", c["name"] in owners)) if is_one)
-            secret = ' "sealed"' if c["name"].endswith("_enc") else ' "hashed"' if c["name"] in HASHED else ""
-            lines.append(f"    {(c['type'] or 'TEXT').lower()} {c['name']}{mark.rstrip()}{secret}")
-        lines.append("  }")
-    return "\n".join(lines) + "\n"
+            marks = [f" <<{word}>>" for word, is_one in (("PK", c["pk"]), ("FK", c["name"] in owners), ("sealed", c["name"].endswith("_enc")),
+                                                         ("hashed", c["name"] in HASHED)) if is_one]
+            lines.append(f"  {c['name']} : {(c['type'] or 'TEXT').lower()}{''.join(marks)}")
+        lines.append("}")
+    for table in tables:
+        lines += [f"{owners[c['name']]} ||--o{{ {table}" for c in columns[table] if c["name"] in owners]
+    lines.append("clinical_versions ||--|{ clinical_files")
+    return drawing("d13_database_built", ["The database as built.", 'A stolen copy of the file shows no "sealed" value and no "hashed" one (ADR 0014).'], lines)
 
 
 def drawn() -> dict:
     trees = modules()
-    return {"d11_components_built.mmd": components(trees), "d12_classes_built.mmd": classes(trees), "d13_database_built.mmd": database()}
+    return {"d11_components_built.puml": components(trees), "d12_classes_built.puml": classes(trees), "d13_database_built.puml": database(),
+            "d14_engine_built.puml": engine(trees)}
 
 
 def main() -> int:

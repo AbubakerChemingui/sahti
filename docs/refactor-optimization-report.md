@@ -1,8 +1,8 @@
 # Refactor & optimization report
 
-**Project:** Sahti — CS 488 AI-First Software Engineering, MUST University · **Author:** Abubaker (product owner and developer), with Claude as AI assistant
-**Scope:** the Python backend (`backend/app/`) at the start of the final-submission phase, 2026-12-20.
-**Where the changes are:** one PR per concern, merged after review. Each commit message gives the before/after number for its change.
+**Project:** Sahti — CS 488 AI-First Software Engineering, MUST University · **Author:** Abubaker (product owner and developer), with Claude as AI assistant<br>
+**Scope:** the Python backend (`backend/app/`) at the start of the final-submission phase, 2026-12-20.<br>
+**Where the changes are:** one commit for each refactor, with its before and after numbers, merged with [#21](https://github.com/AbubakerChemingui/sahti/pull/21). The later work is in [#64](https://github.com/AbubakerChemingui/sahti/pull/64) (section 8) and [#65](https://github.com/AbubakerChemingui/sahti/pull/65) (section 9).
 
 ---
 
@@ -126,27 +126,27 @@ Not enabled, with the reason: E501 (line length) and formatting. The project cho
 
 ## 6. How AI was used here, and how it was checked
 
-| Step | AI (Claude) | Human (Abubaker) |
+| Step | What the AI (Claude) did | How it was checked |
 |---|---|---|
-| Finding the hotspots | Ran radon, ruff and the profiler, and proposed the five targets | Chose which to do before the defense, and left the `main.py` split for later |
-| Writing the refactors | Wrote each change as its own commit | Reviews each PR before merging |
-| Proving no behaviour change | Wrote the equivalence harnesses (old code vs new code, random inputs) and the benchmark scripts | Reruns `pytest`, the safety suite and the benchmarks on his own machine |
-| Report | Drafted this report from the measured numbers | Checks every number against the CI log and the benchmark output |
+| Finding the hotspots | Ran radon, ruff and the profiler, and proposed the five targets | Anyone gets the same numbers with the commands of section 7 |
+| Writing the refactors | Wrote each change as its own commit | Every test and the safety suite passed on GitHub before the merge |
+| Proving that nothing changed | Wrote the programs that compare the old code with the new one on random inputs, and the benchmarks | Same results everywhere (section 2). Changes planted on purpose were noticed (section 9) |
+| Writing this report | Drafted it from the measured numbers | On 31 December the complexity was measured again on the code of before and after: the same numbers |
 
-Prompts and outputs are logged in [`ai-usage-log.md`](ai-usage-log.md).
+Abubaker asked for this work; his prompts are in the [AI usage log](ai-usage-log.md).
 
 ## 7. Reproduce
 
 ```bash
 pip install -r requirements-dev.txt radon
-ruff check .                                          # 0 findings
-radon cc backend/app -a -s -n C                       # no E or F block
+ruff check .                                    # 0 findings
+radon cc backend/app -a -s -n C                 # no E or F block
 coverage run --branch -m pytest && coverage report --include='backend/app/*'
-python scripts/perf/bench_classifier.py               # next_step at demo and v1 size
-python scripts/perf/bench_api.py --runs 50            # per-endpoint p50/p95 and peak memory
-python scripts/compare_versions.py ../before .        # section 9: the same random visits on two versions
-python scripts/perf/load_test.py                      # section 8: 100 people for 10 minutes; --logins 100
-node scripts/perf/slow_network.js 30                  # section 8: waits and data on 3G (see its first lines)
+python scripts/perf/bench_classifier.py         # next_step at demo and v1 size
+python scripts/perf/bench_api.py --runs 50      # per-endpoint p50/p95 and peak memory
+python scripts/compare_versions.py ../before .  # section 9: same visits, two versions
+python scripts/perf/load_test.py                # section 8: 100 people, 10 minutes
+node scripts/perf/slow_network.js 30            # section 8: waits and data on 3G
 ```
 
 The numbers of sections 1 to 6 are those of the refactor itself. Later changes added tests.
@@ -165,7 +165,7 @@ The limits of the SRS, measured for the first time ([#42](https://github.com/Abu
 | NFR-05: 100 people for 10 minutes | less than 1 % of errors | **0 errors** in 21,113 requests, 3,221 consultations finished | TC-PERF-05 |
 
 - **3G** is the profile of NFR-01: 1 Mbit/s down, 300 kbit/s up, 300 ms of latency, applied by Chrome. Each wait runs from the tap until the next screen is shown. Almost all of it is the network. The first opening of the app takes 2.3 s on this network; the phone then keeps the files.
-- **Under load,** each person thinks for 3 to 8 seconds before an answer: 31 requests a second. The server used 71 MB.
+- **Under load,** each person thinks for 3 to 8 seconds before an answer: 31 requests a second. The server used 71 MB. The same test on the final version, on 31 December: 20,830 requests, no error.
 - **Not measured:** a real phone network, a hosted server, PostgreSQL. The text reader is a keyword stand-in: a fine-tuned model will need more time and memory, and these tests must be run again with it.
 
 ### What the load test found: 100 logins at once took 5 GB and stopped everybody else

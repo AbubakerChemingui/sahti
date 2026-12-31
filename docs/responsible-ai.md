@@ -8,7 +8,7 @@ What the AI of Sahti may do, how good it is, on whom it was tried, what is still
 - [4. Checklist](#4-checklist)
 - [5. Questions of law](#5-questions-of-law)
 
-**Responsible person:** Abubaker, the only developer. He can withdraw a version of the clinical data or stop the service, and he signs every release. **Sahti is a course project with DRAFT data: it must not be used for real care.**
+**Responsible person:** Abubaker, the only developer. He answers for what the app does, and he can withdraw a version of the clinical data or stop the service. **Sahti is a course project with DRAFT data: it must not be used for real care.**
 
 ## 1. Model card
 
@@ -76,7 +76,7 @@ What the AI of Sahti may do, how good it is, on whom it was tried, what is still
 **What this says**
 
 - **Fair on what was measured.** Women and men, five age groups, French and Arabic: the largest gap in macro-F1 is 2 points (limit for the languages: 5). This is expected, because the classifier does not weigh sex or age. It does not prove that the app is fair: real symptoms change with age, and everybody has the same ones here.
-- **Arabic texts give the reader less.** It finds 5 % fewer of the answers in them, so an Arabic speaker presses a few more buttons. Tunisian dialect is not understood at all.
+- **Arabic texts give the reader less.** It finds 67 % of the answers in them and 72 % in French, so an Arabic speaker presses a few more buttons. Tunisian dialect is not understood at all.
 - **A cold is the weak point.** It looks like an allergy, a sinusitis or a cough. Fewer than half of the simulated colds are recognised.
 - **The confidence is careful.** When it says 75 %, the result is right 87 times out of 100.
 - **The most serious limit: an illness that is not among the twenty.** One person out of seven is told one of the twenty instead of "see a doctor". It was one out of four before the settings were changed (`I11-Q14`), at the price of 2 points on the illnesses that the app knows. The danger signs, the "see a doctor after … days" of each illness and the pharmacist limit the harm. They do not remove it. A trained classifier must reach 90 % before any pilot.
@@ -109,7 +109,7 @@ To make the numbers again: `python -m ml.evaluation.run` (one minute). A test fa
 | **Privacy** | Emails and health data encrypted, no personal data in the logs, no text sent to another company, everything deleted on request | [ADR 0014](decisions/0014-data-in-a-stolen-database-and-password-reset.md), `test_data_at_rest.py` | ✅ |
 | **Security** | Tests of attacks: another person's data, guessed passwords, instructions hidden in a text | `test_security_suite.py` | ✅ |
 | **Accountability** | One responsible person. Each decision has an ID, each result keeps the version of its data and of its model, each danger notice is recorded | [Interview log](reference/interview-log.md), audit log | ✅ |
-| **A human decides** | The user confirms what the reader understood. A pharmacist validates the data. The owner approves each change of the code | API-28, FR-39, pull requests | 🟡 no validation yet |
+| **A human decides** | The user confirms what the reader understood. A pharmacist validates the data. The owner decides what is safe enough, such as the signs that end a consultation (`I10-Q6`) | API-28, FR-39, [interview log](reference/interview-log.md) | 🟡 no validation yet |
 | **Can be stopped** | An older version of the data can be activated again. Data that fails one safety case cannot be activated | [Developer guide](developer-guide.md#6-common-tasks) | ✅ |
 | **Watched after release** | Counts without personal data: danger notices, "not sure" results, failures, with alerts | [ADR 0010](decisions/0010-logs-and-metrics.md), `scripts/metrics_report.py` | 🟡 no server yet ([#59](https://github.com/AbubakerChemingui/sahti/issues/59)) |
 | **Intellectual property** | Every library, font and list with its licence. No leaflet was copied | [Licences](third-party-licences.md) | ✅ |

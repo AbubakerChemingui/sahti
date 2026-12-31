@@ -8,7 +8,7 @@ handy.
 
 1. **Never commit directly to `main`.** `main` always works.
 2. **One feature = one branch = one Pull Request (PR).**
-3. **Every PR is reviewed before it merges.** Sahti is a one-person project, so the review is a self-review against the PR checklist, done after a break (GitHub does not let an author approve their own PR; see `docs/setup-report.md`).
+3. **Every PR is checked before it merges.** Sahti is a one-person project, and GitHub does not let an author approve their own PR (see `docs/setup-report.md`). So the checklist of the PR template, the tests and CI take the place of a second reviewer.
 4. **CI must pass** (green check) before merging.
 5. **Never commit secrets** (`.env`, API keys). They belong in `.env` only.
 

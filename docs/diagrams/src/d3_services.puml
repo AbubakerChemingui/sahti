@@ -1,0 +1,123 @@
+@startuml d3_services
+' Class diagram of the consultation services and of the AI (SDD §3.1 b).
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+skinparam nodesep 9
+skinparam ranksep 50
+
+package "Consultation" {
+  class ConsultationOrchestrator {
+    +start(profileId, pregnancyReconfirmed) : Step
+    +submitDescription(id, text) : DescriptionStep
+    +confirmConverted(id, items) : Step
+    +submitAnswer(id, questionCode, value) : Step
+    +undoLastAnswer(id) : Step
+    -afterAnswersAdded(consultation) : Step
+  }
+  class DangerSignChecker {
+    +check(answers, profile) : List<DangerSign>
+    +scanText(text) : List<DangerSign>
+  }
+  class ResultAssembler {
+    +assemble(result, recommendation) : ResultView
+    +failureView(language) : ResultView
+  }
+  interface ConsultationRepository <<interface>> {
+    +get(id) : Consultation
+    +save(consultation)
+  }
+}
+package "AI: reads text, estimates illnesses" {
+  class TriageService {
+    +convert(text, profile) : Conversion
+    +nextStep(answers, profile) : Step
+  }
+  class RedactionService {
+    +redact(text, knownNames) : String
+  }
+  class NumberReader {
+    +read(text, numericQuestions) : List<Answer>
+  }
+  class OutputValidator {
+    +validate(output, snapshot) : Result
+  }
+  class ScreeningGate {
+    +missing(answers, stillLikely, snapshot) : List<QuestionCode>
+  }
+  class QuestionSelector {
+    +best(answers, allowedQuestions) : Question
+  }
+  class ReasonExplainer {
+    +reasons(answers, topIllness) : List<QuestionCode>
+  }
+  interface TextConverter <<interface>> {
+    +convert(redactedText, bank) : Labels
+  }
+  interface StopPolicy <<interface>> {
+    +shouldStop(probabilities, candidates) : bool
+  }
+  interface IllnessClassifier <<interface>> {
+    +predict(answers, context) : Probabilities
+  }
+  class FineTunedConverter {
+    -registry : ModelRegistry
+    -thresholds : Map
+  }
+  class ConfidenceStopPolicy {
+    -stopTarget : int
+    -epsilon : float
+  }
+  class TrainedClassifier {
+    -calibrator : Calibrator
+  }
+  class RuleBasedBaseline
+  class Calibrator {
+    -temperature : float
+    +calibrate(scores) : Probabilities
+  }
+  class ModelRegistry {
+    +get(modelVersion) : ModelPair
+    +isCompatible(bankHash) : bool
+    +retireWhenUnused(modelVersion)
+  }
+}
+
+ConsultationOrchestrator --> DangerSignChecker
+ConsultationOrchestrator -[norank]-> TriageService
+ConsultationOrchestrator --> ResultAssembler
+ConsultationOrchestrator --> ConsultationRepository
+TriageService --> RedactionService
+TriageService --> TextConverter
+TriageService --> NumberReader
+TriageService --> OutputValidator
+TriageService --> ScreeningGate
+TriageService --> StopPolicy
+TriageService --> QuestionSelector
+TriageService --> ReasonExplainer
+TriageService --> IllnessClassifier
+QuestionSelector -[norank]-> IllnessClassifier
+ReasonExplainer -[norank]-> IllnessClassifier
+TextConverter <|.. FineTunedConverter
+StopPolicy <|.. ConfidenceStopPolicy
+IllnessClassifier <|.. TrainedClassifier
+IllnessClassifier <|.. RuleBasedBaseline
+TrainedClassifier --> Calibrator
+FineTunedConverter --> ModelRegistry
+TrainedClassifier --> ModelRegistry
+@enduml

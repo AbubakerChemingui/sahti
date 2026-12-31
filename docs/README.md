@@ -7,10 +7,12 @@ teammates (and your grader) will thank you.
 |------|----------------|--------------|
 | [architecture.md](architecture.md) | How the system fits together: components, data flow, key diagrams | the structure changes |
 | [setup.md](setup.md) | Full steps to run the project locally | the setup steps change |
+| [api/](api/README.md) | Every request of the API, an example, and the OpenAPI contract | an endpoint changes |
+| [deployment.md](deployment.md) | Steps for a public server, backup, update | the settings or the start command change |
 | [decisions/](decisions/) | Architecture Decision Records (ADRs) — one file per real decision | you make a notable choice |
 | [user-guide.md](user-guide.md) | How to use the app, every screen with screenshots | a screen changes |
 | [developer-guide.md](developer-guide.md) | Architecture, setup, style, tests, CI, contributing | tooling or workflow changes |
-| [diagrams/](diagrams/README.md) | UML diagrams: sources (Mermaid, PlantUML) and rendered PNGs | the design changes |
+| [diagrams/](diagrams/README.md) | UML diagrams: sources (PlantUML) and rendered PNGs | the design changes |
 | [refactor-optimization-report.md](refactor-optimization-report.md) | Before/after metrics of the refactors | a refactor is measured |
 | [ai-usage-log.md](ai-usage-log.md) | What the AI did, what the human decided, prompts | each phase |
 | [ethics-ai-reflection.md](ethics-ai-reflection.md) | Ethics, risks, licences | before submission |

@@ -145,6 +145,19 @@ def test_the_committed_contract_matches_the_code():
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_the_api_page_lists_every_request_with_its_srs_id():
+    """docs/api/README.md: every request of the contract, once, under the ID that SRS §9.2 gives it."""
+    def plain(path: str) -> str:
+        return re.sub(r"\{\w+\}", "{id}", path.split("?")[0])
+    paths = json.loads((ROOT / "docs" / "api" / "openapi.json").read_text(encoding="utf-8"))["paths"]
+    page = re.findall(r"^\| `([A-Z]+) (/\S+)` \| .+ \| (.+) \|$", (ROOT / "docs" / "api" / "README.md").read_text(encoding="utf-8"), flags=re.M)
+    assert sorted((m, p) for m, p, _ in page) == sorted((m.upper(), plain(p).removeprefix("/api/v1")) for p, item in paths.items() for m in item)
+    srs = {(m, plain(p)): i for i, m, p in re.findall(
+        r"^\| (API-\d+) \| ([A-Z]+) (/\S+) \|", (ROOT / "docs" / "reference" / "SRS.md").read_text(encoding="utf-8"), flags=re.M)}
+    assert len(srs) == 31
+    assert {(m, p): i for m, p, i in page if i.startswith("API-")} == srs
+
+
 def test_every_endpoint_lists_its_success_status_and_the_error_body(client):
     """§9.1: an invalid request is a 400 with the error body, so the contract has no FastAPI 422 reply; each
     endpoint lists the status it really answers with, the model of that reply, and its errors as `default`."""

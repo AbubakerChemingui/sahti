@@ -20,7 +20,7 @@ date: "December 2026"
 
 **The problem.** In Tunisia, many adults deal with a minor illness by picking a medicine themselves, from the pharmacy shelf or from memory. They often don't check it against their allergies, their chronic illnesses or the medicines they already take. A parent giving a syrup to a child also has to work out the right dose for the child's weight.
 
-**The goal.** Sahti is an Android app. An adult describes how they feel, for themselves or for a child of 2–17. Sahti:
+**The goal.** Sahti is planned as an Android app; the course version runs in a web browser (§3). An adult describes how they feel, for themselves or for a child of 2–17. Sahti:
 
 - asks a few questions;
 - suggests the likely illness among the **20 most common minor illnesses**;
@@ -178,4 +178,4 @@ The requirements were elicited in an **AI-as-business-analyst interview**:
 - it turned vague answers into measurable requirements and flagged conflicts;
 - an independent AI review then checked the design against the requirements.
 
-Every answer is in the [interview log](../reference/interview-log.md), and every requirement cites the answer it comes from. In the first seven rounds the product owner made every decision (`AI_CONTEXT.md` §5: "Don't invent requirements"). From round 8 on, some answers are choices of the AI, taken on the safe side while the owner was away; the log marks each one and whether the owner has accepted it. This is the course's prompt template ("Act as a product analyst…"), done as a conversation; see the [AI usage log](../ai-usage-log.md).
+Every answer is in the [interview log](../reference/interview-log.md). Every requirement says where it comes from: an answer, a kickoff statement, or an assumption of the analyst that the owner approved. In the first seven rounds the product owner answered every question himself (`AI_CONTEXT.md` §5: "Don't invent requirements"); four times he left the choice to the AI, and the log says so. From round 8 on, some answers are choices of the AI, taken on the safe side while the owner was away; the log marks each one and whether the owner has accepted it. This is the course's prompt template ("Act as a product analyst…"), done as a conversation; see the [AI usage log](../ai-usage-log.md).

@@ -1,0 +1,103 @@
+@startuml d1_components
+' Component diagram of the design of version 1 (SDD §2.2). What is built today: d11_components_built.
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam nodesep 22
+skinparam ranksep 32
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam database {
+  BackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #0F1F1A
+}
+
+actor "Adult user, parent" as user
+actor "Administrator" as admin
+package "Android phone" {
+  component "Screens\nSCR-02 to SCR-15" as ui
+  component "View models" as vm
+  component "API client and cache\nof the current question" as client
+}
+component "Phone dialer\n190 · 198" as dialer <<external>>
+component "Email service" as email <<external>>
+
+package "Sahti backend: one modular monolith" {
+  interface "/api/v1" as rest
+  component "API layer\nsign-in check · validation · limits" as api
+  package "Application services" as app {
+    component "Auth and consent" as auth
+    component "Profiles" as prof
+    component "Consultation\norchestrator" as cons
+    component "History" as hist
+    component "Clinical data service\nimport · validate · activate" as clin
+  }
+  package "AI" as ai {
+    component "Redaction" as red
+    component "Triage service\nconvert · next question · classify" as tri
+    component "Text converter\n(fine-tuned)" as conv
+    component "Illness classifier\n(trained)" as clf
+    component "Simple rule, only\nto compare with" as base
+  }
+  package "Domain core: no AI" as domain {
+    component "Danger-sign\nchecker" as danger
+    component "Rules engine\nfilters · dose bands" as rules
+    component "Clinical data\nsnapshot" as snap
+  }
+  package "Infrastructure" as infra {
+    component "Repositories and\nfield encryption" as repo
+    component "Audit log" as audit
+    component "Scheduled jobs" as jobs
+    component "Logs and metrics" as obs
+  }
+  database "Model runtime\nand registry" as model
+  database "SQLite (demo)\nPostgreSQL (pilot)" as db
+}
+
+user -right-> ui
+ui -right-> vm
+vm -right-> client
+user -[hidden]down- dialer
+ui ..> dialer : tel:
+client -down-( rest : HTTPS, JSON
+admin -down-( rest : command line
+rest -right- api
+api --> auth
+api --> prof
+api --> cons
+api --> hist
+api --> clin
+admin -[hidden]right- email
+email <.. auth : reset code
+cons --> red
+red -right-> tri
+tri --> conv
+tri --> clf
+tri ..> base
+conv --> model
+clf --> model
+cons --> danger
+cons --> rules
+danger --> snap
+rules --> snap
+clin --> snap
+clin ..> model : compatible?
+app --> repo : every service
+app --> audit
+jobs -right-> repo
+repo -[hidden]down- obs
+jobs -[hidden]down- audit
+repo --> db
+@enduml

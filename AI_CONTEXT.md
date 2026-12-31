@@ -11,8 +11,8 @@
 **Name:** Sahti (صحتي — "my health")
 **One-liner:** An Android app that helps adults in Tunisia handle the 20 most common minor illnesses for themselves or their children (2–17). It shows natural remedies first, then safe over-the-counter medicines with exact doses, and a clear "see a doctor" whenever something is serious, unclear or out of scope.
 **Primary users:** adults 18+ in Tunisia (emphasis 40+, many non-technical, weak 3G internet), in French or Modern Standard Arabic; parents answer for children.
-**The AI-assisted component:** two models run on the project's own server:
-1. a fine-tuned multilingual **encoder** (mmBERT-base or XLM-R-base, chosen by bake-off) that reads the user's own words into yes / no / not-mentioned answers to the question bank, each confirmed by the user;
+**The AI-assisted component:** two models on the project's own server. Until they are trained, two simple stand-ins with the same inputs and outputs do their work (ADR 0004):
+1. a fine-tuned multilingual **encoder** (mmBERT-base, ADR 0012) that reads the user's own words into yes / no / not-mentioned answers to the question bank, each confirmed by the user;
 2. a **trained, fast classifier** that decides the illness probabilities, picks the next question by expected information gain, and gives the reasons.
 
 **The AI never chooses a medicine, dose or remedy** — a deterministic rules engine does.
@@ -34,7 +34,7 @@ Design documents (source of truth for behaviour):
 | Testing | pytest — run `pytest` at the repo root (config in `pytest.ini`); browser tests of the web client with Playwright in `e2e/` (`e2e/README.md`) |
 | Lint | ruff — `ruff check .` (rules in `ruff.toml`, version pinned in `requirements-dev.txt`) |
 | AI | fine-tuned encoder (text reader) + classical trained classifier, both served on our own server; trained on free cloud GPUs (not added yet) |
-| Deploy | local laptop for the course demo; free-tier hosting later (OQ-08) |
+| Deploy | local laptop for the course demo; steps for a public server in `docs/deployment.md`; free-tier hosting later (OQ-08) |
 
 ## 3. Project structure
 
@@ -43,7 +43,7 @@ Design documents (source of truth for behaviour):
 - `backend/tests/` — pytest tests, incl. the safety suite `TC-SAFE-*` (SRS §16.2), which runs with the AI replaced by a stub.
 - `ml/` — model training and evaluation, outside the app. `ml/text_reader/`: the text reader bake-off (OQ-07): labelled descriptions, frozen split, metrics, Colab notebook. `ml/evaluation/`: accuracy, calibration and fairness of the two AI parts of the app (`docs/responsible-ai.md`).
 - `mobile/` — Flutter app (to be generated).
-- `docs/` — architecture, decisions (ADRs), setup, changelog; `reference/` holds the full requirements and design documents.
+- `docs/` — architecture, decisions (ADRs), setup, API, deployment, UML diagrams, changelog; `reference/` holds the full requirements and design documents.
 - `scripts/` — setup, docs check, structure generator.
 
 ## 4. Conventions the assistant MUST follow
@@ -91,4 +91,4 @@ Design documents (source of truth for behaviour):
 
 ---
 
-_Last updated: 2026-12-29 by Abubaker (with Claude). Review at the start of every work session._
+_Last updated: 2026-12-31 by Abubaker (with Claude). Review at the start of every work session._

@@ -1,0 +1,216 @@
+@startuml d12_classes_built
+' Class diagram of the code as built. Written by scripts/uml_from_code.py, not by hand.
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #0F1F1A
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #F6F8F6
+  BorderColor #0F1F1A
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #007A3C
+}
+skinparam database {
+  BackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E6F2EB
+  BorderColor #007A3C
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+left to right direction
+skinparam nodesep 8
+skinparam ranksep 40
+class Api {
+  +seal_profile(data, profile_id, user_id)
+  +open_profile(row)
+  +seal_consultation(state, consultation_id, user_id)
+  +open_consultation(row)
+  +snap
+  +need_data()
+  +snapshot_of(state)
+  +log_hash(value)
+  +hashed_path(path)
+}
+class Settings {
+  +database_url
+  +public_deployment
+  +encryption_secret
+  +clinical_bundle
+  +jwt_secret
+  +former_secrets
+  +user_requests_per_minute
+  +auth_requests_per_minute
+  +consultations_per_hour
+  +smtp_host
+  +smtp_port
+  +smtp_user
+  +smtp_password
+  +mail_from
+  +check()
+  +from_env()
+}
+class Database {
+  +compact()
+  +transaction(alone)
+  +execute(sql, params)
+  +one(sql, params)
+  +all(sql, params)
+}
+class Vault {
+  +seal(value)
+  +open(blob)
+  +open_any_format(blob)
+  +lookup(use)
+  +email_key(email)
+  +log_hash(value)
+}
+class Mailer {
+  +delivery
+  +send_code(email, language, code, minutes)
+  +send_changed(email, language)
+  +tidy()
+}
+class ClinicalDataService {
+  +active_name()
+  +files_of(name)
+  +load_version(name)
+  +load_active()
+  +recent_imports(actor_hash)
+  +import_bundle(files, actor_hash)
+  +report(import_id)
+  +activate(import_id, actor_hash)
+  +record_refusal(import_id, actor_hash, refused)
+}
+class Snapshot {
+  +version
+  +review_status
+  +settings
+  +illnesses
+  +questions
+  +likelihoods
+  +screening
+  +danger_signs
+  +danger_terms
+  +terms
+  +names
+  +medicines
+  +illness_medicines
+  +dose_rules
+  +contraindications
+  +remedies
+  +illness_remedies
+  +remedy_rules
+  +prescription_patterns
+  +keywords
+  +content_hash
+  +bank_hash
+  +classes
+  +setting(key)
+}
+class Illness {
+  +code
+  +label
+  +min_age_months
+  +max_age_months
+  +sex
+  +follow_up_days
+}
+class Question {
+  +code
+  +text
+  +label
+  +answer_type
+  +min
+  +max
+  +unit
+  +implies
+  +only_if
+}
+class DangerSign {
+  +code
+  +level
+  +question
+  +operator
+  +value
+  +message
+  +stops
+  +matches(answers)
+}
+class Medicine {
+  +code
+  +label
+  +ingredients
+  +medicine_class
+  +form
+  +otc
+}
+class DoseRule {
+  +medicine
+  +min_age_months
+  +max_age_months
+  +min_weight
+  +max_weight
+  +quantity
+  +unit
+  +times_per_day
+  +moments
+  +meal
+  +min_hours_between
+  +max_days
+  +matches(age_months, weight)
+}
+class Rule {
+  +code
+  +subject_type
+  +subject
+  +target_type
+  +target_value
+  +reason
+}
+class Remedy {
+  +code
+  +label
+  +instructions
+}
+class Term {
+  +code
+  +kind
+  +label
+  +allergy_group
+  +ingredients
+  +medicine_classes
+  +synonyms
+  +checked
+  +quick
+}
+Api "1" *-- "1" Settings
+Api "1" *-- "1" Database
+Api "1" *-- "1" Vault
+Api "1" *-- "1" Mailer
+Api "1" *-- "1" ClinicalDataService
+Snapshot "1" *--- "1..*" Illness
+Snapshot "1" *-- "1..*" Question
+Snapshot "1" *-- "1..*" DangerSign
+Snapshot "1" *-- "1..*" Medicine
+Snapshot "1" *-- "1..*" Remedy
+Snapshot "1" *--- "1..*" Term
+Snapshot "1" *-- "1..*" DoseRule
+Snapshot "1" *-- "1..*" Rule
+DoseRule ..> Medicine : doses
+Rule ..> Medicine : forbids
+Rule ..> Remedy : forbids
+DangerSign ..> Question : asked by
+ClinicalDataService ..> Snapshot : loads
+Settings -[hidden]-> Snapshot
+Database -[hidden]-> Snapshot
+Vault -[hidden]-> Snapshot
+Mailer -[hidden]-> Snapshot
+@enduml

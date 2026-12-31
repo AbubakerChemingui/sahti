@@ -1,6 +1,6 @@
 # Sahti — User guide
 
-> **Demo version.** The medical data in this version is **made up for the course demo and has not been checked by a pharmacist**. Every screen says so in a black banner at the top. Do not use it to treat a real illness.
+> **Demo version.** The medical data in this version is **a draft written for the course demo. No pharmacist has checked it**. Every screen says so in a black banner at the top. Do not use it to treat a real illness.
 
 Sahti helps an adult in Tunisia deal with a common minor illness, for themselves or for their child (2–17 years). You describe how you feel; Sahti asks a few questions, suggests the likely illness, and shows **natural remedies first**, then **over-the-counter medicines with the exact dose for your profile**. Whenever something looks serious, unclear or outside what Sahti covers, it tells you to see a doctor.
 
@@ -137,7 +137,7 @@ Open the **gear icon** at the top.
 
 - **Is my data private?** Your email and health information are encrypted in the database, your password is never stored as you typed it, and logs never contain your name, email or answers. You can delete everything at any time (§7).
 - **I asked for a code and nothing came.** Look in the spam folder and check the email you typed. For your privacy, this screen does not say whether an email has an account.
-- **Can I trust the doses?** Not in this demo: the data is made up and marked DRAFT. In the real version, a pharmacist validates every dose and rule before it is switched on.
+- **Can I trust the doses?** Not in this demo: the data is a draft that no pharmacist has checked, and it is marked DRAFT. In the real version, a pharmacist validates every dose and rule before it is switched on.
 - **Can I use Sahti for a baby?** No. Under 2 years, always see a doctor.
 - **Darija, English, voice?** Not in this version.
 

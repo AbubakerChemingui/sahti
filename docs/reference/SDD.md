@@ -11,7 +11,7 @@ created: 2026-11-03
 
 > **Decisions and quality scenarios:** [Decisions and quality scenarios](decisions-and-quality-scenarios.md) (ADRs, six-part QAS, trade-offs, complexity bill).
 >
-> **v0.7 (2026-12-27):** answers of the December reviews: a sign that can be fatal ends the consultation (ADR-31, `I10-Q6`); password reset and sealed records (`I11-Q13`). How the code differs from this design, class by class, and the diagrams drawn from the code: [`docs/diagrams/README.md`](../diagrams/README.md#design-and-code).
+> **v0.7 (2026-12-27):** answers of the December reviews: a sign that can be fatal ends the consultation (ADR-31, `I10-Q6`); password reset and sealed records (`I11-Q13`). How the code differs from this design, class by class, and the diagrams drawn from the code: [`docs/diagrams/README.md`](../diagrams/README.md#design-and-code). On 2026-12-31 the diagrams were redrawn in PlantUML so that they can be read on paper; the design is the same.
 >
 > **v0.6 (2026-11-03):** product owner's own review RV-27 – RV-35 (LOG round 7): danger sign → persistent notice and the consultation continues (ADR-31, `I7-Q4`); uncertain child weight → lower band; 190 + 198; language on the sign-up screen; SCR-15 "Before we start"; undo of the last answer (ADR-32, API-29); expiry message on Home. SD-01, SD-02 and the screen flow redrawn.
 >
@@ -19,7 +19,7 @@ created: 2026-11-03
 >
 > **v0.4 (2026-11-03):** consistency-audit answers applied (*SDD — Consistency Audit 1*, LOG round 5): text reader as a classifier with a deterministic number reader; SQLite for the demo, PostgreSQL from the pilot; command-line admin; tracing removed; multi-worker support deferred to the pilot; per-illness age/sex limits (FR-46). Photo feature: questions only in v1, photos as future F-06 (`I5-Q8`). · v0.3: fine-tuned model reads text only, trained classifier decides (ADR-03/04), own server (ADR-05), Flutter (ADR-10).
 >
-> Every design element below traces to a requirement ID (FR / NFR / AI / BR). Diagrams are written in Mermaid, which GitHub draws; their sources and PNG files are in [`docs/diagrams/`](../diagrams/README.md).
+> Every design element below traces to a requirement ID (FR / NFR / AI / BR). The diagrams are written in PlantUML; their sources and PNG files are in [`docs/diagrams/`](../diagrams/README.md).
 
 ---
 
@@ -68,80 +68,7 @@ SRS v0.5 (requirements, data and API specification) · RE v0.5 · [Interview log
 
 ### 2.2 Component diagram
 
-```mermaid
-flowchart LR
-  user([Adult user / parent])
-  admin([Administrator — command-line tool])
-  subgraph phone["Android phone (client)"]
-    ui["Screens SCR-02 – SCR-15"]
-    vm["View models"]
-    client["API client + current-question cache"]
-    ui --> vm --> client
-  end
-  subgraph backend["Sahti backend — modular monolith"]
-    api["API layer<br/>auth check · validation · rate limits"]
-    subgraph app["Application services"]
-      auth["Auth & consent service"]
-      prof["Profile service"]
-      cons["Consultation orchestrator"]
-      hist["History service"]
-      clin["Clinical data service<br/>import · bundle validator ·<br/>activation gate (DRAFT, coverage,<br/>model compatibility, safety suite)"]
-    end
-    subgraph domain["Domain core (deterministic, no AI)"]
-      danger["Danger-sign checker<br/>signs · danger words · age"]
-      rules["Rules engine<br/>safety filters · dose bands · remedies"]
-      snap["Clinical data snapshot<br/>(active version)"]
-    end
-    subgraph ai["AI"]
-      red["Redaction service"]
-      tri["Triage service<br/>convert · screening gate · next · classify"]
-      conv["Fine-tuned text converter"]
-      clf["Trained illness classifier"]
-      base["Rule-based baseline<br/>(evaluation only)"]
-    end
-    subgraph infra["Infrastructure"]
-      repo["Repositories + field encryption"]
-      audit["Audit log"]
-      obs["Logs · basic metrics"]
-      jobs["Scheduled jobs<br/>expiry · retention · token purge"]
-    end
-    db[("SQLite (demo)<br/>PostgreSQL (pilot)")]
-    model[("Model runtime + registry<br/>(versions pinned per consultation)")]
-  end
-  email[["Email service (free tier)"]]
-  dialer[["Phone dialer — 190, 198"]]
-
-  user --> ui
-  admin --> api
-  client -- "HTTPS JSON /api/v1" --> api
-  api --> auth
-  api --> prof
-  api --> cons
-  api --> hist
-  api --> clin
-  cons --> danger
-  cons --> red --> tri
-  cons --> rules
-  tri --> conv --> model
-  tri --> clf --> model
-  tri -.-> base
-  danger --> snap
-  rules --> snap
-  clin --> snap
-  clin -. "bank compatibility" .-> model
-  auth --> repo
-  prof --> repo
-  cons --> repo
-  hist --> repo
-  clin --> repo
-  repo --> db
-  cons --> audit
-  clin --> audit
-  auth --> audit
-  jobs --> repo
-  auth -. "password reset" .-> email
-  ui -. "tel: link" .-> dialer
-```
+![Component diagram](../diagrams/d1_components.png)
 
 ### 2.3 Component responsibility descriptions
 
@@ -171,6 +98,9 @@ flowchart LR
 | Model runtime + model registry | Serves the fine-tuned text converter and the trained classifier on the project's own server (local for the course demo) (ADR-05); keeps the model versions a consultation started with until no open consultation uses them; records the question-bank hash each version was trained on (`I6-Q6`, ADR-23) | — | AI-19, NFR-24, FR-39 |
 
 ### 2.4 Deployment view (course demo)
+
+![Deployment view](../diagrams/d10_deployment.png)
+
 One laptop runs **one** backend worker process, an SQLite database file and the model runtime. From the pilot onward, several workers and PostgreSQL are used, and each worker checks the active clinical data version in the database (cached ≤ 5 s [Proposed]) so all workers switch together (DR-04 — deferred to the pilot, `I5-Q7`); the app runs on an Android phone or emulator on the same network. The model must be small and quantised to fit the ~6 GB of free disk (C-08); training happens on a free cloud GPU and only the trained weights are copied locally (SRS SR-04). While an older model version is kept for open consultations (≤ 24 h, FR-23), two text-reader versions can be on disk at once — about 1.2 GB for an encoder of mmBERT-base size [ESTIMATE: 2 × ~0.6 GB, Model Selection §4], within the 2 GB model budget (ADR AR-2). Free-tier hosting is decided later (OQ-08).
 
 ---
@@ -181,365 +111,19 @@ One laptop runs **one** backend worker process, an SQLite database file and the 
 
 **(a) Domain model — patient and consultation**
 
-```mermaid
-classDiagram
-  direction LR
-  class User {
-    +UUID id
-    +String email
-    +Language language
-    +Role role
-    +register()
-    +deleteAccount()
-  }
-  class Consent {
-    +String textVersion
-    +DateTime grantedAt
-    +DateTime withdrawnAt
-    +isActive() bool
-  }
-  class PatientProfile {
-    +UUID id
-    +Relation relation
-    +String fullName
-    +Date dateOfBirth
-    +Sex sex
-    +decimal weightKg
-    +int heightCm
-    +SmokingStatus smoking
-    +AlcoholUse alcohol
-    +SubstanceUse substances
-    +PregnancyStatus pregnancy
-    +int version
-    +ageOn(date) Age
-    +isEligible(date) bool
-    +snapshot() ProfileSnapshot
-  }
-  class ProfileItem {
-    +ItemKind kind
-    +String termCode
-    +String freeText
-    +isCoded() bool
-  }
-  class Consultation {
-    +UUID id
-    +ConsultationStatus status
-    +PendingStep pendingStep
-    +DangerLevel dangerLevel
-    +int dataVersion
-    +String modelVersion
-    +String ownWordsText
-    +int version
-    +recordAnswer(answer)
-    +undoLastAnswer()
-    +raiseDanger(level, codes)
-    +complete(result)
-    +acknowledge()
-    +abandon()
-  }
-  class ConsultationAnswer {
-    +int seq
-    +String questionCode
-    +AnswerValue value
-    +AnswerSource source
-  }
-  class Result {
-    <<value object>>
-    +ResultType type
-    +String illnessCode
-    +int confidence
-    +Map probabilities
-    +List reasons
-    +bool prescriptionMayBeNeeded
-  }
-  class Recommendation {
-    <<value object>>
-    +List~RemedyItem~ remedies
-    +List~MedicineItem~ medicines
-    +List~Exclusion~ exclusions
-    +String followUp
-    +bool noSafeMedicine
-  }
-  class MedicineItem {
-    +String medicineCode
-    +String doseText
-    +int timesPerDay
-    +List~Moment~ moments
-    +int maxDays
-  }
-  class Exclusion {
-    +String itemCode
-    +String reasonCode
-  }
-  User "1" --> "0..*" Consent : gives
-  User "1" --> "1..*" PatientProfile : owns
-  PatientProfile "1" *-- "0..*" ProfileItem
-  PatientProfile "1" --> "0..*" Consultation
-  Consultation "1" *-- "0..*" ConsultationAnswer
-  Consultation "1" *-- "0..1" Result
-  Result "1" *-- "0..1" Recommendation
-  Recommendation "1" *-- "0..*" MedicineItem
-  Recommendation "1" *-- "0..*" Exclusion
-```
+![Class diagram of the domain model](../diagrams/d2_domain.png)
 
 **(b) Consultation services, AI and rules engine**
 
-```mermaid
-classDiagram
-  direction TB
-  class ConsultationOrchestrator {
-    +start(profileId, pregnancyReconfirmed) Step
-    +submitDescription(id, text) DescriptionStep
-    +confirmConverted(id, items) Step
-    +submitAnswer(id, questionCode, value) Step
-    +undoLastAnswer(id) Step
-    -afterAnswersAdded(consultation) Step
-  }
-  class DangerSignChecker {
-    +check(answers, profile) List~DangerSign~
-    +scanText(text) List~DangerSign~
-  }
-  class TriageService {
-    +convert(text, profile) Conversion
-    +nextStep(answers, profile) Step
-  }
-  class ScreeningGate {
-    +missing(answers, stillLikely, snapshot) List~QuestionCode~
-  }
-  class ModelRegistry {
-    +get(modelVersion) ModelPair
-    +isCompatible(bankHash) bool
-    +retireWhenUnused(modelVersion)
-  }
-  class TextConverter {
-    <<interface>>
-    +convert(redactedText, bank) Labels
-  }
-  class FineTunedConverter {
-    -ModelRegistry registry
-    -Map thresholds
-    +convert(redactedText, bank) Labels
-  }
-  class IllnessClassifier {
-    <<interface>>
-    +predict(answers, context) Probabilities
-  }
-  class TrainedClassifier {
-    -Calibrator calibrator
-    +predict(answers, context) Probabilities
-  }
-  class RuleBasedBaseline {
-    +predict(answers, context) Probabilities
-  }
-  class StopPolicy {
-    <<interface>>
-    +shouldStop(probabilities, candidates) bool
-  }
-  class ConfidenceStopPolicy {
-    -int stopTarget
-    -float epsilon
-    +shouldStop(probabilities, candidates) bool
-  }
-  class QuestionSelector {
-    +best(answers, allowedQuestions) Question
-  }
-  class NumberReader {
-    +read(text, numericQuestions) List~Answer~
-  }
-  class ReasonExplainer {
-    +reasons(answers, topIllness) List~QuestionCode~
-  }
-  class Calibrator {
-    -float temperature
-    +calibrate(scores) Probabilities
-  }
-  class OutputValidator {
-    +validate(output, snapshot) Result
-  }
-  class RedactionService {
-    +redact(text, knownNames) String
-  }
-  class RulesEngine {
-    -List~SafetyFilter~ filters
-    +recommend(result, profile, snapshot) Recommendation
-    +uncheckedItems(profile) List~ProfileItem~
-  }
-  class SafetyFilter {
-    <<interface>>
-    +apply(candidates, context) FilterOutcome
-  }
-  class AllergyFilter
-  class ConditionFilter
-  class InteractionFilter
-  class PregnancyFilter
-  class SubstanceFilter
-  class DuplicateFilter
-  class DoseBandResolver {
-    +resolve(medicine, age, weight) DoseRule
-  }
-  class UncertainPathSelector {
-    +stillLikely(probabilities) Set~Illness~
-  }
-  class ResultAssembler {
-    +assemble(result, recommendation) ResultView
-    +failureView(language) ResultView
-  }
-  class ClinicalDataService {
-    +importBundle(files) ImportReport
-    +activate(version) ActivationResult
-  }
-  class BundleValidator {
-    +validate(bundle) List~RowError~
-  }
-  class SafetySuiteRunner {
-    +coverage(version) List~MissingCase~
-    +run(version) SuiteReport
-  }
-  class SnapshotProvider {
-    +get(version) ClinicalDataSnapshot
-    +activeVersion() int
-    +refreshIfChanged()
-  }
-  class ConsultationRepository {
-    <<interface>>
-    +get(id) Consultation
-    +save(consultation)
-  }
-  ConsultationOrchestrator --> DangerSignChecker
-  ConsultationOrchestrator --> TriageService
-  ConsultationOrchestrator --> RulesEngine
-  ConsultationOrchestrator --> ResultAssembler
-  ConsultationOrchestrator --> ConsultationRepository
-  ConsultationOrchestrator --> SnapshotProvider
-  TriageService --> RedactionService
-  TriageService --> TextConverter
-  TriageService --> IllnessClassifier
-  TriageService --> OutputValidator
-  TriageService --> StopPolicy
-  TriageService --> QuestionSelector
-  TriageService --> ReasonExplainer
-  TriageService --> NumberReader
-  TriageService --> ScreeningGate
-  FineTunedConverter --> ModelRegistry
-  TrainedClassifier --> ModelRegistry
-  ClinicalDataService --> BundleValidator
-  ClinicalDataService --> SafetySuiteRunner
-  ClinicalDataService --> ModelRegistry
-  ClinicalDataService --> SnapshotProvider
-  QuestionSelector --> IllnessClassifier
-  ReasonExplainer --> IllnessClassifier
-  TrainedClassifier --> Calibrator
-  TextConverter <|.. FineTunedConverter
-  IllnessClassifier <|.. TrainedClassifier
-  IllnessClassifier <|.. RuleBasedBaseline
-  StopPolicy <|.. ConfidenceStopPolicy
-  RulesEngine o-- SafetyFilter
-  RulesEngine --> DoseBandResolver
-  RulesEngine --> UncertainPathSelector
-  SafetyFilter <|.. AllergyFilter
-  SafetyFilter <|.. ConditionFilter
-  SafetyFilter <|.. InteractionFilter
-  SafetyFilter <|.. PregnancyFilter
-  SafetyFilter <|.. SubstanceFilter
-  SafetyFilter <|.. DuplicateFilter
-```
+Two pictures: first the consultation and the AI, then the rules engine and the clinical data service. `ConsultationOrchestrator` and `ModelRegistry` are in both.
+
+![Class diagram of the consultation services and the AI](../diagrams/d3_services.png)
+
+![Class diagram of the rules engine and the clinical data service](../diagrams/d3b_rules_data.png)
 
 **(c) Clinical data model (read-only at runtime)**
 
-```mermaid
-classDiagram
-  direction LR
-  class ClinicalDataSnapshot {
-    +int version
-    +ReviewStatus reviewStatus
-    +Settings settings
-    +illness(code) Illness
-    +questions() List~Question~
-    +medicinesFor(illness) List~Medicine~
-    +rulesFor(subject) List~SafetyRule~
-  }
-  class Illness {
-    +String code
-    +String labelFr
-    +String labelAr
-    +int rank
-  }
-  class Question {
-    +String code
-    +AnswerType answerType
-    +String textFr
-    +String textAr
-  }
-  class DangerSign {
-    +String code
-    +Level level
-    +Condition condition
-    +String confirmationQuestionCode
-    +bool stopsConsultation
-    +matches(answers, profile) bool
-  }
-  class DangerTerm {
-    +String phrase
-    +Language language
-  }
-  class Medicine {
-    +String code
-    +List activeIngredients
-    +String medicineClass
-    +bool otc
-  }
-  class DoseRule {
-    +AgeRange age
-    +WeightRange weight
-    +decimal doseQuantity
-    +DoseUnit doseUnit
-    +render(language, medicine) String
-    +int timesPerDay
-    +List~Moment~ moments
-    +int maxDays
-    +matches(age, weight) bool
-  }
-  class SafetyRule {
-    <<interface>>
-    +appliesTo(item, profile) bool
-    +reason(language) String
-  }
-  class ContraindicationRule
-  class RemedyRule
-  class NaturalRemedy {
-    +String code
-    +String instructionsFr
-    +String instructionsAr
-  }
-  class PrescriptionPattern {
-    +String code
-    +Condition condition
-    +matches(answers, profile) bool
-  }
-  class ScreeningQuestion {
-    +String illnessCode
-    +String questionCode
-    +int order
-  }
-  class RuleFactory {
-    +fromCsvRow(row) SafetyRule
-  }
-  ClinicalDataSnapshot "1" *-- "1..*" Illness
-  ClinicalDataSnapshot "1" *-- "1..*" Question
-  Illness "1" --> "0..*" DangerSign
-  Illness "1" --> "1..*" ScreeningQuestion
-  ScreeningQuestion --> Question
-  DangerSign "1" *-- "0..*" DangerTerm
-  Illness "*" --> "*" Medicine : treated by
-  Illness "*" --> "*" NaturalRemedy : eased by
-  Illness "1" --> "0..*" PrescriptionPattern
-  Medicine "1" *-- "1..*" DoseRule
-  SafetyRule <|.. ContraindicationRule
-  SafetyRule <|.. RemedyRule
-  ContraindicationRule --> Medicine
-  RemedyRule --> NaturalRemedy
-  RuleFactory ..> SafetyRule : creates
-```
+![Class diagram of the clinical data](../diagrams/d4_clinical.png)
 
 ### 3.2 Class descriptions
 
@@ -589,64 +173,7 @@ classDiagram
 ### 4.1 Data model / database schema
 Full attribute list: SRS §8.1. Entity–relationship overview:
 
-```mermaid
-erDiagram
-  USER ||--o{ CONSENT : gives
-  USER ||--o{ DISCLAIMER_ACK : acknowledges
-  USER ||--|{ PATIENT_PROFILE : owns
-  PATIENT_PROFILE ||--o{ PROFILE_ITEM : lists
-  PATIENT_PROFILE ||--o{ CONSULTATION : has
-  CONSULTATION ||--o{ CONSULTATION_ANSWER : contains
-  CLINICAL_DATA_VERSION ||--o{ CONSULTATION : "used by"
-  CLINICAL_DATA_VERSION ||--|{ ILLNESS : defines
-  CLINICAL_DATA_VERSION ||--|{ QUESTION : defines
-  CLINICAL_DATA_VERSION ||--|{ MEDICINE : defines
-  ILLNESS ||--o{ DANGER_SIGN : "has"
-  ILLNESS ||--|{ SCREENING_QUESTION : "screened by"
-  QUESTION ||--o{ SCREENING_QUESTION : "used as"
-  ILLNESS }o--o{ MEDICINE : "treated by"
-  ILLNESS }o--o{ NATURAL_REMEDY : "eased by"
-  ILLNESS ||--o{ PRESCRIPTION_PATTERN : "flags"
-  MEDICINE ||--|{ DOSE_RULE : "dosed by"
-  MEDICINE ||--o{ CONTRAINDICATION_RULE : "blocked by"
-  USER {
-    uuid id PK
-    string email "encrypted"
-    enum language
-    enum role
-  }
-  PATIENT_PROFILE {
-    uuid id PK
-    uuid userId FK
-    enum relation
-    string fullName "encrypted"
-    date dateOfBirth "encrypted"
-    decimal weightKg "encrypted"
-    int version
-  }
-  CONSULTATION {
-    uuid id PK
-    uuid profileId FK
-    int dataVersion FK
-    enum status
-    enum pendingStep
-    string modelVersion
-    enum resultType
-    string illnessCode
-    int confidence
-  }
-  DOSE_RULE {
-    string medicineCode FK
-    int minAgeMonths
-    int maxAgeMonths
-    decimal minWeightKg
-    decimal maxWeightKg
-    decimal doseQuantity
-    enum doseUnit
-    int timesPerDay
-    int maxDays
-  }
-```
+![Entity-relationship diagram](../diagrams/d8_er.png)
 
 Design decisions:
 - **Health fields encrypted per field** in the repository layer (AES-256-GCM), so domain classes see plain values and the database never does (NFR-07).
@@ -670,33 +197,7 @@ Design decisions:
 ### 5.1 User interface overview
 Screens are specified in SRS §13. Navigation:
 
-```mermaid
-flowchart LR
-  s2["SCR-02 Sign-up (first screen)<br/>18+ · consent · disclaimer<br/>language at the bottom"] --> s5a["SCR-05 My profile<br/>(first setup)"]
-  s2 -- "I already have an account" --> s3["SCR-03 Login"]
-  s5a --> s4["SCR-04 Home<br/>(+ expired-consultation message)"]
-  s3 --> s4
-  s3 -- "Forgot password" --> s3r["SCR-03 Email, then code<br/>and new password"] --> s3
-  s4 --> s5["SCR-05 Add / edit profile"]
-  s4 --> s15["SCR-15 Before we start<br/>pregnancy · child weight + 'sure?' ·<br/>new medicines?"]
-  s15 -- "new medicines: yes" --> s5
-  s15 --> s13["SCR-13 Describe how you feel"]
-  s4 -- "age < 2" --> s7r["SCR-07 Referral<br/>(age, out of scope, failure)"]
-  s13 --> s14["SCR-14 Confirm what we understood"]
-  s13 -- skip --> s6["SCR-06 Question<br/>(back = undo last answer)"]
-  s13 -- "danger word" --> s6
-  s14 --> s6
-  s6 --> s6
-  s6 -- "danger sign" --> s7d["SCR-07 Danger notice<br/>URGENT: see a doctor<br/>EMERGENCY: dangerous · 190 · 198"]
-  s7d -- "I understand → continue,<br/>red banner stays" --> s6
-  s6 -- "sign that can be fatal:<br/>ends here, 190 · 198" --> s7r
-  s6 --> s8["SCR-08 Result<br/>danger notice on top if any ·<br/>remedies first"]
-  s6 -- "out of scope / failure" --> s7r
-  s8 --> s4
-  s7r --> s4
-  s4 --> s9["SCR-09 History"] --> s10["SCR-10 Consultation detail"]
-  s4 --> s11["SCR-11 Settings"]
-```
+![Screens and navigation](../diagrams/d9_screens.png)
 
 UI design rules applied everywhere: one decision per screen; large buttons; Arabic fully right-to-left; doses always in digits 0–9; remedies above medicines (FR-45); red referral screens that cannot be skipped (FR-14, FR-19, FR-46); a danger notice (FR-18) that stays as a red banner on every later screen and on the result, with 190 and 198 for emergencies (ADR-31).
 
@@ -711,154 +212,19 @@ UI design rules applied everywhere: one decision per screen; large buttons; Arab
 ## 6. Behavioural Design
 
 ### 6.1 SD-01 — UC-03 Run a consultation (button answers, normal result)
-Traces to: UC-03, FR-15 – FR-17, FR-20 – FR-22, FR-24 – FR-34, FR-45, FR-47, NFR-17.
+Traces to: UC-03, FR-15 – FR-17, FR-20 – FR-22, FR-24 – FR-34, FR-45, FR-47, NFR-17. (Not drawn: when the AI, the rules engine or the reading of the stored result fails, the user gets the `REFERRAL_FAILURE` view with guidance and no medicine, E-SYS-003.)
 
-```mermaid
-sequenceDiagram
-  autonumber
-  actor U as User
-  participant App as Mobile app
-  participant API as API layer
-  participant O as ConsultationOrchestrator
-  participant R as ConsultationRepository
-  participant D as DangerSignChecker
-  participant T as TriageService
-  participant M as IllnessClassifier
-  participant RE as RulesEngine
-  U->>App: taps an answer
-  App->>API: POST /consultations/{id}/answers (Idempotency-Key)
-  API->>O: submitAnswer(id, questionCode, value)
-  Note over O: afterAnswersAdded() — same path for button<br/>answers and confirmed own-words answers
-  O->>R: save answer (transaction, optimistic lock)
-  O->>D: check(answers, profileSnapshot)
-  alt danger sign found
-    D-->>O: sign codes + level
-    Note over O: raiseDanger(): dangerLevel only goes up ·<br/>audit DangerNotice · every following step and the result<br/>carry the notice (EMERGENCY: 190, 198) · consultation continues (ADR-31)
-    Note over O: sign that can be fatal: the consultation ends here,<br/>RESULT = REFERRAL_DANGER, 0 remedies, 0 medicines (I10-Q6)
-  else none
-    D-->>O: no danger sign
-  end
-  O->>T: nextStep(answers, profile)
-  T->>M: predict(de-identified answers)
-  M-->>T: calibrated probabilities
-  Note over T: validate output · ScreeningGate.missing() first:<br/>unanswered general or still-likely-illness screening<br/>questions are asked before anything else (FR-47) ·<br/>StopPolicy.shouldStop() · QuestionSelector.best()<br/>(expected information gain, same classifier) ·<br/>ReasonExplainer at the result
-  alt screening incomplete, or not confident enough and a useful question remains
-    T-->>O: ASK questionCode
-    O-->>API: step QUESTION
-    API-->>App: next question
-  else screening complete and stop rule reached
-    T-->>O: valid Result(illness, confidence, probabilities, reasons)
-    O->>RE: recommend(result, profileSnapshot, snapshot)
-    Note over RE: candidates (approved, OTC) → safety filters →<br/>dose band → remedies → prescription patterns →<br/>remedies first · uncertain path if confidence < 60
-    RE-->>O: Recommendation (+ exclusions)
-    O->>R: complete(consultation, result)
-    O-->>API: step RESULT
-    API-->>App: RESULT
-    App->>API: GET /consultations/{id}/result
-    API-->>App: danger notice (if any) on top, then remedies, medicines, exclusions, follow-up, disclaimer
-    Note over API,App: if the stored result cannot be read or assembled:<br/>REFERRAL_FAILURE view with guidance (E-SYS-003), 0 medicines
-  end
-```
+![Sequence diagram SD-01](../diagrams/d5_seq_consult.png)
 
 ### 6.2 SD-02 — UC-03 own words, with UC-04 danger notice
 Traces to: UC-03, UC-04, FR-17, FR-18, FR-41, FR-42, FR-47, AI-16. (Simplification: the API layer between app and orchestrator is not drawn.) A danger word is confirmed **before** the text is converted, and nothing else is accepted while a confirmation is pending (EV1 F-02).
 
-```mermaid
-sequenceDiagram
-  autonumber
-  actor U as User
-  participant App as Mobile app
-  participant O as ConsultationOrchestrator
-  participant D as DangerSignChecker
-  participant T as TriageService
-  participant M as FineTunedConverter
-  participant A as Audit log
-  U->>App: types "I can't breathe and my lips are swelling"
-  App->>O: POST /description {text} (API-27)
-  O->>D: scanText(raw text)
-  alt danger word found
-    D-->>O: danger sign DS-BREATHING
-    Note over O: pendingStep = DANGER_CONFIRMATION<br/>no conversion yet · API-28 refused (E-CONS-006)
-    O-->>App: confirmation question for DS-BREATHING only
-    U->>App: answers the confirmation
-    App->>O: POST /answers (DS-BREATHING question) (API-18)
-    O->>D: check(answers, profile)
-    alt "Yes" or "Not sure"
-      D-->>O: EMERGENCY
-      O->>A: DangerNotice event (sign code only)
-      O-->>App: danger notice: "this situation is dangerous" · 190 · 198
-      U->>App: "I understand" (or calls)
-      Note over O: this sign can be fatal: the consultation ends here,<br/>RESULT = REFERRAL_DANGER, 0 remedies, 0 medicines (I10-Q6)<br/>any other sign: notice kept, consultation continues (ADR-31, I7-Q4)
-    else "No" to every matched sign
-      Note over O: danger_word_denied logged (no text)
-    end
-    Note over O: pendingStep = NONE → conversion below
-  end
-  O->>T: convert(stored text, profile)
-  Note over T: RedactionService removes profile names,<br/>first-name lexicon words, phone numbers and emails
-  T->>M: convert(redacted text, question bank)
-  M-->>T: CONVERTED labels (+ NumberReader values)
-  Note over T: OutputValidator: schema and bank codes
-  T-->>O: valid items
-  Note over O: pendingStep = CONVERTED_CONFIRMATION<br/>other answers refused (E-CONS-006)
-  O-->>App: items to confirm (API-27 response, or CONFIRM_CONVERTED step after a denial)
-  U->>App: ✓ / ✗ on each item
-  App->>O: POST /description/confirmations (API-28)
-  Note over O: afterAnswersAdded(): store only confirmed items<br/>(source = CONVERTED_CONFIRMED) · omitted items = rejected ·<br/>pendingStep = NONE
-  O->>D: check(all answers, profile)
-  alt danger sign in confirmed answers
-    D-->>O: danger sign
-    Note over O: raiseDanger() → notice now and on every later step,<br/>or the end if the sign can be fatal (I10-Q6)
-  else none
-    D-->>O: no danger sign
-  end
-  O->>T: nextStep(answers, profile)
-  Note over T: ScreeningGate: required screening questions<br/>are asked before any RESULT (FR-47)
-  T-->>O: next question (screening first) or RESULT
-  O-->>App: step (+ danger notice if dangerLevel ≠ NONE)
-```
+![Sequence diagram SD-02](../diagrams/d6_seq_ownwords.png)
 
 ### 6.3 SD-03 — UC-06 Update clinical data
 Traces to: UC-06, FR-39, FR-40, NFR-15, NFR-16, NFR-23.
 
-```mermaid
-sequenceDiagram
-  autonumber
-  actor Ad as Administrator
-  participant API as API layer
-  participant C as Clinical data service
-  participant Val as Bundle validator
-  participant S as Safety suite runner
-  participant P as SnapshotProvider
-  participant A as Audit log
-  Ad->>API: POST /admin/clinical-data/imports (CSV bundle)
-  API->>C: import(bundle)
-  C->>Val: validate (format, references, FR+AR texts, OTC links, non-overlapping bands, sources)
-  alt invalid
-    Val-->>C: errors per row
-    C-->>API: status INVALID + report
-  else valid
-    Val-->>C: OK
-    C->>C: store version v as IMPORTED + diff summary
-    C->>A: DataImported event
-    C-->>API: status VALID + diff
-    Ad->>API: POST /imports/{id}/activate
-    API->>C: activate(v)
-    Note over C: gate checks, in order (FR-39):<br/>1. v is DRAFT and publicDeployment = true → refuse<br/>2. S.coverage(v): every item has its minimum safety cases<br/>3. ModelRegistry.isCompatible(question-bank hash of v)
-    C->>S: coverage(v), then run(v)
-    alt any gate check or safety case fails
-      S-->>C: failures / missing cases
-      C->>A: ActivationRefused event (reason only)
-      C-->>API: 409 E-DATA-003 + failed check
-    else all checks pass, suite 100 %
-      S-->>C: pass
-      C->>C: atomic switch: v ACTIVE, previous RETIRED
-      Note over P: demo: one worker reloads at once ·<br/>pilot onward: every worker sees the new version<br/>number within 5 s (refreshIfChanged, deferred — I5-Q7)
-      C->>A: DataActivated event
-      C-->>API: active version v
-    end
-  end
-```
+![Sequence diagram SD-03](../diagrams/d7_seq_data.png)
 
 Design choices visible here: **activation runs four gate checks automatically** — DRAFT in a public deployment, safety-case coverage, question-bank compatibility with the deployed models, and the safety suite — and refuses a version that fails any of them (EV1 F-04, F-07), so the release gate of NFR-16 cannot be forgotten; the audit entry is written **in the same transaction** as the activation (DR-05).
 
@@ -1021,7 +387,7 @@ Full findings and evidence: *SDD — Design Review 1*.
 ## 9. Appendices
 
 ### 9.1 Diagram files
-Sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them in [`docs/diagrams/`](../diagrams/) (index: [`docs/diagrams/README.md`](../diagrams/README.md)): `d0_use_cases` (added for the final submission), `d1_components`, `d2_domain`, `d3_services`, `d4_clinical`, `d5_seq_consult`, `d6_seq_ownwords`, `d7_seq_data`, `d8_er`, `d9_screens`, `d10_deployment` (added for the final submission). Render them with `scripts/render_diagrams.sh`. The v1 services diagram before review issues RV-01/RV-02 (`d3_services_v1`) stays in the vault folder `Sahti/Design/` to show the change.
+Sources in [`docs/diagrams/src/`](../diagrams/src/) and PNGs rendered from them in [`docs/diagrams/`](../diagrams/) (index: [`docs/diagrams/README.md`](../diagrams/README.md)): `d0_use_cases` (added for the final submission), `d1_components`, `d2_domain`, `d3_services` and `d3b_rules_data` (one diagram until 2026-12-31), `d4_clinical`, `d5_seq_consult`, `d6_seq_ownwords`, `d7_seq_data`, `d8_er`, `d9_screens`, `d10_deployment` (added for the final submission). Render them with `scripts/render_diagrams.sh`. The v1 services diagram before review issues RV-01/RV-02 (`d3_services_v1`) stays in the vault folder `Sahti/Design/` to show the change.
 
 ### 9.2 Lab 5 checklist
 | Item | Where |

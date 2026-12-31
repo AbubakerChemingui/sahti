@@ -27,4 +27,4 @@ No licence here asks Sahti to publish its own code under the same terms (no GPL)
 
 ## Written by AI
 
-Most of the code and of the documents was drafted by Claude and reviewed by the author ([AI usage log](ai-usage-log.md)). Who owns such text is not settled in every country. The code was not compared with public repositories by a scanning tool; the libraries above are used as packages and not copied into the code.
+Most of the code and of the documents was drafted by Claude ([AI usage log](ai-usage-log.md)). Who owns such text is not settled in every country. The code was not compared with public repositories by a scanning tool; the libraries above are used as packages and not copied into the code.
