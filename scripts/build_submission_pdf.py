@@ -15,12 +15,11 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from build_proposal_pdf import chrome
+from build_proposal_pdf import FACES, chrome
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "submission" / "Sahti_submission.pdf"
 REPO = "https://github.com/AbubakerChemingui/sahti"
-FONTS = (ROOT / "backend" / "web" / "fonts").as_uri()
 
 # Title of the part, what the course calls it, and its documents. "UML" stands for one page per diagram; a document with
 # "+" goes on under the one before it instead of beginning a page.
@@ -38,13 +37,7 @@ PARTS = [
 ]
 
 CSS = f"""
-@font-face {{ font-family: Plex; font-weight: 400; src: url({FONTS}/ibm-plex-sans-arabic-latin-400-normal.woff2); }}
-@font-face {{ font-family: Plex; font-weight: 600; src: url({FONTS}/ibm-plex-sans-arabic-latin-600-normal.woff2); }}
-@font-face {{ font-family: Plex; font-weight: 700; src: url({FONTS}/ibm-plex-sans-arabic-latin-700-normal.woff2); }}
-@font-face {{ font-family: PlexAr; font-weight: 400; src: url({FONTS}/ibm-plex-sans-arabic-arabic-400-normal.woff2); }}
-@font-face {{ font-family: PlexAr; font-weight: 700; src: url({FONTS}/ibm-plex-sans-arabic-arabic-700-normal.woff2); }}
-@font-face {{ font-family: PlexMono; font-weight: 400; src: url({FONTS}/ibm-plex-mono-latin-400-normal.woff2); }}
-@page {{ size: A4; margin: 17mm 15mm 18mm;
+{FACES}@page {{ size: A4; margin: 17mm 15mm 18mm;
   @bottom-left {{ content: "Sahti · CS 488 · Abubaker Chemingui"; font: 8pt Plex, sans-serif; color: #56655F; }}
   @bottom-right {{ content: counter(page) " / " counter(pages); font: 8pt Plex, sans-serif; color: #56655F; }} }}
 @page wide {{ size: A4 landscape; margin: 10mm 10mm 13mm; }} @page tall {{ margin: 10mm 10mm 13mm; }}
